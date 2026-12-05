@@ -85,7 +85,7 @@ msgstr "卸载 openhouse"
 #: apps/openhouse-overlay/driver_check.cpp:369
 #: apps/openhouse-overlay/ui.cpp:466
 msgid "A SteamVR update replaced the openhouse driver"
-msgstr "SteamVR 更新破坏了 openhouse 驱动"
+msgstr "SteamVR 更新覆盖了 openhouse 驱动"
 
 #: apps/openhouse-overlay/driver_check.cpp:370
 msgid "Dongle or device firmware needs an update"
@@ -99,7 +99,7 @@ msgstr "openhouse %s 已发布"
 
 #: apps/openhouse-overlay/ui.cpp:70
 msgid "Controller (left)"
-msgstr "控制器（左）"
+msgstr "左手柄"
 
 #: apps/openhouse-overlay/ui.cpp:70
 msgid "Tracker (left)"
@@ -107,7 +107,7 @@ msgstr "追踪器（左）"
 
 #: apps/openhouse-overlay/ui.cpp:71
 msgid "Controller (right)"
-msgstr "控制器（右）"
+msgstr "右手柄"
 
 #: apps/openhouse-overlay/ui.cpp:71
 msgid "Tracker (right)"
@@ -132,7 +132,7 @@ msgstr "追踪中"
 
 #: apps/openhouse-overlay/ui.cpp:95
 msgid "Coasting"
-msgstr "惯性推算"
+msgstr "短暂遮挡"
 
 #: apps/openhouse-overlay/ui.cpp:96
 msgid "Lost"
@@ -140,11 +140,11 @@ msgstr "已丢失"
 
 #: apps/openhouse-overlay/ui.cpp:97
 msgid "Acquiring"
-msgstr "正在捕获"
+msgstr "定位中"
 
 #: apps/openhouse-overlay/ui.cpp:98
 msgid "No light"
-msgstr "无光"
+msgstr "无基站光"
 
 #: apps/openhouse-overlay/ui.cpp:108
 msgid "Not seen"
@@ -152,7 +152,7 @@ msgstr "未检测到"
 
 #: apps/openhouse-overlay/ui.cpp:109
 msgid "Origin"
-msgstr "原始"
+msgstr "参考原点"
 
 #: apps/openhouse-overlay/ui.cpp:110
 msgid "Locked"
@@ -160,17 +160,17 @@ msgstr "已锁定"
 
 #: apps/openhouse-overlay/ui.cpp:111
 msgid "Not placed"
-msgstr "未放置"
+msgstr "未定位"
 
 #: apps/openhouse-overlay/ui.cpp:112
 #, c-format
 msgid "Placed (%.1f mm)"
-msgstr "已放置（%.1f mm）"
+msgstr "已定位（%.1f mm）"
 
 #: apps/openhouse-overlay/ui.cpp:113
 #, c-format
 msgid "Learning (%.0f mm, needs %.0f)"
-msgstr "学习中（%.0f mm，需要 %.0f）"
+msgstr "学习中（当前 %.0f mm，需 %.0f）"
 
 #: apps/openhouse-overlay/ui.cpp:255
 #, c-format
@@ -191,7 +191,7 @@ msgstr "正在保存录制…"
 #: apps/openhouse-overlay/ui.cpp:359
 #: apps/openhouse-overlay/ui.cpp:360
 msgid "Record session"
-msgstr "录制会话"
+msgstr "录制数据"
 
 #: apps/openhouse-overlay/ui.cpp:299
 #: apps/openhouse-overlay/ui.cpp:359
@@ -249,7 +249,7 @@ msgstr "重置房间？"
 
 #: apps/openhouse-overlay/ui.cpp:367
 msgid "All base stations will be learned again."
-msgstr "所有基站将重新学习"
+msgstr "所有基站的位置都会清空并重新学习。"
 
 #: apps/openhouse-overlay/ui.cpp:378
 msgid "vrserver.txt not found"
@@ -306,7 +306,7 @@ msgstr "固件更新程序将在桌面上打开"
 
 #: apps/openhouse-overlay/ui.cpp:516
 msgid "VR will shut down. These will be closed:"
-msgstr "VR 即将关闭,以下内容会被关闭："
+msgstr "VR 将暂时退出，以下程序会一起关闭："
 
 #: apps/openhouse-overlay/ui.cpp:520
 msgid "The changelog opens on your desktop"
@@ -323,7 +323,7 @@ msgstr "房间：没有基站"
 #: apps/openhouse-overlay/ui.cpp:577
 #, c-format
 msgid "Room: %s (%d / %d placed)"
-msgstr "房间：%s（已放置 %d / %d）"
+msgstr "房间：%s（已定位 %d / %d）"
 
 #: apps/openhouse-overlay/ui.cpp:577
 #: apps/openhouse-overlay/ui.cpp:1459
@@ -386,7 +386,7 @@ msgstr "基站"
 #: apps/openhouse-overlay/ui.cpp:645
 #: apps/openhouse-overlay/ui.cpp:1105
 msgid "Seen by"
-msgstr "可见于"
+msgstr "可见设备"
 
 #: apps/openhouse-overlay/ui.cpp:646
 #: apps/openhouse-overlay/ui.cpp:1097
@@ -501,7 +501,7 @@ msgstr "已启用"
 
 #: apps/openhouse-overlay/ui.cpp:790
 msgid "Not tracked while off"
-msgstr "关闭时不追踪"
+msgstr "关闭时不参与追踪"
 
 #: apps/openhouse-overlay/ui.cpp:792
 #, c-format
@@ -515,7 +515,7 @@ msgstr "禁用 %s"
 
 #: apps/openhouse-overlay/ui.cpp:795
 msgid "Disable IMU (optical only, use only if faulty IMU)"
-msgstr "禁用 IMU（仅光学定位，仅在 IMU 故障时使用）"
+msgstr "关闭内置陀螺仪（仅用基站光学定位，仅陀螺仪坏了再开）"
 
 #: apps/openhouse-overlay/ui.cpp:796
 #, c-format
@@ -529,11 +529,11 @@ msgstr "已开启 %s 的 IMU"
 
 #: apps/openhouse-overlay/ui.cpp:797
 msgid "For a device with a broken IMU"
-msgstr "适用于 IMU 损坏的设备"
+msgstr "仅用于内置陀螺仪损坏的设备"
 
 #: apps/openhouse-overlay/ui.cpp:799
 msgid "Light"
-msgstr "光"
+msgstr "基站光信号"
 
 #: apps/openhouse-overlay/ui.cpp:800
 #: apps/openhouse-overlay/ui.cpp:1098
@@ -553,12 +553,12 @@ msgstr "%s（未使用）"
 
 #: apps/openhouse-overlay/ui.cpp:844
 msgid "Channel change cancelled: station or live session changed"
-msgstr "信道更改已取消：基站或实时会话已变化"
+msgstr "信道修改已取消：基站或运行状态发生了变化"
 
 #: apps/openhouse-overlay/ui.cpp:858
 #: apps/openhouse-overlay/ui.cpp:865
 msgid "Channel write not confirmed: live session changed"
-msgstr "信道写入未确认：实时会话已变化"
+msgstr "未确认新信道：运行状态发生了变化"
 
 #: apps/openhouse-overlay/ui.cpp:869
 #, c-format
@@ -626,7 +626,7 @@ msgstr "找到 %d 个，本房间 %d 个"
 
 #: apps/openhouse-overlay/ui.cpp:963
 msgid "Turn on and off with openhouse"
-msgstr "由 openhouse 开关"
+msgstr "随 openhouse 自动开关"
 
 #: apps/openhouse-overlay/ui.cpp:964
 msgid "Base station power with openhouse"
@@ -783,7 +783,7 @@ msgstr "否"
 
 #: apps/openhouse-overlay/ui.cpp:1093
 msgid "Uncertainty"
-msgstr "不确定度"
+msgstr "定位误差"
 
 #: apps/openhouse-overlay/ui.cpp:1093
 #, c-format
@@ -857,12 +857,12 @@ msgstr "，用于 %s"
 #: apps/openhouse-overlay/ui.cpp:1241
 #, c-format
 msgid "Hears the dongle at %d dBm"
-msgstr "能听到接收器，%d dBm"
+msgstr "收到主接收器：%d dBm"
 
 #: apps/openhouse-overlay/ui.cpp:1242
 #, c-format
 msgid "Heard by the dongle at %d dBm"
-msgstr "接收器能听到，%d dBm"
+msgstr "主接收器收到：%d dBm"
 
 #: apps/openhouse-overlay/ui.cpp:1245
 #, c-format
@@ -876,7 +876,7 @@ msgstr "，应答了 %.0f%% 的请求"
 
 #: apps/openhouse-overlay/ui.cpp:1249
 msgid "\nStandby: the devices lose nothing, so it isn't needed"
-msgstr "\n待机：设备不会丢失数据，因此不需要中继"
+msgstr "\n待机中：当前设备不丢包，暂不需要中继补信号"
 
 #: apps/openhouse-overlay/ui.cpp:1268
 #, c-format
@@ -938,7 +938,7 @@ msgstr "%s   无连接###card"
 
 #: apps/openhouse-overlay/ui.cpp:1373
 msgid "Working as a repeater. Turn on a paired device to use it as a dongle"
-msgstr "正在作为中继器工作,开启其已配对设备即可将其用作接收器"
+msgstr "当前作为中继器使用；打开已配对设备后会自动切回接收器"
 
 #: apps/openhouse-overlay/ui.cpp:1374
 msgid "Set up as a repeater."
@@ -951,7 +951,7 @@ msgstr "正在连接"
 #: apps/openhouse-overlay/ui.cpp:1395
 #, c-format
 msgid "Slot %d\n%d dBm at the dongle, %d at the device\n%.1f kB/s"
-msgstr "插槽 %d\n接收器 %d dBm，设备 %d dBm\n%.1f kB/s"
+msgstr "槽位 %d\n接收器收：%d dBm，设备收：%d dBm\n%.1f kB/s"
 
 #: apps/openhouse-overlay/ui.cpp:1397
 #, c-format
@@ -980,7 +980,7 @@ msgstr ",需要更新"
 #: apps/openhouse-overlay/ui.cpp:1417
 #, c-format
 msgid "%d empty"
-msgstr "%d 个空插槽"
+msgstr "%d 个空槽位"
 
 #: apps/openhouse-overlay/ui.cpp:1423
 #, c-format
@@ -998,7 +998,7 @@ msgstr "未检测到基站"
 #: apps/openhouse-overlay/ui.cpp:1459
 #, c-format
 msgid "%s: %d / %d base stations placed"
-msgstr "%s：已放置 %d / %d 个基站"
+msgstr "%s：已定位 %d / %d 个基站"
 
 #: apps/openhouse-overlay/ui.cpp:1469
 #: apps/openhouse-overlay/ui.cpp:1471
@@ -1017,7 +1017,7 @@ msgstr "房间尚未就绪"
 
 #: apps/openhouse-overlay/ui.cpp:1486
 msgid "Put your controllers on the floor"
-msgstr "将控制器放在地面上"
+msgstr "请把双手柄平放在地面上"
 
 #: apps/openhouse-overlay/ui.cpp:1519
 #, c-format
@@ -1064,7 +1064,7 @@ msgstr "混合基站（实验性）"
 
 #: apps/openhouse-overlay/ui.cpp:1534
 msgid "Controllers use both kinds"
-msgstr "控制器使用两种基站"
+msgstr "手柄同时用两种基站"
 
 #: apps/openhouse-overlay/ui.cpp:1535
 msgid "Trackers use both kinds"
@@ -1072,27 +1072,27 @@ msgstr "追踪器使用两种基站"
 
 #: apps/openhouse-overlay/ui.cpp:1536
 msgid "Headset times the 2.0 stations"
-msgstr "头显为 2.0 基站授时"
+msgstr "由头显同步 2.0 基站时间"
 
 #: apps/openhouse-overlay/ui.cpp:1536
 msgid "Fewer blips"
-msgstr "减少波动"
+msgstr "减少偶发跳动"
 
 #: apps/openhouse-overlay/ui.cpp:1537
 msgid "Rotor reference"
-msgstr "转子参考值"
+msgstr "马达抖动补偿"
 
 #: apps/openhouse-overlay/ui.cpp:1537
 msgid "The headset measures the 2.0 rotor wobble for the other devices"
-msgstr "头显为其他设备测量 2.0 转子的抖动"
+msgstr "用头显测出 2.0 基站马达的轻微抖动，帮其他设备提升精度"
 
 #: apps/openhouse-overlay/ui.cpp:1538
 msgid "1.0 as fallback only"
-msgstr "仅将 1.0 基站作为备用"
+msgstr "1.0 基站仅作备用"
 
 #: apps/openhouse-overlay/ui.cpp:1538
 msgid "Use 1.0 light only when 2.0 doesn't see a device well"
-msgstr "仅在 2.0 无法良好看到设备时使用 1.0"
+msgstr "只有 2.0 基站照不到或信号差时，才用 1.0 基站补位"
 
 #: apps/openhouse-overlay/ui.cpp:1541
 msgid "Room"
@@ -1152,4 +1152,4 @@ msgstr "退出"
 
 #: apps/openhouse-overlay/views.cpp:345
 msgid "Drag: orbit   Right-drag: pan   Scroll: zoom   Double-click: fit   (1 m grid)"
-msgstr "拖动：环绕   右键拖动：平移   滚轮：缩放   双击：适应   （1 米网格）"
+msgstr "左键拖动：旋转   右键拖动：平移   滚轮：缩放   双击：居中复位（1 米网格）"

@@ -59,8 +59,28 @@ ImFont* AppFonts::Get(std::string_view language, float scale) {
     font = atlas.AddFontDefaultVector(&base);
   }
 
-  // ImGui takes the first font containing each glyph. Keep system fonts for names outside the UI subsets.
-  MergeFusionPixel(atlas, face, spacing);
+  // ImGui takes the first font containing each glyph.
+  // For Simplified Chinese on Windows, use system Microsoft YaHei uniformly so every Hanzi and Latin
+  // character shares one crisp, consistent face without mixing pixel and vector glyphs.
+  bool mergedSystemZh = false;
+#ifdef _WIN32
+  if (face == SimplifiedChinese) {
+    const auto msyh = platform::FsPath(platform::Env("WINDIR")) / "Fonts" / "msyh.ttc";
+    std::error_code ec;
+    if (std::filesystem::is_regular_file(msyh, ec)) {
+      ImFontConfig zhCfg;
+      zhCfg.MergeMode = true;
+      zhCfg.PixelSnapH = true;
+      zhCfg.OversampleH = 2;
+      zhCfg.OversampleV = 2;
+      zhCfg.SizePixels = 14.5f;
+      zhCfg.Flags = ImFontFlags_NoLoadError;
+      const auto utf8 = msyh.u8string();
+      mergedSystemZh = atlas.AddFontFromFileTTF(reinterpret_cast<const char*>(utf8.c_str()), 0.0f, &zhCfg) != nullptr;
+    }
+  }
+#endif
+  if (!mergedSystemZh) MergeFusionPixel(atlas, face, spacing);
   MergeTrackerNameFonts(atlas);
   return font;
 }

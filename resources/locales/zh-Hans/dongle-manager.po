@@ -197,7 +197,7 @@ msgstr "槽位"
 #: apps/doorman-dongle-manager/ui.cpp:533
 #: apps/doorman-dongle-manager/ui.cpp:887
 msgid "Radio"
-msgstr "射频"
+msgstr "无线信号"
 
 #: apps/doorman-dongle-manager/ui.cpp:533
 #: apps/doorman-dongle-manager/ui.cpp:1023
@@ -305,7 +305,7 @@ msgstr "来自设备的数据"
 
 #: apps/doorman-dongle-manager/ui.cpp:667
 msgid "radio loss (resent)"
-msgstr "射频丢包（已重发）"
+msgstr "无线丢包（已重发）"
 
 #: apps/doorman-dongle-manager/ui.cpp:672
 #, c-format
@@ -315,21 +315,21 @@ msgstr "应答 %d B"
 #: apps/doorman-dongle-manager/ui.cpp:673
 #, c-format
 msgid " (large, normally %d)"
-msgstr ""
+msgstr "（偏大，正常 %d）"
 
 #: apps/doorman-dongle-manager/ui.cpp:674
 #, c-format
 msgid "  |  cycle %.1f ms"
-msgstr ""
+msgstr "  |  周期 %.1f ms"
 
 #: apps/doorman-dongle-manager/ui.cpp:675
 #, c-format
 msgid "  |  saturation %d %%"
-msgstr ""
+msgstr "  |  负载 %d %%"
 
 #: apps/doorman-dongle-manager/ui.cpp:686
 msgid "Link full: move some devices to a second dongle"
-msgstr "链路已满：请将部分设备移到第二个接收器"
+msgstr "通道已满：请把部分设备分到第二个接收器"
 
 #: apps/doorman-dongle-manager/ui.cpp:697
 #: apps/doorman-dongle-manager/ui.cpp:894
@@ -347,7 +347,7 @@ msgstr "%d dBm"
 #: apps/doorman-dongle-manager/ui.cpp:728
 #, c-format
 msgid "Radio on %d of %d channels, now at %d MHz  |  firmware %d  |  up %s"
-msgstr "射频工作在 %d/%d 信道，当前 %d MHz  |  固件 %d  |  运行 %s"
+msgstr "当前使用 %d/%d 个信道（%d MHz）  |  固件 %d  |  已运行 %s"
 
 #: apps/doorman-dongle-manager/ui.cpp:731
 #, c-format
@@ -373,11 +373,11 @@ msgstr "来自驱动"
 
 #: apps/doorman-dongle-manager/ui.cpp:793
 msgid "from firmware"
-msgstr ""
+msgstr "来自固件"
 
 #: apps/doorman-dongle-manager/ui.cpp:794
 msgid "from config"
-msgstr ""
+msgstr "来自配置"
 
 #: apps/doorman-dongle-manager/ui.cpp:801
 #, c-format
@@ -427,7 +427,7 @@ msgstr "更多…"
 #: apps/doorman-dongle-manager/ui.cpp:828
 #: apps/doorman-dongle-manager/ui.cpp:828
 msgid "Turn off"
-msgstr "关闭"
+msgstr "关机"
 
 #: apps/doorman-dongle-manager/ui.cpp:829
 msgid "Identify (read its name)"
@@ -443,12 +443,12 @@ msgstr "重命名"
 
 #: apps/doorman-dongle-manager/ui.cpp:841
 msgid "Enter to save"
-msgstr "按Enter保存"
+msgstr "按回车保存"
 
 #: apps/doorman-dongle-manager/ui.cpp:844
 #, c-format
 msgid "Pair a new device into slot %d? %s will be forgotten."
-msgstr "将新设备配对到槽位 %d？%s 将被遗忘。"
+msgstr "把新设备配对到槽位 %d？原来的 %s 会被覆盖。"
 
 #: apps/doorman-dongle-manager/ui.cpp:846
 #, c-format
@@ -483,11 +483,11 @@ msgstr "帧/秒"
 
 #: apps/doorman-dongle-manager/ui.cpp:894
 msgid "On air"
-msgstr "空口流量"
+msgstr "空口占比"
 
 #: apps/doorman-dongle-manager/ui.cpp:896
 msgid "Signal d / t"
-msgstr "信号 d / t"
+msgstr "接收/设备信号"
 
 #: apps/doorman-dongle-manager/ui.cpp:928
 #, c-format
@@ -523,7 +523,7 @@ msgstr "光学帧"
 
 #: apps/doorman-dongle-manager/ui.cpp:958
 msgid "Corrupted answers"
-msgstr "损坏的应答"
+msgstr "通信损坏包"
 
 #: apps/doorman-dongle-manager/ui.cpp:958
 msgid "No answer"
@@ -531,11 +531,11 @@ msgstr "无应答"
 
 #: apps/doorman-dongle-manager/ui.cpp:960
 msgid "Polls the device missed"
-msgstr "设备错过的轮询"
+msgstr "设备漏接查询"
 
 #: apps/doorman-dongle-manager/ui.cpp:960
 msgid "Corrupted polls (device)"
-msgstr "损坏的轮询（设备）"
+msgstr "设备收到损坏包"
 
 #: apps/doorman-dongle-manager/ui.cpp:962
 #, c-format
@@ -552,7 +552,7 @@ msgstr "信号范围"
 
 #: apps/doorman-dongle-manager/ui.cpp:966
 msgid "Saturation"
-msgstr "应答饱和"
+msgstr "通信负载"
 
 #: apps/doorman-dongle-manager/ui.cpp:969
 msgid "Dropped on the device"
@@ -582,29 +582,29 @@ msgstr "保存 settings.json 失败：%s"
 
 #: apps/doorman-dongle-manager/ui.cpp:1049
 msgid "Clean"
-msgstr ""
+msgstr "干净"
 
 #: apps/doorman-dongle-manager/ui.cpp:1049
 msgid "Fair"
-msgstr ""
+msgstr "一般"
 
 #: apps/doorman-dongle-manager/ui.cpp:1050
 msgid "Busy"
-msgstr ""
+msgstr "较忙"
 
 #: apps/doorman-dongle-manager/ui.cpp:1050
 msgid "Crowded"
-msgstr ""
+msgstr "拥挤"
 
 #: apps/doorman-dongle-manager/ui.cpp:1055
 #, c-format
 msgid "At least %d channels must stay allowed"
-msgstr "至少需保留 %d 个允许的信道"
+msgstr "至少要保留 %d 个可用信道"
 
 #: apps/doorman-dongle-manager/ui.cpp:1068
 #, c-format
 msgid "Click a channel to block or allow it (min %d)"
-msgstr "点击信道可屏蔽或允许（最少 %d）"
+msgstr "点下方信道可手动屏蔽或放行（最少留 %d 个）"
 
 #: apps/doorman-dongle-manager/ui.cpp:1075
 msgid "Mode:"
@@ -657,11 +657,11 @@ msgstr "固件 0x%04X 无法限制信道：请更新"
 
 #: apps/doorman-dongle-manager/ui.cpp:1168
 msgid "blk"
-msgstr ""
+msgstr "禁"
 
 #: apps/doorman-dongle-manager/ui.cpp:1169
 msgid "out"
-msgstr ""
+msgstr "外"
 
 #: apps/doorman-dongle-manager/ui.cpp:1170
 #: apps/doorman-dongle-manager/ui.cpp:1171
@@ -672,19 +672,19 @@ msgstr "关"
 
 #: apps/doorman-dongle-manager/ui.cpp:1180
 msgid "Status: Blocked by user policy"
-msgstr "状态：被用户策略屏蔽"
+msgstr "状态：已手动屏蔽"
 
 #: apps/doorman-dongle-manager/ui.cpp:1181
 msgid "Status: Outside this dongle's home (multi-dongle split)"
-msgstr "状态：超出此接收器的归属范围（多接收器拆分）"
+msgstr "状态：分配给了其他接收器（多接收器防冲突）"
 
 #: apps/doorman-dongle-manager/ui.cpp:1182
 msgid "Status: Active"
-msgstr "状态：活跃"
+msgstr "状态：正常使用中"
 
 #: apps/doorman-dongle-manager/ui.cpp:1183
 msgid "Status: Paused by dongle adaptive hopping"
-msgstr "状态：因接收器自适应跳频而暂停"
+msgstr "状态：因干扰被固件临时跳过"
 
 #: apps/doorman-dongle-manager/ui.cpp:1184
 #, c-format
@@ -694,17 +694,17 @@ msgstr "当前丢包（2 秒）：%d%%"
 #: apps/doorman-dongle-manager/ui.cpp:1186
 #, c-format
 msgid "\nRolling ~%d s: avg %.1f%%, peak %d%%"
-msgstr "\n滚动 ~%d 秒：平均 %.1f%%，峰值 %d%%"
+msgstr "\n近 ~%d 秒：平均 %.1f%%，峰值 %d%%"
 
 #: apps/doorman-dongle-manager/ui.cpp:1191
 #, c-format
 msgid "\nFirmware auto-drops: %u (%u s paused)"
-msgstr "\n固件自动剔除：%u（暂停 %u 秒）"
+msgstr "\n固件自动跳过：%u 次（共暂停 %u 秒）"
 
 #: apps/doorman-dongle-manager/ui.cpp:1196
 #, c-format
 msgid "\nDongle RF: %s (peak %d dBm, avg %d dBm, busy %d%%)"
-msgstr "\n接收器射频：%s（峰值 %d dBm，平均 %d dBm，占用 %d%%）"
+msgstr "\n2.4G 干扰：%s（峰值 %d dBm，平均 %d dBm，占用 %d%%）"
 
 #: apps/doorman-dongle-manager/ui.cpp:1199
 msgid "\nClick to block"
@@ -733,17 +733,17 @@ msgstr "已允许"
 #: apps/doorman-dongle-manager/ui.cpp:1219
 #, c-format
 msgid "%d of %d home channels active (%d/%d allowed)  |  no device connected"
-msgstr "%d/%d 个归属信道活动（%d/%d 允许）  |  无设备连接"
+msgstr "%d/%d 个信道运行中（允许 %d/%d）  |  无设备连接"
 
 #: apps/doorman-dongle-manager/ui.cpp:1222
 #, c-format
 msgid "%d of %d home channels active (%d/%d allowed)  |  bars = 2 s loss, ticks = %d s peak"
-msgstr "%d/%d 个归属信道活动（%d/%d 允许）  |  柱=2 秒丢包，刻度=%d 秒峰值"
+msgstr "%d/%d 个信道运行中（允许 %d/%d）  |  柱=2 秒丢包，横线=%d 秒峰值"
 
 #: apps/doorman-dongle-manager/ui.cpp:1225
 #, c-format
 msgid "%d of %d home channels active (%d/%d allowed)  |  MHz, loss over the last 2 s"
-msgstr "%d/%d 个归属信道活动（%d/%d 允许）  |  MHz，最近 2 秒的丢包"
+msgstr "%d/%d 个信道运行中（允许 %d/%d）  |  MHz，最近 2 秒丢包"
 
 #: apps/doorman-dongle-manager/ui.cpp:1229
 msgid "Reset stats"
@@ -767,7 +767,7 @@ msgstr[1] "已屏蔽 %d 个高丢包信道（%d/%d 允许）"
 #: apps/doorman-dongle-manager/ui.cpp:1250
 #, c-format
 msgid "Paused by the dongle: %d now, %d this session"
-msgstr "被接收器暂停：当前 %d，本次会话 %d"
+msgstr "被固件临时跳过：当前 %d 个，本次共 %d 次"
 
 #: apps/doorman-dongle-manager/ui.cpp:1262
 #, c-format
@@ -788,7 +788,7 @@ msgstr "混合（射频 + 丢包）"
 
 #: apps/doorman-dongle-manager/ui.cpp:1289
 msgid "Tracking loss only"
-msgstr "仅追踪丢失"
+msgstr "仅测追踪丢包"
 
 #: apps/doorman-dongle-manager/ui.cpp:1291
 msgid "Continuous RF scan"
@@ -826,7 +826,7 @@ msgstr "诊断汇总（%d 秒，%d 次射频扫描，%d 秒追踪）：%d 干净
 
 #: apps/doorman-dongle-manager/ui.cpp:1352
 msgid "Auto-block recommended"
-msgstr "建议自动屏蔽"
+msgstr "按建议一键屏蔽"
 
 #: apps/doorman-dongle-manager/ui.cpp:1357
 msgid "Already matches the recommendation"
@@ -915,7 +915,7 @@ msgstr "Wi-Fi"
 #: apps/doorman-dongle-manager/ui.cpp:1430
 #: apps/doorman-dongle-manager/ui.cpp:1458
 msgid "Auto-drops"
-msgstr "自动剔除"
+msgstr "自动跳过"
 
 #: apps/doorman-dongle-manager/ui.cpp:1437
 #, c-format
@@ -948,7 +948,7 @@ msgstr "无数据"
 
 #: apps/doorman-dongle-manager/ui.cpp:1512
 msgid "Firmware adaptive-hopping thresholds"
-msgstr "固件自适应跳频阈值"
+msgstr "固件自动避干扰设置"
 
 #: apps/doorman-dongle-manager/ui.cpp:1514
 #, c-format
@@ -957,37 +957,37 @@ msgstr "固件 0x%04X 使用固定阈值：更新后才能调节"
 
 #: apps/doorman-dongle-manager/ui.cpp:1521
 msgid "Lock allowed channels (pause firmware auto-drop)"
-msgstr "锁定允许的信道（暂停固件自动剔除）"
+msgstr "锁定手动信道（勾选后不再自动跳过干扰信道）"
 
 #: apps/doorman-dongle-manager/ui.cpp:1522
 msgid "Locked allowed channels (auto-drop paused)"
-msgstr "已锁定允许的信道（自动剔除已暂停）"
+msgstr "已锁定手动信道（固件不再自动跳过）"
 
 #: apps/doorman-dongle-manager/ui.cpp:1522
 msgid "Firmware auto-drop resumed"
-msgstr "固件自动剔除已恢复"
+msgstr "已恢复固件自动跳过干扰信道"
 
 #: apps/doorman-dongle-manager/ui.cpp:1526
 msgid "Use clean-channel baseline (25th percentile instead of median)"
-msgstr "使用干净信道基线（25 百分位代替中位数）"
+msgstr "以最干净信道为基准（干扰多时更容易跳过差信道）"
 
 #: apps/doorman-dongle-manager/ui.cpp:1527
 msgid "Clean-channel 25th-pct baseline enabled"
-msgstr "已启用干净信道 25 百分位基线"
+msgstr "已启用干净信道基准"
 
 #: apps/doorman-dongle-manager/ui.cpp:1527
 msgid "Median baseline restored"
-msgstr "已恢复中位数基线"
+msgstr "已恢复默认中位数基准"
 
 #: apps/doorman-dongle-manager/ui.cpp:1533
 #, c-format
 msgid "Drop threshold (+% above baseline)"
-msgstr "剔除阈值（高于基线 +%）"
+msgstr "自动跳过阈值（高于基准 +%）"
 
 #: apps/doorman-dongle-manager/ui.cpp:1536
 #, c-format
 msgid "Drop threshold set to +%d%%"
-msgstr "剔除阈值设为 +%d%%"
+msgstr "自动跳过阈值设为 +%d%%"
 
 #: apps/doorman-dongle-manager/ui.cpp:1543
 msgid "Default (8 / 4)"
@@ -1000,25 +1000,25 @@ msgstr "%d 个信道"
 
 #: apps/doorman-dongle-manager/ui.cpp:1544
 msgid "Minimum active channels"
-msgstr "最少活动信道"
+msgstr "最少保留可用信道"
 
 #: apps/doorman-dongle-manager/ui.cpp:1547
 msgid "Min active channels reset to firmware default"
-msgstr "最少活动信道已重置为固件默认值"
+msgstr "最少保留信道已重置为默认"
 
 #: apps/doorman-dongle-manager/ui.cpp:1548
 #, c-format
 msgid "Min active channels set to %d"
-msgstr "最少活动信道设为 %d"
+msgstr "最少保留信道设为 %d"
 
 #: apps/doorman-dongle-manager/ui.cpp:1553
 msgid "All-band loss cutoff (occlusion guard)"
-msgstr "全频段丢包阈值（遮挡保护）"
+msgstr "遮挡保护（全信道丢包超 % 暂停跳过）"
 
 #: apps/doorman-dongle-manager/ui.cpp:1555
 #, c-format
 msgid "All-band cutoff set to %d%%"
-msgstr "全频段阈值设为 %d%%"
+msgstr "遮挡保护阈值设为 %d%%"
 
 #: apps/doorman-dongle-manager/ui.cpp:1561
 msgid "Reset thresholds"
@@ -1026,16 +1026,16 @@ msgstr "重置阈值"
 
 #: apps/doorman-dongle-manager/ui.cpp:1563
 msgid "Reset firmware hop thresholds to defaults"
-msgstr "将固件跳频阈值重置为默认值"
+msgstr "已恢复默认避干扰阈值"
 
 #: apps/doorman-dongle-manager/ui.cpp:1571
 #, c-format
 msgid "Active on dongle: +%u%%, min %s, cutoff %u%%%s%s"
-msgstr "接收器生效值：+%u%%，最少 %s，阈值 %u%%%s%s"
+msgstr "接收器生效值：+%u%%，最少 %s，保护 %u%%%s%s"
 
 #: apps/doorman-dongle-manager/ui.cpp:1580
 msgid "2.4 GHz RF congestion (dongle scanner)"
-msgstr "2.4 GHz 射频拥塞（接收器扫描）"
+msgstr "2.4 GHz 无线干扰扫描（接收器检测）"
 
 #: apps/doorman-dongle-manager/ui.cpp:1582
 msgid "Scan RF"
@@ -1055,7 +1055,7 @@ msgstr "深度射频扫描"
 
 #: apps/doorman-dongle-manager/ui.cpp:1593
 msgid "Auto-pick cleanest"
-msgstr "自动选择最干净的"
+msgstr "自动选最干净信道"
 
 #: apps/doorman-dongle-manager/ui.cpp:1601
 #, c-format
@@ -1264,15 +1264,15 @@ msgstr "%s\n最后应答 %s\n询问 %.0f/s\n应答 %.0f/s\n已接收 %.0f/s%s%s"
 #: apps/doorman-dongle-manager/ui.cpp:2560
 #, c-format
 msgid "\nJoined on its own\nHears the main at %d dBm\nHeard at %d dBm%s"
-msgstr "\n自行加入\n在主端信号 %d dBm\n被听到于 %d dBm%s"
+msgstr "\n已自动加入\n收到主接收器：%d dBm\n主接收器收到：%d dBm%s"
 
 #: apps/doorman-dongle-manager/ui.cpp:2562
 msgid "\nNot helping: it hears too little of the devices. Move it"
-msgstr "\n不起作用：它接收到的设备太少,请移动它"
+msgstr "\n未起作用：收不到多少设备信号，请换个位置"
 
 #: apps/doorman-dongle-manager/ui.cpp:2563
 msgid "\nStandby: nothing is lost, so it isn't asked"
-msgstr "\n待机：没有丢失，因此未被询问"
+msgstr "\n待机中：当前没丢包，暂不需要转发"
 
 #: apps/doorman-dongle-manager/ui.cpp:2584
 msgid "at main"
@@ -1430,11 +1430,11 @@ msgstr "切换中"
 #: apps/doorman-dongle-manager/ui.cpp:3137
 #: apps/doorman-dongle-manager/ui.cpp:3171
 msgid "Pin removed"
-msgstr "引脚已移除"
+msgstr "已取消固定"
 
 #: apps/doorman-dongle-manager/ui.cpp:3141
 msgid "Set again whenever this dongle connects"
-msgstr "每次此接收器连接时重新设置"
+msgstr "每次插上该接收器时自动恢复此模式"
 
 #: apps/doorman-dongle-manager/ui.cpp:3156
 msgid "Custom timing, set by another tool."
@@ -1452,7 +1452,7 @@ msgstr "重置为模式 %d"
 #: apps/doorman-dongle-manager/ui.cpp:3168
 #, c-format
 msgid "%s. Pin removed."
-msgstr "%s。引脚已移除。"
+msgstr "%s，已取消固定。"
 
 #: apps/doorman-dongle-manager/ui.cpp:3181
 msgid "LIVE CYCLE"
@@ -1566,11 +1566,11 @@ msgstr "复位引脚"
 
 #: apps/doorman-dongle-manager/ui.cpp:3415
 msgid "software"
-msgstr ""
+msgstr "软件重启"
 
 #: apps/doorman-dongle-manager/ui.cpp:3415
 msgid "watchdog"
-msgstr ""
+msgstr "看门狗复位"
 
 #: apps/doorman-dongle-manager/ui.cpp:3417
 msgid "Join requests heard"
@@ -1682,7 +1682,7 @@ msgstr "正在将接收器置于更新模式…"
 
 #: apps/doorman-dongle-manager/ui.cpp:3528
 msgid "This file isn't built for this dongle."
-msgstr "此文件不是为此接收器构建的"
+msgstr "此固件不适用于当前接收器"
 
 #: apps/doorman-dongle-manager/ui.cpp:3528
 #, c-format
@@ -1691,7 +1691,7 @@ msgstr "无法使用此文件：%s"
 
 #: apps/doorman-dongle-manager/ui.cpp:3540
 msgid "The DFU bootloader didn't show up. Press the dongle's RESET button and try again."
-msgstr "DFU 引导程序未出现。请按下接收器的 RESET 按钮后重试。"
+msgstr "没检测到 DFU 刷机模式，请按一下接收器上的 RESET 键再试。"
 
 #: apps/doorman-dongle-manager/ui.cpp:3544
 #, c-format
@@ -1701,7 +1701,7 @@ msgstr "正在发送固件… %d%%"
 #: apps/doorman-dongle-manager/ui.cpp:3547
 #: apps/doorman-dongle-manager/ui.cpp:3574
 msgid "Done: the dongle restarts with the new firmware."
-msgstr "完成,接收器将以新固件重启"
+msgstr "完成，接收器正在用新固件重启。"
 
 #: apps/doorman-dongle-manager/ui.cpp:3563
 msgid "The update drive didn't show up. If it appeared but isn't mounted, mount it and copy the file onto it yourself."

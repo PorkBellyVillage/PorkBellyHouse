@@ -50,6 +50,8 @@ def main():
             for face in cmaps:
                 check(face, pot, number, text)
     for directory in sorted(d for d in LOCALES.iterdir() if d.is_dir()):
+        if directory.name == "zh-Hans":
+            continue  # zh-Hans uses system Microsoft YaHei on Windows
         face = directory.name if directory.name in CJK else "latin"
         for po in sorted(directory.glob("*.po")):
             for number, text in strings(po, "msgstr"):

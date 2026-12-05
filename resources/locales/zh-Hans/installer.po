@@ -19,7 +19,7 @@ msgstr "向量表校验失败，文件不是有效的基站固件"
 
 #: apps/openhouse-installer/drives.cpp:210
 msgid "it would lock the base station's bootloader"
-msgstr "写入此文件会永久锁定基站的引导程序"
+msgstr "写入此文件会锁死基站刷机模式，已中止"
 
 #: apps/openhouse-installer/drives.cpp:220
 #: apps/openhouse-installer/drives.cpp:237
@@ -98,7 +98,7 @@ msgstr "处理中..."
 
 #: apps/openhouse-installer/ui.cpp:577
 msgid "Not flashable. Report it so it can be added"
-msgstr "不支持刷写,请提交反馈以便添加支持"
+msgstr "不支持刷机，请提交反馈以便添加支持"
 
 #: apps/openhouse-installer/ui.cpp:578
 msgid "Report on GitHub##"
@@ -350,7 +350,7 @@ msgstr "安装或更新固件"
 
 #: apps/openhouse-installer/ui.cpp:1221
 msgid "For base stations, dongles, trackers and controllers"
-msgstr "适用于基站、接收器、追踪器和控制器"
+msgstr "适用于基站、接收器、追踪器和手柄"
 
 #: apps/openhouse-installer/ui.cpp:1222
 #: apps/openhouse-installer/ui.cpp:1614
@@ -381,7 +381,7 @@ msgstr "设备类型"
 
 #: apps/openhouse-installer/ui.cpp:1249
 msgid "Convert your devices into trackers and vice versa"
-msgstr "将设备转换为追踪器，反之亦然"
+msgstr "把旧手柄改成追踪器，或互相转换"
 
 #: apps/openhouse-installer/ui.cpp:1267
 msgid "Install"
@@ -523,11 +523,11 @@ msgstr "SteamVR 替换了 openhouse 驱动。清理 openhouse 的残留"
 
 #: apps/openhouse-installer/ui.cpp:1407
 msgid "Your Doorman Dongle needs to be updated!"
-msgstr "你的 Doorman 接收器 需要更新！"
+msgstr "你的 Doorman 接收器需要更新！"
 
 #: apps/openhouse-installer/ui.cpp:1407
 msgid "Your Doorman Dongles need to be updated!"
-msgstr "你的 Doorman 接收器 需要更新！"
+msgstr "你的 Doorman 接收器需要更新！"
 
 #: apps/openhouse-installer/ui.cpp:1428
 msgid "Update openhouse"
@@ -551,7 +551,7 @@ msgstr "正在启动"
 
 #: apps/openhouse-installer/ui.cpp:1458
 msgid "Only if your devices already run Doorman radio firmware and are paired to a Doorman dongle"
-msgstr "仅当你的设备已运行 Doorman 射频固件并与 Doorman 接收器配对时才可用"
+msgstr "只有已经刷过 Doorman 无线固件、且连着 Doorman 接收器的设备才能用无线刷"
 
 #: apps/openhouse-installer/ui.cpp:1462
 msgid "Install or Update Firmware"
@@ -604,11 +604,11 @@ msgstr "正在读取..."
 
 #: apps/openhouse-installer/ui.cpp:1536
 msgid "Make it a tracker"
-msgstr "转换为追踪器"
+msgstr "改成追踪器"
 
 #: apps/openhouse-installer/ui.cpp:1536
 msgid "Make it a controller"
-msgstr "转换为控制器"
+msgstr "改成手柄"
 
 #: apps/openhouse-installer/ui.cpp:1553
 msgid "(headset, not changed here)"
@@ -644,11 +644,11 @@ msgstr "将 Doorman 固件刷写到你的接收器"
 #: apps/openhouse-installer/ui.cpp:1590
 #: apps/openhouse-installer/ui.cpp:1618
 msgid "Trackers & Controllers"
-msgstr "追踪器与控制器"
+msgstr "追踪器与手柄"
 
 #: apps/openhouse-installer/ui.cpp:1582
 msgid "Flashes the Doorman radio firmware to your devices"
-msgstr "将 Doorman 射频固件刷写到你的设备"
+msgstr "给设备刷入 Doorman 无线固件"
 
 #: apps/openhouse-installer/ui.cpp:1592
 #: apps/openhouse-installer/ui.cpp:1604
@@ -674,7 +674,7 @@ msgstr "推荐"
 #: apps/openhouse-installer/ui.cpp:1602
 #: apps/openhouse-installer/ui.cpp:2279
 msgid "Restore Tracker/Controller Radio Firmware"
-msgstr "恢复追踪器/控制器射频固件"
+msgstr "恢复追踪器 / 手柄原厂无线固件"
 
 #: apps/openhouse-installer/ui.cpp:1616
 msgid "What do you want to restore?"
@@ -686,7 +686,7 @@ msgstr "恢复 Valve 的基站固件"
 
 #: apps/openhouse-installer/ui.cpp:1618
 msgid "Puts the original radio firmware back"
-msgstr "恢复原始射频固件"
+msgstr "恢复出厂原版无线固件"
 
 #: apps/openhouse-installer/ui.cpp:1619
 #: apps/openhouse-installer/ui.cpp:1895
@@ -695,7 +695,7 @@ msgstr "Valve Index"
 
 #: apps/openhouse-installer/ui.cpp:1619
 msgid "Puts SteamVR's radio firmware back"
-msgstr "恢复 SteamVR 的射频固件"
+msgstr "恢复 SteamVR 原厂无线固件"
 
 #: apps/openhouse-installer/ui.cpp:1630
 msgid "Restore 1.0 Base Station Firmware"
@@ -886,7 +886,7 @@ msgstr "需要通过拆开接收器外壳并短接两个引脚来进入 DFU 模�
 
 #: apps/openhouse-installer/ui.cpp:1895
 msgid "The headset's own radio. Index only"
-msgstr "头显自带的射频模块。仅限 Index"
+msgstr "头显自带的无线模块（仅限 Index）"
 
 #: apps/openhouse-installer/ui.cpp:1896
 #: apps/openhouse-installer/ui.cpp:1915
@@ -945,11 +945,11 @@ msgstr "插上接收器"
 
 #: apps/openhouse-installer/ui.cpp:2000
 msgid "The radio running Doorman gets SteamVR's firmware back"
-msgstr "运行 Doorman 的射频模块将恢复为 SteamVR 固件"
+msgstr "运行 Doorman 的无线模块将恢复成 SteamVR 原厂固件"
 
 #: apps/openhouse-installer/ui.cpp:2001
 msgid "One of the headset's two radios gets Doorman, the other stays with SteamVR"
-msgstr "头显的两个射频模块之一将运行 Doorman，另一个保留 SteamVR"
+msgstr "头显内置的两个无线模块中，一个刷成 Doorman，另一个保留 SteamVR 原版"
 
 #: apps/openhouse-installer/ui.cpp:2002
 msgid "If it doesn't show up, open the dongle and briefly short pads 1 and 5 to put it in DFU mode"
@@ -1017,11 +1017,11 @@ msgstr "你可以通过“恢复固件”还原"
 
 #: apps/openhouse-installer/ui.cpp:2136
 msgid "the radio didn't come back, power cycle the headset"
-msgstr "射频模块没有重新上线，请给头显断电重启"
+msgstr "无线模块未重新上线，请给头显断电重启"
 
 #: apps/openhouse-installer/ui.cpp:2149
 msgid "Restore SteamVR's radio firmware"
-msgstr "恢复 SteamVR 的射频固件"
+msgstr "恢复 SteamVR 原厂无线固件"
 
 #: apps/openhouse-installer/ui.cpp:2154
 #, c-format
@@ -1105,7 +1105,7 @@ msgstr "已刷写"
 
 #: apps/openhouse-installer/ui.cpp:2279
 msgid "Flash Radio Firmware: Wired"
-msgstr "刷写射频固件：有线"
+msgstr "刷入无线固件：有线"
 
 #: apps/openhouse-installer/ui.cpp:2291
 #: apps/openhouse-installer/ui.cpp:2398
@@ -1137,11 +1137,11 @@ msgstr "刷写时只能连接一个 VIVE Tracker 1.0 或 VIVE 控制器"
 
 #: apps/openhouse-installer/ui.cpp:2376
 msgid "Restore Radio Firmware: Wireless"
-msgstr "恢复射频固件：无线"
+msgstr "恢复无线固件：无线"
 
 #: apps/openhouse-installer/ui.cpp:2376
 msgid "Flash Radio Firmware: Wireless"
-msgstr "刷写射频固件：无线"
+msgstr "刷入无线固件：无线"
 
 #: apps/openhouse-installer/ui.cpp:2408
 msgid "Turn the devices back on. Pair them to their original dongle again"
@@ -1200,7 +1200,7 @@ msgstr "已更新，已关闭"
 
 #: apps/openhouse-installer/ui.cpp:2565
 msgid "Failed. Connect it with a cable and flash it from Install or Update Firmware"
-msgstr "失败了,请用线缆连接,并从“安装或更新固件”中刷写"
+msgstr "刷入失败：请用 USB 线连上电脑，从“安装或更新固件”里重刷"
 
 #: apps/openhouse-installer/ui.cpp:2575
 msgid "Updating the radio"
@@ -1213,7 +1213,7 @@ msgstr "它没有以新固件重新上线"
 
 #: apps/openhouse-installer/ui.cpp:2584
 msgid "Failed. Power cycle the headset and try again from Install or Update Firmware > Doorman > Valve Index"
-msgstr "失败了,请给头显断电重启,然后从“安装或更新固件 > Doorman > Valve Index”重试"
+msgstr "刷入失败：请给头显断电重启，再从“安装或更新固件 > Doorman > Valve Index”重试"
 
 #: apps/openhouse-installer/ui.cpp:2585
 msgid "the radio wasn't updated"
@@ -1235,7 +1235,7 @@ msgstr "正在更新接收器"
 
 #: apps/openhouse-installer/ui.cpp:2614
 msgid "Failed. Unplug it, plug it back in and try again"
-msgstr "失败了,请拔下后重新插入并重试"
+msgstr "失败了，请拔下接收器重新插上再试"
 
 #: apps/openhouse-installer/ui.cpp:2621
 #, c-format
@@ -1248,7 +1248,7 @@ msgstr "开启与此接收器配对的所有设备"
 
 #: apps/openhouse-installer/ui.cpp:2642
 msgid "Updated devices are turned off. The dongle is updated last."
-msgstr "已更新的设备会被关闭,接收器最后更新"
+msgstr "更新完的设备会自动关机，接收器最后更新。"
 
 #: apps/openhouse-installer/ui.cpp:2689
 msgid "Was off: not updated"
@@ -1257,7 +1257,7 @@ msgstr "当时处于关闭状态：未更新"
 #: apps/openhouse-installer/ui.cpp:2690
 #, c-format
 msgid "Off, needs an update (radio %08X): turn it on"
-msgstr "已关闭，需要更新（射频 %08X）：请开启"
+msgstr "已关机，需要更新（无线固件 %08X）：请先开机"
 
 #: apps/openhouse-installer/ui.cpp:2692
 msgid "Off: turn it on"
@@ -1270,7 +1270,7 @@ msgstr "此安装程序的 firmwares 文件夹中没有它的固件"
 #: apps/openhouse-installer/ui.cpp:2697
 #, c-format
 msgid "Needs an update (radio %08X)"
-msgstr "需要更新（射频 %08X）"
+msgstr "需要更新（无线固件 %08X）"
 
 #: apps/openhouse-installer/ui.cpp:2698
 msgid "Waiting"
@@ -1351,7 +1351,7 @@ msgstr "需要更新的设备尚未开启。"
 
 #: apps/openhouse-installer/ui.cpp:2762
 msgid "Some devices are off and their radio versions are unknown."
-msgstr "部分设备已关闭，其射频版本未知。"
+msgstr "部分设备已关机，暂时读不到它们的无线固件版本。"
 
 #: apps/openhouse-installer/ui.cpp:2763
 msgid "Turn those devices on to update everything together. Continue?"

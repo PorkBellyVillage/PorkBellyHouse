@@ -30,7 +30,7 @@ msgstr "空"
 #: apps/openhouse-installer/ui.cpp:2714
 #: apps/openhouse-updater/ui.cpp:207
 msgid "Doorman Dongle"
-msgstr "Doorman接收器"
+msgstr "Doorman 接收器"
 
 #: apps/doorman-dongle-manager/ui.cpp:532
 #: apps/doorman-dongle-manager/ui.cpp:643
@@ -56,7 +56,7 @@ msgstr "关于"
 #: apps/doorman-dongle-manager/ui.cpp:891
 #: apps/openhouse-installer/ui.cpp:2656
 msgid "Slot"
-msgstr "插槽"
+msgstr "槽位"
 
 #: apps/doorman-dongle-manager/ui.cpp:693
 #: apps/doorman-dongle-manager/ui.cpp:893
@@ -160,7 +160,7 @@ msgstr "摆放位置"
 #: src/common/i18n.hpp:29
 #, c-format
 msgid "Mode %d pinned"
-msgstr "已固定模式 %d"
+msgstr "已固定为模式 %d"
 
 #: apps/doorman-dongle-manager/ui.cpp:3168
 #: apps/openhouse-overlay/ui.cpp:255
@@ -217,7 +217,7 @@ msgstr "重新安装"
 #: apps/openhouse-installer/ui.cpp:1339
 #: apps/openhouse-overlay/ui.cpp:519
 msgid "Your room and settings are kept"
-msgstr "房间和设置会保留"
+msgstr "房间数据和设置都会保留"
 
 #: apps/openhouse-installer/ui.cpp:1357
 #: apps/openhouse-overlay/driver_check.cpp:319
@@ -228,7 +228,7 @@ msgstr "卸载"
 #: apps/openhouse-installer/ui.cpp:1532
 #: apps/openhouse-overlay/ui.cpp:72
 msgid "Controller"
-msgstr "控制器"
+msgstr "手柄"
 
 #: apps/openhouse-installer/ui.cpp:1532
 #: apps/openhouse-overlay/ui.cpp:72
@@ -318,15 +318,15 @@ msgstr "中继器"
 
 #: src/common/slimevr_flash.hpp:82
 msgid "couldn't determine SoftDevice layout from INFO_UF2.TXT; refusing to flash"
-msgstr "无法从 INFO_UF2.TXT 确认 SoftDevice 布局，已停止刷写"
+msgstr "无法从 INFO_UF2.TXT 判断固件分区类型，为防变砖已停止刷写"
 
 #: src/common/slimevr_flash.hpp:88
 msgid "this board has no packaged SoftDevice firmware variant; refusing to flash"
-msgstr "固件包中没有适用于此板型的 SoftDevice 版本，已停止刷写"
+msgstr "固件包里没有这个板子对应的 SoftDevice 版固件，已停止刷写"
 
 #: src/common/slimevr_flash.hpp:89
 msgid "this board has no packaged non-SoftDevice firmware variant; refusing to flash"
-msgstr "固件包中没有适用于此板型的无 SoftDevice 版本，已停止刷写"
+msgstr "固件包里没有这个板子对应的无 SoftDevice 版固件，已停止刷写"
 
 #: src/common/slimevr_flash.hpp:100
 #, c-format
@@ -335,19 +335,19 @@ msgstr "尚未验证 %s 在 %s 上的安装布局"
 
 #: src/common/slimevr_flash.hpp:137
 msgid "multiple UF2 bootloaders appeared at once; disconnect other dongles and try again"
-msgstr "同时检测到多个 UF2 引导程序。请拔下其他接收器后重试"
+msgstr "同时插了多个进入刷机模式（UF2）的接收器，请先拔掉其他接收器再试"
 
 #: src/common/slimevr_flash.hpp:142
 msgid "UF2 bootloader SoC does not match the selected receiver PCB; refusing to flash"
-msgstr "UF2 引导程序报告的芯片与所选接收器板型不符，已停止刷写"
+msgstr "检测到的芯片型号和选中的接收器板子不匹配，为防刷错已停止"
 
 #: src/common/slimevr_flash.hpp:184
 msgid "multiple Nordic DFU bootloaders appeared at once; disconnect other dongles and try again"
-msgstr "同时检测到多个 Nordic DFU 引导程序。请拔下其他接收器后重试"
+msgstr "同时插了多个进入 DFU 刷机模式的接收器，请先拔掉其他接收器再试"
 
 #: src/common/slimevr_flash.hpp:204
 msgid "couldn't read a USB serial or physical port for this bootloader; refusing to flash because the receiver can't be verified after restart"
-msgstr "无法获取此引导程序的 USB 序列号或物理端口，重启后将无法验证接收器，已停止刷写"
+msgstr "读不到该接收器的 USB 标识，重启后无法校验是否刷成功，已停止刷写"
 
 #: src/common/ui_language.hpp:40
 #: src/common/ui_language.hpp:47
