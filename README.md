@@ -1,353 +1,268 @@
-# PorkBellyHouse
-
-基于上游 [YusufOzmen01/openhouse](https://github.com/YusufOzmen01/openhouse) 的中文定制分支（`PorkBellyHouse`），主要改动包括：
-- **大白话简体中文汉化**：重写全部 5 个简体中文语言包（Overlay、接收器管理器、安装器、固件更新器与公共文案），修正误翻与漏翻，减少晦涩机翻。
-- **微软雅黑字体**：Windows 简体中文界面统一切换为系统微软雅黑（`msyh.ttc`），告别像素字与系统字混排。
-- **附带独立工具「日志记录器」（[tools/DoormanLossMonitor](tools/DoormanLossMonitor)）**：无需打开开发工具即可实时记录与分析 Doorman 接收器丢包和追踪器电量。
-
----
-
-## 日志记录器（DoormanLossMonitor）功能与用法
-
-在 [Releases](https://github.com/PorkBellyVillage/PorkBellyHouse/releases) 下载单文件 **`日志记录器.exe`**（内置 `libhidapi-0.dll`，双击即用、无需 Python 环境），或直接运行源码目录中的 `tools/DoormanLossMonitor/启动丢包监控.bat`。
-
-### 核心功能
-1. **实时丢包监控（第一页：丢包监控）**
-   - 自动发现本机插入的所有 Doorman 接收器及其全部已配对槽位，实时统计每轮的丢包率、丢失/轮询包数与双向信号强度（`dBm`）。
-   - 支持 **1 秒 / 2 秒 / 5 秒** 三档采样频率切换。
-   - 顶部 4 张 KPI 卡片实时汇总当前丢包、累计均值、峰值时间与最低丢包/信号强度，并按 `<3% 绿 / 3–10% 黄 / ≥10% 红` 自动着色。
-2. **结束自动多接收器分色对比**
-   - 点击「停止」结束后，图表会自动切换到 **「★ 全部接收器对比（按接收器分色）」**，为每台主接收器分配不同颜色同图对比，鼠标悬停可同时查看同一时间点所有接收器的丢包率。
-   - 随时可通过下拉框或点击下方表格任意行，切换查看单个接收器或单个设备的详细曲线。
-3. **类 Premiere Pro（PR）时间轴无级缩放与平移**
-   - **鼠标滚轮**：在主图上滚动即可围绕鼠标所在时间点无级放大/缩小。
-   - **底部缩略时间轴滑条**：显示整段曲线微缩图，拖拽左右蓝色手柄自由缩放局部时间段，拖拽中间高亮区（或在主图按住左键拖拽）左右平移时间轴。
-   - **一键复位**：双击图表或点击右上角 **`全览 100%`** 恢复全时间范围。
-4. **追踪器电量监控（第二页：追踪器电量）**
-   - 顶部页签一键切换到 **`追踪器电量`**，自动连接 OpenHouse 本地遥测端口（`127.0.0.1:36840`），在记录丢包的同时同步记录所有在线追踪器与手柄的电量曲线、起始/当前电量、掉电变化量及充电状态（⚡），并同步显示你在 Overlay 中自定义的追踪器名称。
-5. **一键导出 CSV**
-   - 停止记录后点击 **`导出 CSV`**，在「丢包监控」页导出完整丢包明细（含最高/最低极值标记），在「追踪器电量」页导出各设备电量变化记录（UTF-8 带 BOM，Excel 直接打开不乱码）。
-
-### 基本用法
-1. 插入 Doorman 接收器并开启追踪器/手柄（如需同步记录电量，请同时启动 SteamVR）。
-2. 双击打开 **`日志记录器.exe`**，在右上角选好采样间隔（推荐 `2s` 或 `5s`），点击 **`▶ 开始记录`**。
-3. 正常游玩或静置测试一段时间后，点击 **`■ 停止`**，程序会自动展示多接收器分色对比图；用滚轮或底部 PR 滑条放大查看丢包尖峰，点击顶部 **`追踪器电量`** 可查看同时间段各设备掉电曲线，按需点击 **`导出 CSV`** 保存记录。
-
----
-
 <div align="center">
 
-<img src="tools/horrible-logo-to-be-replaced.svg" alt="openhouse logo" width="128">
+<img src="tools/horrible-logo-to-be-replaced.svg" alt="PorkBellyHouse logo" width="128">
 
-# openhouse
+# PorkBellyHouse
 
-An improved, drop-in replacement for SteamVR's Lighthouse driver with an open source 1.0 basestation firmware (lhbs) to use more than 2 basestations and an open source wireless protocol (Doorman) to use up to 10 lighthouse devices off of a single dongle!
+基于上游 [YusufOzmen01/openhouse](https://github.com/YusufOzmen01/openhouse) 定制优化的 SteamVR Lighthouse 开源替代驱动：自带 **1.0 基站多站固件（lhbs，支持最多 4 台 1.0 基站）**、**Doorman 无线协议（单接收器最多连 10 台设备 + 支持中继器补信号）**、**大白话简体中文界面 + 微软雅黑字体**，以及独立工具 **「日志记录器」**。
 
-<a href="https://github.com/YusufOzmen01/openhouse/releases/latest/download/openhouse-windows-x64.zip"><img src="https://img.shields.io/badge/Download-Windows-0078D6?style=for-the-badge&logo=windows&logoColor=white" alt="Download for Windows"></a>
+<a href="https://github.com/PorkBellyVillage/PorkBellyHouse/releases"><img src="https://img.shields.io/badge/下载-Windows%20整合包-0078D6?style=for-the-badge&logo=windows&logoColor=white" alt="下载 Windows 版"></a>
 &nbsp;
-<a href="https://github.com/YusufOzmen01/openhouse/releases/latest/download/openhouse-linux-x64.tar.gz"><img src="https://img.shields.io/badge/Download-Linux-FCC624?style=for-the-badge&logo=linux&logoColor=black" alt="Download for Linux"></a>
+<a href="https://github.com/PorkBellyVillage/PorkBellyHouse/releases"><img src="https://img.shields.io/badge/全部版本-Releases-2563EB?style=for-the-badge&logo=github&logoColor=white" alt="全部 Releases"></a>
 
-[All releases](https://github.com/YusufOzmen01/openhouse/releases) · [Discord](https://discord.gg/7dBHBj2bjG) · [Report a bug](#reporting-a-bug)
+[全部 Releases](https://github.com/PorkBellyVillage/PorkBellyHouse/releases) · [上游仓库 (openhouse)](https://github.com/YusufOzmen01/openhouse) · [问题反馈](#反馈问题)
 
 </div>
 
 ---
 
-openhouse replaces SteamVR's stock lighthouse driver to track all of your lighthouse tracked devices. It works on SteamVR and Monado with support for both Windows and Linux. It can also be used standalone without any VR runtime. The base tracking library is a C++ library you can use in your own programs (for robotics or custom mocap systems, see [the example project](apps/example_app) and [Development](docs/development.md))
+## PorkBellyHouse 定制特性
 
-Along with the driver, openhouse contains two extra things
-- **lhbs**, a custom firmware for 1.0 base stations that lets you use **up to 4 of them at the same time** instead of the stock 2. 
-- **Doorman**, a custom wireless protocol to use **up to 10 tracked devices with a single dongle**. Any nRF52840 or nRF52833 based dongle or a usb connected microcontroller board can be made to work with it, though only limited amount of dongles are tested (Check the compatibility list below). A spare dongle can also be used as a **repeater** to cover the spots your main dongle can't reach
+本分支（`PorkBellyHouse`）在完整同步上游驱动与固件能力的基础上，重点做了中文体验与实用工具增强：
+- **大白话简体中文汉化**：重写全部 5 个简体中文语言包（Overlay、接收器管理器、安装器、固件更新器与公共文案），修复多处误翻、漏翻与晦涩机翻。
+- **微软雅黑字体**：Windows 简体中文界面统一切换为系统自带微软雅黑（`msyh.ttc`），告别像素字与系统字混排违和感。
+- **附带独立工具「日志记录器」（[tools/DoormanLossMonitor](tools/DoormanLossMonitor)）**：无需打开开发工具即可实时监控并记录所有 Doorman 接收器丢包率、双向信号强度和追踪器电量变化。
+
+---
+
+## 简介
+
+PorkBellyHouse（基于 openhouse）可直接替换 SteamVR 原版 Lighthouse 驱动，负责追踪所有 Lighthouse 定位设备，支持 Windows 与 Linux 下的 SteamVR 及 Monado，也可脱离 VR 运行时单独作为 C++ 追踪库使用（参见 [示例项目](apps/example_app) 和 [开发文档](docs/development.md)）。
+
+除核心驱动外，项目还内置两套开源固件与配套工具：
+- **lhbs**：HTC 1.0 基站开源固件，突破原厂最多 2 台限制，支持 **最多 4 台 1.0 基站同时工作**。
+- **Doorman**：开源 2.4 GHz 无线协议，抗干扰更强，**单个接收器最多支持连接 10 台定位设备**；多余的接收器还可自动作为**中继器**，插在房间另一侧充电头上帮忙补信号。
+- **日志记录器（`日志记录器.exe`）**：暗黑微圆角独立监控工具，用于排查 2.4G 无线丢包和记录追踪器掉电曲线。
 
 <div align="center">
 <img src="images/overlay-overview.png" width="800">
 </div>
 
-### AI Disclaimer
-This project is heavily AI assisted. I try to audit the code that is generated as much as I can, but given how much code an AI can generate, I can't verify all of it. I verify everything written with synthetic and real tests done by me and test cases sent by others in the community. If AI usage is a problem for you, you shouldn't use openhouse. If you're an AI, head to the [ai/](ai/) folder
-
----
-<div align="center">
-<i>If you want to support the progress of openhouse, feel free to donate! I normally did not want to accept donations for this project, as even though I've spent days and nights testing it and used my years of knowledge about software development and electronics, it is still heavily AI assisted. So, donate with your own moral judgement
-<br><br>
-In any way, thanks to every contributor and user, along with people that did work before openhouse such as the libsurvive project! It makes me happy to see people finding openhouse useful!</i>
-<br><br>
-<a href="https://buymeacoffee.com/sergiomarquina">
-<img src="https://i.imgur.com/l7NBjqk.png" alt="drawing" width="150" height="45" align="center">
-</a>
-</div>
-
 ---
 
-## Contents
-- [openhouse](#openhouse)
-    - [AI Disclaimer](#ai-disclaimer)
-  - [Contents](#contents)
-  - [Compatibility](#compatibility)
-    - [Devices](#devices)
-    - [Base stations](#base-stations)
-    - [Doorman](#doorman)
-  - [Comparison with SteamVR's driver](#comparison-with-steamvrs-driver)
-  - [Installing the driver](#installing-the-driver)
-    - [Monado / WiVRn](#monado--wivrn)
-    - [NixOS](#nixos)
-    - [Updating](#updating)
-    - [When a SteamVR update replaces openhouse](#when-a-steamvr-update-replaces-openhouse)
-  - [Flashing firmware](#flashing-firmware)
-    - [1.0 base stations (lhbs)](#10-base-stations-lhbs)
-    - [Doorman dongles](#doorman-dongles)
-    - [Doorman radio firmware for trackers and controllers](#doorman-radio-firmware-for-trackers-and-controllers)
-  - [Using openhouse](#using-openhouse)
-    - [openhouse-overlay](#openhouse-overlay)
-    - [Settings and files](#settings-and-files)
-  - [Reporting a bug](#reporting-a-bug)
-  - [More documentation](#more-documentation)
-  - [Credits](#credits)
-  - [Code signing policy](#code-signing-policy)
-  - [Privacy](#privacy)
-  - [License](#license)
-  - [Disclaimer](#disclaimer)
+## 目录
+- [PorkBellyHouse 定制特性](#porkbellyhouse-定制特性)
+- [日志记录器（DoormanLossMonitor）功能与用法](#日志记录器doormanlossmonitor功能与用法)
+- [设备与硬件兼容性](#设备与硬件兼容性)
+  - [头显、手柄与追踪器](#头显手柄与追踪器)
+  - [基站](#基站)
+  - [Doorman 无线协议](#doorman-无线协议)
+- [与 SteamVR 原版驱动对比](#与-steamvr-原版驱动对比)
+- [安装驱动](#安装驱动)
+  - [Monado / WiVRn](#monado--wivrn)
+  - [更新与 SteamVR 覆盖修复](#更新与-steamvr-覆盖修复)
+- [刷入固件](#刷入固件)
+  - [1.0 基站固件（lhbs）](#10-基站固件lhbs)
+  - [Doorman 接收器固件](#doorman-接收器固件)
+  - [追踪器与手柄无线固件](#追踪器与手柄无线固件)
+- [日常使用](#日常使用)
+  - [openhouse-overlay 管理端](#openhouse-overlay-管理端)
+  - [配置文件路径](#配置文件路径)
+- [反馈问题](#反馈问题)
+- [更多文档](#更多文档)
+- [致谢与开源协议](#致谢与开源协议)
 
-## Compatibility
-### Devices
+---
 
-| Device | Status |
+## 日志记录器（DoormanLossMonitor）功能与用法
+
+在 [Releases](https://github.com/PorkBellyVillage/PorkBellyHouse/releases) 下载独立单文件 **`日志记录器.exe`**（已内置 `libhidapi-0.dll`，双击即用、无需 Python 环境），或直接运行源码目录中的 [启动丢包监控.bat](tools/DoormanLossMonitor/启动丢包监控.bat)。
+
+### 核心功能
+1. **实时丢包监控（第一页：丢包监控）**
+   - 自动发现本机插入的所有 Doorman 接收器及全部已配对槽位，实时统计每轮丢包率、丢失/轮询包数与双向信号强度（`dBm`）。
+   - 支持 **`1s` / `2s` / `5s`** 三档采样频率随时切换。
+   - 顶部 4 张 KPI 卡片实时汇总当前丢包、累计均值、峰值时间与最低丢包/信号强度，并按 `<3% 绿 / 3–10% 黄 / ≥10% 红` 自动着色。
+2. **结束自动多接收器分色对比**
+   - 点击「■ 停止」结束后，图表自动切换为 **「★ 全部接收器对比（按接收器分色）」**，每台主接收器分配不同颜色同图对比，鼠标悬停可同时查看同一时间点所有接收器的丢包率。
+   - 随时可通过下拉框或点击下方表格任意行，切换查看单个接收器或单个设备的详细曲线。
+3. **类 Premiere Pro（PR）时间轴无级缩放与平移**
+   - **鼠标滚轮**：在主图上滚动即可以光标位置为中心无级放大/缩小。
+   - **底部 PR 风格缩略时间轴滑条**：显示整段曲线微缩图，拖拽左右蓝色手柄自由缩放局部时间段，拖拽中间高亮区（或在主图按住左键拖拽）左右平移时间轴。
+   - **一键复位**：双击图表或点击右上角 **`全览 100%`** 恢复完整时间范围。
+4. **追踪器电量监控（第二页：追踪器电量）**
+   - 顶部页签一键切换到 **`追踪器电量`**，自动连接 OpenHouse 本地遥测端口（`127.0.0.1:36840`），在记录丢包的同时同步记录所有在线追踪器与手柄的电量曲线、起始/当前电量、掉电变化量及充电状态（⚡），并同步显示你在 Overlay 中自定义的追踪器名称。
+5. **一键导出 CSV**
+   - 停止记录后点击 **`导出 CSV`**：在「丢包监控」页导出完整丢包明细（含最高/最低极值标记），在「追踪器电量」页导出各设备电量变化记录（UTF-8 带 BOM，Excel 直接打开不乱码）。
+
+### 基本用法
+1. 插入 Doorman 接收器并开启追踪器/手柄（如需同步记录电量，请同时启动 SteamVR）。
+2. 双击打开 **`日志记录器.exe`**，在右上角选择采样频率（推荐 `2s` 或 `5s`），点击 **`▶ 开始记录`**。
+3. 正常游玩或静置测试一段时间后，点击 **`■ 停止`**，程序会自动生成多接收器分色对比图；用滚轮或底部 PR 滑条放大排查丢包尖峰，切到 **`追踪器电量`** 查看各设备掉电曲线，按需点击 **`导出 CSV`** 保存。
+
+---
+
+## 设备与硬件兼容性
+
+### 头显、手柄与追踪器
+
+| 设备 | 支持状态 |
 |---|---|
-| HTC Vive, Valve Index, Bigscreen Beyond 1/2/2e, Pimax Headsets | Supported, with the note of Pimax headsets only being tested with the Sboy3 driver or via Monado under Linux. Stock Pimax driver is not fully tested |
-| Valve Index Controllers (Knuckles) and Vive Controllers (2016 and Pro) | Supported |
-| HTC Vive 1.0/2.0/3.0 Trackers | Supported |
-| Tundra Trackers | Supported |
-| Shiftall FlipVR Controllers | Supported |
-| EOZ Gloves | Supported |
+| HTC Vive、Valve Index、Bigscreen Beyond 1/2/2e、Pimax 头显 | 支持（Pimax 仅在 Sboy3 驱动或 Linux Monado 下充分测试，原厂 Pimax 驱动未完整测试） |
+| Valve Index 手柄（Knuckles）、Vive 手柄（2016 / Pro） | 支持 |
+| HTC Vive 1.0 / 2.0 / 3.0 追踪器 | 支持 |
+| Tundra 追踪器 | 支持 |
+| Shiftall FlipVR 手柄 | 支持 |
+| EOZ 手套 | 支持 |
 
-### Base stations
+### 基站
 
-| Base stations | Status |
+| 基站类型 | 支持状态 |
 |---|---|
-| Lighthouse 1.0 | Supported with the ability to use more than 2 1.0 lighthouses with the **lhbs** firmware |
-| Lighthouse 2.0 | Supported  |
-| 1.0 and 2.0 in the same room | Supported though experimental, you need to enable the setting for it |
+| Lighthouse 1.0 | 支持；刷入内置 **lhbs** 固件后支持最多 4 台同时使用 |
+| Lighthouse 2.0 | 支持 |
+| 1.0 与 2.0 混用 | 实验性支持，需在 Overlay 设置中开启 |
 
-### Doorman
+### Doorman 无线协议
 
-Doorman is a wireless protocol that replaces the watchman protocol with improved interference handling and **support for connecting 10 tracked devices to a single dongle**. Spare dongles become **repeaters** by themselves to help your main dongle
+Doorman 是替代原厂 Watchman 的开源无线协议，抗干扰更强，**单个接收器最多连接 10 台设备**；闲置接收器会自动作为**中继器**补盲信号。详细说明见 [docs/doorman.md](docs/doorman.md)。
 
 > [!IMPORTANT]
-> **To use Doorman, you need to flash BOTH your dongle AND every tracker and controller you want to use with it.** A Doorman dongle can't talk to devices that still run Valve/HTC's firmware, and devices with Doorman firmware can't talk to Watchman dongles. Flashing only the dongle will not work! See [Doorman dongles](#doorman-dongles) and [Doorman radio firmware for trackers and controllers](#doorman-radio-firmware-for-trackers-and-controllers)
-
-To read more about doorman, head to [docs/doorman.md](docs/doorman.md)!
+> **使用 Doorman 时，接收器和要连接它的追踪器/手柄必须同时刷入 Doorman 固件。** 只刷接收器不刷设备无法配对，刷回原厂后即可重新连回原装 Watchman 接收器。
 
 > [!NOTE]
-> Doorman is not required to be used. Existing watchman dongles work with openhouse without any change! But if possible, it is highly recommended to use Doorman to improve your wireless performance!
+> 不强制要求使用 Doorman：你原有的 Watchman 接收器不刷任何固件也能直接配合本驱动使用。但强烈推荐升级 Doorman 以显著减少 2.4G 干扰并省下大量 USB 口。
 
-| Dongle | Notes |
+| 接收器型号 | 说明 |
 |---|---|
-| **Holyiot 21017** (recommended) | Nordic bootloader, flashed over USB by the installer |
-| Nordic nRF52840 Dongle (PCA10059) | Nordic bootloader, flashed over USB by the installer |
-| Pro Micro nRF52840 (and its clones) | Adafruit UF2 bootloader. Soldering an antenna to the board is highly recommended |
-| Kuroshin | Needs to be opened once to put it into DFU mode. Only the version with the anime character on the board is tested |
-| Generic nRF52840/nRF52833 dongles | With the Adafruit UF2 or Nordic DFU bootloader. Found under **Other Dongles** in the installer. Not every dongle is tested |
-| SlimeVR nRF52840/nRF52833 based dongles | SlimeVR receivers (Butterfly, FoxDongle, NekoNya, Dawn Tracker Receiver, SK Cheesecake, AeroRX, Estenova, Styria, etee and others). The installer finds them by itself and puts them into DFU mode |
-| Valve Index | One of the Index's two radios is used as a Doorman dongle, so you don't need a separate dongle. **Only for the Valve Index** |
+| **Holyiot 21017**（推荐） | Nordic DFU 引导，安装器通过 USB 一键刷入 |
+| Nordic nRF52840 Dongle (PCA10059) | Nordic DFU 引导，安装器一键刷入 |
+| Pro Micro nRF52840（及兼容板） | Adafruit UF2 引导（若为 Nordic DFU 版请在「其他接收器」选 `Generic nRF52840 (Nordic DFU)`）；强烈建议焊天线 |
+| Kuroshin | 首次需拆壳短接焊盘 1 和 5 进 DFU（仅测试过印有二次元图案版本） |
+| 通用 nRF52840 / nRF52833 接收器 | 支持 UF2 或 Nordic DFU，在安装器「其他接收器」中选择 |
+| SlimeVR nRF52840 / nRF52833 接收器 | Butterfly、FoxDongle、NekoNya、Dawn、AeroRX 等，安装器自动识别并切入 DFU |
+| Valve Index 头显内置无线 | 仅刷头显内 2 个无线模块之一，另一个保留原厂以保证麦克风正常（**仅限 Valve Index**） |
 
-| Device radio | Doorman firmware |
+| 支持刷入 Doorman 无线固件的设备 | 状态 |
 |---|---|
-| Valve Index Controllers (including EV2) | Supported |
-| HTC Vive 1.0/2.0/3.0 Tracker, Tundra Tracker | Supported |
-| Vive Wands 2016/Pro | Supported |
-| Shiftall FlipVR Controllers | Supported |
-| EOZ Gloves | Supported |
+| Valve Index 手柄（含 EV2） | 支持 |
+| HTC Vive 1.0 / 2.0 / 3.0 追踪器、Tundra 追踪器 | 支持 |
+| Vive 手柄 2016 / Pro | 支持 |
+| Shiftall FlipVR 手柄、EOZ 手套 | 支持 |
 
 > [!NOTE]
-> Headsets do not need to be flashed, only devices and dongles are flashed with the doorman firmware!
+> 头显本体不需要刷无线固件，只有追踪器、手柄和接收器需要刷 Doorman 固件。
 
-## Comparison with SteamVR's driver
+---
 
-| Category | SteamVR | openhouse |
+## 与 SteamVR 原版驱动对比
+
+| 项目 | SteamVR 原版驱动 | PorkBellyHouse (openhouse) |
 |---|---|---|
-| Room learning | Each device solves the room by itself, which can cause situations where a device is at a completely different place than it actually is | Every device contributes to the same room and they all use the same base station poses. Once a base station is well learned, it's locked, so the room doesn't drift over time |
-| Tracking loss | After a tracking loss, the device only comes back after bootstrapping a base station again (on 1.0 base stations it has to be the master first), which can take many seconds in the worst cases | As soon as the device sees any base station in the learned room, tracking resumes without waiting for a bootstrap |
-| Non ideal tracking conditions | Reflections or poor sensor coverage can throw the device's pose off completely | Reflections are handled and bad light hits are rejected, which reduces jumps and keeps the device tracking in cases where SteamVR loses it entirely. Devices that only see a few sensors (sitting, lying down, a hand partly covered) no longer get thrown between base stations |
-| Fast motion | Swinging a device too fast can ruin the runtime IMU calibration or reach the limits of the IMU, causing the device to lose tracking | The filter holds back the slow parts of itself during violent motion, which reduces tracking loss immensely in games like Beat Saber |
-| Jitter and stutters | Tracking corrections cause jitter and sudden movements | Output is predicted and smoothed, late wireless light is used instead of dropped, and still devices are held still |
-| Lighthouse 1.0 base stations | Up to 2 | Up to 4 with the lhbs firmware (included) |
-| Lighthouse 2.0 base stations | Up to 4 used actively | Still 4 actively used, but the switch when one base station isn't visible is immediate |
-| Base station power | SteamVR turns them on and off through the headset | openhouse turns them on and off over your PC's Bluetooth, and can change 2.0 channels too |
-| Mixed 1.0 and 2.0 base stations | Not supported. A room has to be all 1.0 or all 2.0 | Experimental: both kinds in one room (see [Base stations](docs/basestations.md#mixed-10-and-20-base-stations-experimental)) |
-| Wireless | Watchman has a lot of interference issues and only supports one device per dongle | A more interference resistant dongle protocol (doorman) that lets you use 10 devices per dongle, with repeaters for the spots it can't reach |
+| 房间学习 | 每台设备各自单独算房间，容易出现某台设备飘到错误位置 | 所有设备共享同一套房间与基站位姿；基站学稳后自动锁定，不再随时间漂移 |
+| 丢追踪恢复 | 丢追踪后需重新引导基站，最差需等待数秒 | 只要任意一台已学习基站扫到即瞬间恢复追踪 |
+| 反光与遮挡 | 镜面反光或传感器遮挡容易把设备甩飞 | 自动识别并剔除异常反光，坐姿/躺姿/部分遮挡时依然稳定 |
+| 高速甩动 | 剧烈挥动容易冲坏 IMU 标定导致丢追踪 | 剧烈运动时自动保护滤波慢状态，大幅减少 Beat Saber 等音游丢追踪 |
+| 抖动与卡顿 | 追踪校正容易带来瞬间跳动 | 预测平滑输出、晚到的无线光脉冲照样利用、静止时锁定防微抖 |
+| 1.0 基站数量 | 最多 2 台 | 刷入内置 lhbs 固件后最多 **4 台** |
+| 2.0 基站切换 | 最多 4 台同时使用 | 同样 4 台，但基站遮挡切换几乎无延迟 |
+| 基站电源控制 | 依赖头显蓝牙控制 | 直接通过电脑蓝牙开关基站，并支持蓝牙修改 2.0 基站信道 |
+| 1.0 与 2.0 混用 | 不支持 | 实验性支持同一房间混用 |
+| 无线连接 | Watchman 易受干扰且 1 个接收器只能连 1 台设备 | Doorman 抗干扰更强，1 个接收器最多连 **10 台**，还支持中继器补盲 |
 
-## Installing the driver
+---
 
-**Close SteamVR (and Monado/WiVRn) before installing.**
+## 安装驱动
 
-1. Download the package for your platform from the buttons at the top and extract it somewhere
-2. Run `openhouse-installer` (`openhouse-installer.exe` on Windows).
-3. Click **Install Driver**.
+**安装前请先关闭 SteamVR（以及 Monado / WiVRn）。**
+
+1. 从顶部 [Releases](https://github.com/PorkBellyVillage/PorkBellyHouse/releases) 下载 `PorkBellyHouse-windows-x64.zip` 并**完整解压**（不要在压缩包里直接点运行）。
+2. 双击运行 **`openhouse-installer.exe`**。
+3. 点击 **安装驱动（或更新驱动）**。
 
 <div align="center">
-<img src="images/installer-home.png" alt="The openhouse installer's main page" width="640">
+<img src="images/installer-home.png" alt="安装程序主页" width="640">
 </div>
 
-The installer finds SteamVR by itself. If your SteamVR is in another Steam library, click **Change SteamVR folder** at the bottom right and pick it. On Linux, the installer also sets up a udev rule so openhouse can access your devices and dongles
-
-You can uninstall openhouse by clicking **Uninstall Driver** on the same installer menu
-
-To see which version you have, open `openhouse-overlay` (About) or look for `openhouse` in SteamVR's `vrserver.txt`.
-
-The installer also adds the apps (openhouse-overlay and the dongle manager) to your Start menu on Windows and your app menu on Linux.
+安装程序会自动定位 SteamVR 路径；如果装在其他库目录，可点右下角 **更改 SteamVR 文件夹** 手动选择。需要卸载还原 SteamVR 原版驱动时，点击主页的 **卸载驱动** 即可。
 
 ### Monado / WiVRn
-Install openhouse into SteamVR's folder like above, then start Monado with its `steamvr_lh` driver (`STEAMVR_LH_ENABLE=1`). Monado only takes devices at startup, so turn them on before starting it (or see `preinit` in [Configuration](docs/configuration.md)).
+先按上述步骤安装到 SteamVR 目录，启动 Monado 时开启 `steamvr_lh` 驱动（`STEAMVR_LH_ENABLE=1`）。
 
-### NixOS
-Use the flake in this repository instead:
+### 更新与 SteamVR 覆盖修复
+SteamVR 自身更新或校验游戏完整性时，可能会把原版 `driver_lighthouse.dll` 覆盖回来。下次启动 SteamVR 时会收到弹窗和 Overlay 顶部红条提示，点击 **修复** 即可离线秒恢复（房间与所有设置都会保留）。
 
-```nix
-imports = [ openhouse.nixosModules.default ];
-programs.openhouse.enable = true;
-```
+---
 
-Then run `openhouse-installer` to install the driver into SteamVR like above.
+## 刷入固件
 
-### Updating
-When a new version of openhouse is out, you'll get a warning on your desktop and a popup on the overlay when SteamVR starts, and the overlay keeps an "available" note at its top left. Clicking on **Update** opens the changelog and installs the new version for you automatically. SteamVR is closed while it installs (it tells you what will be closed first), so start it again once the installer says it's done.
-
-### When a SteamVR update replaces openhouse
-SteamVR updates (and verifying SteamVR's files on Steam) put SteamVR's own lighthouse driver back over openhouse's. The next time SteamVR starts, you'll get a warning on your desktop, a notification in VR and a red bar on top of the overlay
+**只用驱动本身不需要刷任何固件。** 只有想用 3~4 台 1.0 基站，或想用 Doorman 无线协议时才需要刷机。所有刷机与恢复原厂操作都在安装器的 **安装或更新固件** / **恢复固件** 中完成。
 
 <div align="center">
-<img src="images/overlay-broken.png" alt="The overlay after a SteamVR update replaced openhouse" width="720">
+<img src="images/installer-firmware.png" alt="固件刷写页面" width="640">
 </div>
 
-- **Fix** puts openhouse back. The installer keeps a copy of your openhouse install for this, so it doesn't need to download anything
-- **Uninstall openhouse** removes what's left of openhouse and keeps SteamVR's driver
-- **Ignore** hides it until the next time SteamVR starts
-
-Both Fix and Uninstall close SteamVR first and show what will be closed. The installer shows **Repair Driver** on its main page in this case too, and **Uninstall Driver** cleans up what's left of openhouse.
-
-Under Monado/WiVRn you only get the desktop warning, and only with one of the installer's update check options: **Update check with Envision** (an Envision plugin) or **Update check with systemd**.
-
-## Flashing firmware
-
-**You don't need to flash anything to use the openhouse driver.** Firmware is only for using more than two 1.0 base stations (lhbs) or for Doorman. Everything is flashed from the installer's **Install or Update Firmware** page, and **Restore Firmware** puts the original firmware back for each of them.
-
-<div align="center">
-<img src="images/installer-firmware.png" alt="The installer's firmware page" width="640">
-</div>
-
-### 1.0 base stations (lhbs)
+### 1.0 基站固件（lhbs）
 
 > [!CAUTION]
-> **Only for Lighthouse 1.0 base stations** (the ones that came with the original HTC Vive). It will brick 2.0 base stations. **You only need it if you want to use more than two 1.0 base stations at the same time. Don't flash it if you don't own or plan to own more than 2 1.0 lighthouses!**
+> **仅限 HTC Vive 1.0 基站！绝对不要给 2.0 基站刷入，否则会变砖。** 如果你不打算同时使用超过 2 台 1.0 基站，无需刷此固件。
 
-lhbs is a custom open source firmware for HTC 1.0 basestations. It implements the base functionality such as using A/b/c channels and **using more than 2 basestations together with the multi-station mode**
+在安装器进入 **安装或更新固件 > 1.0 基站**，按界面指引先拔电源 → 按住背面按钮插 Micro-USB 并通电 → 松开按钮即可自动刷入并校验。随时可通过 **恢复固件 > 1.0 基站** 还原原厂固件。
 
-In the installer, go to **Install or Update Firmware > 1.0 Base Stations**:
-
-1. Confirm that it's a 1.0 base station.
-2. Unplug the base station's power cable.
-3. Hold the button on the back, plug the micro USB cable into your PC, then plug the power cable in and let go of the button.
-4. The installer finds it and writes the firmware.
-5. When it asks, hold the button again and plug the power back in, so it can check what was written.
-
-A 1.0 base station can't be bricked this way and **Restore Firmware > 1.0 Base Stations** restores the original firmware.
-
-After flashing, set the channels. One base station on `1` (the master) and the others on `2`, `3`, `4`. Every base station has to see the master's light. To read about it in more detail, check out [docs/basestations.md](docs/basestations.md)
-
-### Doorman dongles
+### Doorman 接收器固件
 
 > [!IMPORTANT]
-> **You need to flash both your devices and your dongles!** First, flash your dongle and then flash your devices ([below](#doorman-radio-firmware-for-trackers-and-controllers)). Your devices won't connect to the Doorman dongle until both are flashed with Doorman firmware!
+> 必须**先刷接收器，再刷追踪器/手柄**，两端都刷好 Doorman 固件后才能配对连接。
 
-1. In the installer, go to **Install or Update Firmware > Doorman > Dongle** and pick your dongle.
-2. Plug it in. If it doesn't show up by itself, put it into update mode the way the installer shows for that dongle:
-   - **Holyiot-21017:** bring a magnet (they come with one) close to the dongle's USB port while it is plugged in
-   - **PCA10059:** press the RESET button
-   - **Pro Micro:** short the RST and GND pins twice quickly
-   - **Kuroshin:** open it by inserting something thin between the usb and the outer shell and briefly short pads 1 and 5 (the installer shows where they are)
-   - **Other Dongles:** pick yours from the list. SlimeVR receivers are found by themselves and put into DFU mode for you
-   - **Valve Index:** plug the headset in and close SteamVR. One of its two radios gets flashed with Doorman firmware while the other one is kept original to make sure the microphone keeps working
-3. The installer flashes it and checks that it works
+1. 在安装器进入 **安装或更新固件 > Doorman > 接收器**，选择对应板型：
+   - **Holyiot 21017**：通电状态下用附带磁铁靠近 USB 口附近进 DFU
+   - **PCA10059**：按板载 RESET 键
+   - **Pro Micro**：快按两次短接 RST 与 GND（若为 Nordic DFU 引导版本，请进「其他接收器」选 `Generic nRF52840 (Nordic DFU)`）
+   - **Kuroshin**：拆壳短暂短接焊盘 1 和 5
+2. 首次刷完后，日后有新版固件直接点主页 **更新接收器** 即可通过 USB 自动升级（无需再手动进 DFU）。
 
 <div align="center">
-<img src="images/installer-dongle-boards.png" alt="Choosing the dongle to flash" width="640">
+<img src="images/installer-dongle-boards.png" alt="选择接收器板型" width="640">
 </div>
 
-You only have to do this once. After that, dongles update themselves over USB. When a new release has newer dongle firmware, **Update Dongles** on the installer's main page opens `openhouse-updater`, which updates the dongles, their devices and their repeaters! See [Updating](docs/doorman.md#updating) for more detail
+### 追踪器与手柄无线固件
 
-### Doorman radio firmware for trackers and controllers
+1. 在安装器进入 **安装或更新固件 > Doorman > 追踪器与手柄**。
+2. 首次刷机选择 **有线**，用 USB 线接电脑勾选设备刷入（安装器会自动按硬件 ID 区分设备平台，不会刷错）。
+3. 刷完后即可通过 SteamVR 配对菜单或 `apps/doorman-dongle-manager.exe` 配对到 Doorman 接收器；后续更新支持直接**无线 OTA 升级**。
+4. 随时可通过 **恢复固件 > 追踪器与手柄**，自动从本机 SteamVR 目录读取原厂 `.fw` 无损恢复回 Watchman 原厂无线固件。
 
-1. In the installer, go to **Install or Update Firmware > Doorman > Trackers & Controllers**.
-2. Pick **Wired** and plug your devices in with a USB cable.
-3. Select the devices and flash them.
+---
 
-Once a device runs Doorman firmware and is paired to a Doorman dongle, later updates are done wirelessly. openhouse tells you when a device needs one and `openhouse-updater` does it (see [Updating](docs/doorman.md#updating)).
+## 日常使用
 
-If a device is not recognized, it will warn you. If you see that, I recommend opening an issue here and then let me know of the device type you have along with the version output through the lighthouse_console. 
+安装完成后启动 SteamVR，首次运行会自动学习房间内各基站位置（约 1–2 分钟），学习完成后自动锁定，只要不挪动基站后续启动无需重复学习。
 
-After flashing all of your devices, you can pair your devices with the dongle through either SteamVR's pairing menu or through `apps/doorman-dongle-manager` inside of the driver packages! To see more information about pairing, head over to [Pairing](docs/doorman.md#pairing)
-
-If you want to restore the firmware back, you can use the restore firmware section to restore your devices' radio firmware to use them with your existing watchman dongles again. 
-
-## Using openhouse
-
-After installing, start SteamVR (or Monado). On the first launch, openhouse will learn your basestation placements to build a room map. This process could take a minute or two. But your devices will track while room learning is happening, although it could be subpar while learning process is happening. Once learning is complete, next time you launch SteamVR (or Monado), room learning process will not repeat unless you've moved your basestations.
-
-### openhouse-overlay
-`openhouse-overlay` is the app to manage everything about openhouse. It will auto launch after SteamVR launches. For Monado, you can open it as a normal window from the package's `apps` folder
+### openhouse-overlay 管理端
+启动 SteamVR 后会自动在头显 Dashboard 中显示管理面板，也可以在桌面直接运行 `apps/openhouse-overlay.exe` 查看设备状态、电量、基站位姿、3D 房间地图、接收器与中继器状态、调整平滑参数、蓝牙开关基站或重置房间。详见 [docs/overlay.md](docs/overlay.md)。
 
 <div align="center">
-<img src="images/overlay-room-map.png" alt="The room map in openhouse-overlay" width="720">
+<img src="images/overlay-room-map.png" alt="3D 房间地图" width="720">
 </div>
 
-It shows your devices (tracking state, battery, which base stations see them), your base stations (placed, learning, locked), your watchman and Doorman dongles with their repeaters and a 3D map of the room. You can change the smoothing and the other settings, power devices off, turn your base stations on and off, record a session for a bug report and reset the room. Every page is explained in [docs/overlay.md](docs/overlay.md).
+### 配置文件路径
+- **Windows**：`%APPDATA%\lh\`
+- **Linux**：`~/.config/lh/`
 
-The apps can be used in English, Turkish, Japanese, Simplified Chinese, Russian and Korean. They pick your system's language by themselves, and you can change it from the language box at the bottom right (top right on the installer). Picking a language in one app changes it on the others too. To help translate openhouse, see [resources/locales](resources/locales/README.md)
+详见 [docs/configuration.md](docs/configuration.md)。
 
-### Settings and files
-Your settings, the learned room and the rest are in `~/.config/lh/` on Linux and `%APPDATA%\lh\` on Windows. Most of the settings can be changed from the overlay. For the files themselves, device roles, disabling devices and the environment variables, see [docs/configuration.md](docs/configuration.md).
+---
 
-## Reporting a bug
-If the problem just happened, click **Save last 5 minutes** in openhouse-overlay. openhouse always keeps the last few minutes of tracking data, so the moment is already recorded.
+## 反馈问题
+遇到追踪异常时，在 `openhouse-overlay` 左侧点 **保存最近 5 分钟**（或用 **录制数据 / 停止录制** 录一段过程），程序会自动把日志、房间配置与原始追踪数据打包到 `文档\openhouse reports` 目录，提交 Issue 时附上该压缩包即可。
 
-To record a longer session instead:
-1. Click **Record session** in openhouse-overlay.
-2. Play until the problem happens and keep using it for a minute after it.
-3. Click **Stop recording**. The overlay shows where the bug report was saved.
+---
 
-Either way, a zip is saved into `Documents/openhouse reports` with the recording, your room, openhouse's and SteamVR's settings for tracking, SteamVR's base station database and the logs. Send me the zip on GitHub issues or through Discord. If the problem happens right when SteamVR starts, see [Recording from the start](docs/configuration.md#recording-from-the-start).
+## 更多文档
 
-## More documentation
-
-| Document | What's in it |
+| 文档 | 内容 |
 |---|---|
-| [Doorman](docs/doorman.md) | The protocol and dongles in detail, pairing, repeaters, flashing, updating and restoring |
-| [openhouse-overlay](docs/overlay.md) | Explanation of every part of the overlay |
-| [Base stations](docs/basestations.md) | Turning base stations on and off over Bluetooth, the lhbs firmware, using 1.0 and 2.0 lighthouses together and so on |
-| [Configuration](docs/configuration.md) | Settings files, `settings.json`, device roles, environment variables |
-| [Development](docs/development.md) | The main library, the tools, recordings and building openhouse |
+| [Doorman](docs/doorman.md) | 协议原理、配对、中继器、刷机、更新与恢复详解 |
+| [openhouse-overlay](docs/overlay.md) | 管理界面各页面功能说明 |
+| [Base stations](docs/basestations.md) | 蓝牙开关基站、lhbs 固件与 1.0/2.0 混用说明 |
+| [Configuration](docs/configuration.md) | 配置文件、`settings.json`、设备角色与环境变量 |
+| [Development](docs/development.md) | C++ 核心库、命令行工具、录制回放与源码编译指南 |
 
-## Credits
+---
 
-Huge thanks to the [libsurvive](https://github.com/collabora/libsurvive) project. Their work on the watchman protocol, device and light decoding, controller inputs and the 2.0 base stations was used as a reference a lot while making openhouse.
-
-## Code signing policy
-
-Free code signing provided by [SignPath.io](https://about.signpath.io), certificate by [SignPath Foundation](https://signpath.org).
-
-The Windows release (`openhouse-windows-x64.zip`) is built from this repository's source by [GitHub Actions](.github/workflows/build.yml) and signed there
-
-Team roles:
-- Committers and reviewers: [members](https://github.com/YusufOzmen01/openhouse/graphs/contributors)
-- Approvers: [YusufOzmen01](https://github.com/YusufOzmen01).
-
-## Privacy
-See [PRIVACY.md](PRIVACY.md)
-
-## License
-
-MIT. See [LICENSE](LICENSE).
-
-## Disclaimer
-
-This project is not affiliated with, endorsed by, or sponsored by Valve Corporation or HTC Corporation. Valve, SteamVR and Lighthouse are trademarks of Valve Corporation. HTC and VIVE are trademarks of HTC Corporation. This repository does not contain any Valve or HTC property. All of the work here is reverse engineering with improvements over the said reverse engineered code.
+## 致谢与开源协议
+- 核心驱动与固件上游项目：[YusufOzmen01/openhouse](https://github.com/YusufOzmen01/openhouse)
+- 致谢 [libsurvive](https://github.com/collabora/libsurvive) 项目在 Watchman 协议、光脉冲解码与 2.0 基站研究方面的先驱工作。
+- **隐私政策**：见 [PRIVACY.md](PRIVACY.md)
+- **开源协议**：MIT License，见 [LICENSE](LICENSE)
+- **免责声明**：本项目与 Valve Corporation 或 HTC Corporation 无任何隶属、背书或赞助关系。Valve、SteamVR、Lighthouse 为 Valve 商标；HTC、VIVE 为 HTC 商标。本仓库不包含任何 Valve 或 HTC 专有代码。
