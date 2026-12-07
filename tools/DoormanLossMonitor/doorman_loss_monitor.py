@@ -470,6 +470,7 @@ class MonitorBridge:
         self.theme = "obsidian"
         self.accent = "cobalt"
         self._load_settings()
+        self.data_interval_sec = self.interval_sec
         self.labels = {}
         self.series = {}
         self.timeline = {}
@@ -557,6 +558,7 @@ class MonitorBridge:
         with self._lock:
             if self.recording:
                 return self._build_state_locked()
+            self.data_interval_sec = self.interval_sec
             self.labels.clear()
             self.series.clear()
             self.timeline.clear()
@@ -596,6 +598,7 @@ class MonitorBridge:
         with self._lock:
             if self.recording:
                 return self._build_state_locked()
+            self.data_interval_sec = self.interval_sec
             self.labels.clear()
             self.series.clear()
             self.timeline.clear()
@@ -777,7 +780,7 @@ class MonitorBridge:
                 "started_at": started.isoformat(timespec="seconds"),
                 "ended_at": ended.isoformat(timespec="seconds"),
                 "duration_sec": round(duration, 1),
-                "interval_sec": self.interval_sec,
+                "interval_sec": self.data_interval_sec,
                 "rounds": len(self.timeline),
                 "usb_errors": self.tot_errors,
                 "receiver_count": len(rkeys) or self.receiver_count,
@@ -875,9 +878,10 @@ class MonitorBridge:
                              "rd": p.rssi_dongle, "rt": p.rssi_tracker}
                             for p in pts_sorted if in_window(p.round)]
                 }
-                loss_series_map[kstr] = ser_obj
-                if len(k) == 1:
-                    loss_receiver_series.append(ser_obj)
+                if ser_obj["pts"]:
+                    loss_series_map[kstr] = ser_obj
+                    if len(k) == 1:
+                        loss_receiver_series.append(ser_obj)
             else:
                 loss_rows.append({
                     "key": kstr, "label": self.labels[k], "is_receiver": len(k) == 1,
@@ -921,11 +925,12 @@ class MonitorBridge:
                     "state_str": "充电中 ⚡" if chg else ("电量低" if cur_b < 20 else "放电中"),
                     "count": len(pts),
                 })
-                bat_series_out.append({
-                    "serial": ser, "label": meta["name"], "color": col,
-                    "pts": [{"r": p.round, "bat": p.battery, "chg": p.charging}
-                            for p in pts if in_window(p.round)],
-                })
+                chart_pts = [{"r": p.round, "bat": p.battery, "chg": p.charging}
+                             for p in pts if in_window(p.round)]
+                if chart_pts:
+                    bat_series_out.append({
+                        "serial": ser, "label": meta["name"], "color": col, "pts": chart_pts,
+                    })
 
         bat_kpi = None
         if cur_bats:
@@ -961,15 +966,16 @@ class MonitorBridge:
                 trk_rows.append({
                     "serial": ser, "name": meta["name"], "cur_state": cur.state,
                     "avg_rate": round(avg_r, 1), "lost_ev": lost_ev,
-                    "lost_dur": format_duration(lost_slots * self.interval_sec) if lost_slots else "0 秒",
+                    "lost_dur": format_duration(lost_slots * self.data_interval_sec) if lost_slots else "0 秒",
                     "coast_cnt": coast_slots, "bases": cur.bases_seen, "count": len(pts),
                 })
-                trk_series_out.append({
-                    "serial": ser, "label": meta["name"], "avg_rate": avg_r,
-                    "pts": [{"r": p.round, "st": p.state, "ev": p.lost_events,
-                             "bs": p.bases_seen, "pct": p.track_pct}
-                            for p in pts if in_window(p.round)],
-                })
+                chart_pts = [{"r": p.round, "st": p.state, "ev": p.lost_events,
+                              "bs": p.bases_seen, "pct": p.track_pct}
+                             for p in pts if in_window(p.round)]
+                if chart_pts:
+                    trk_series_out.append({
+                        "serial": ser, "label": meta["name"], "avg_rate": avg_r, "pts": chart_pts,
+                    })
 
         trk_kpi = None
         if all_rates:
@@ -981,6 +987,7 @@ class MonitorBridge:
         return {
             "recording": self.recording,
             "interval_sec": self.interval_sec,
+            "data_interval_sec": self.data_interval_sec,
             "render_window_min": self.render_window_min,
             "theme": self.theme,
             "accent": self.accent,
@@ -1045,7 +1052,14 @@ class MonitorBridge:
         except Exception as exc:
             return {"error": f"读取失败：{exc}"}
 
+        try:
+            history_interval = float(data.get("interval_sec"))
+        except (TypeError, ValueError, OverflowError):
+            history_interval = 0.0
         with self._lock:
+            if self.recording:
+                return {"error": "请先停止当前记录，再加载历史记录"}
+            self.data_interval_sec = history_interval if 0 < history_interval < float("inf") else self.interval_sec
             self.labels = {str_to_key(k): v for k, v in (data.get("labels") or {}).items()}
             self.timeline = {int(r): datetime.fromisoformat(ts) for r, ts in (data.get("timeline") or {}).items()}
             self.series = {}

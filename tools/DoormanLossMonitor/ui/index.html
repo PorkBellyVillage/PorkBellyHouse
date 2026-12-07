@@ -276,11 +276,21 @@
     border-color: var(--accent-border);
     box-shadow: var(--accent-glow), inset 0 1px 0 rgba(255, 255, 255, 0.25);
   }
-  .btn-primary:hover:not(:disabled) { filter: brightness(1.08); }
+  .btn-primary:hover:not(:disabled) {
+    color: #ffffff;
+    background: linear-gradient(180deg, var(--accent-bright), var(--accent));
+    border-color: var(--accent-border);
+    filter: brightness(1.08);
+  }
   .btn-danger {
     color: #fda4af;
     background: linear-gradient(180deg, rgba(159, 18, 57, 0.36), rgba(91, 20, 42, 0.55));
     border-color: rgba(244, 63, 94, 0.38);
+  }
+  [data-theme="crystal"] .btn-danger, [data-theme="alabaster"] .btn-danger {
+    color: #be123c;
+    background: linear-gradient(180deg, #fff1f2, #ffe4e6);
+    border-color: rgba(225, 29, 72, 0.35);
   }
   .btn-danger:hover:not(:disabled) {
     background: linear-gradient(180deg, #f43f5e, #e11d48);
@@ -424,6 +434,18 @@
   .pill-bad { background: var(--red-soft); color: var(--red); }
   .pill-sky { background: var(--sky-soft); color: var(--sky); }
   .pill-idle { background: var(--surface-well); color: var(--subtle); }
+  .sel-badge {
+    display: none; align-items: center; gap: 6px;
+    padding: 4px 10px; border-radius: 99px;
+    background: var(--accent-soft); border: 1px solid var(--accent-border);
+    color: var(--ink); font-size: 12px; font-weight: 700; white-space: nowrap;
+  }
+  .sel-badge.active { display: inline-flex; }
+  .sel-badge button {
+    border: none; background: transparent; color: var(--ink);
+    cursor: pointer; font-size: 13px; font-weight: 700; padding: 0 2px; line-height: 1;
+  }
+  .sel-badge button:hover { color: var(--red); }
 
   /* Floating Frosted Tooltip */
   .tooltip {
@@ -545,6 +567,7 @@
       <div class="card-hdr">
         <span class="card-title">丢包趋势曲线</span>
         <select class="picker" id="lossPicker" onchange="onLossPickChange()"></select>
+        <span class="sel-badge" id="lossSelBadge"><span class="sel-txt"></span><button title="清除框选" onclick="clearSelection('loss')">×</button></span>
         <select class="win-picker" data-win-picker onchange="setRenderWindow(this.value)" title="实时录制时的图表滚动绘制窗口（停止后自动显示完整全程）">
           <option value="15">绘制 15 分钟</option>
           <option value="30">绘制 30 分钟</option>
@@ -560,7 +583,7 @@
     <div class="card table-card">
       <div class="card-hdr">
         <span class="card-title">接收器与设备汇总</span>
-        <span class="card-hint">滚轮缩放时间轴 · 拖下方滑块局部放大 · 结束自动切换多接收器分色对比</span>
+        <span class="card-hint">图表上左键左右拖动可框选时间段重算上方指标 · 单击清除框选 · 滚轮缩放时间轴</span>
       </div>
       <div class="table-scroll">
         <table>
@@ -598,6 +621,7 @@
       <div class="card-hdr">
         <span class="card-title">追踪器电量曲线</span>
         <select class="picker" id="batPicker" onchange="drawBattery()"></select>
+        <span class="sel-badge" id="batSelBadge"><span class="sel-txt"></span><button title="清除框选" onclick="clearSelection('battery')">×</button></span>
         <select class="win-picker" data-win-picker onchange="setRenderWindow(this.value)" title="实时录制时的图表滚动绘制窗口（停止后自动显示完整全程）">
           <option value="15">绘制 15 分钟</option>
           <option value="30">绘制 30 分钟</option>
@@ -651,6 +675,7 @@
       <div class="card-hdr">
         <span class="card-title">追踪状态泳道时间线</span>
         <select class="picker" id="trkPicker" onchange="drawTracking()"></select>
+        <span class="sel-badge" id="trkSelBadge"><span class="sel-txt"></span><button title="清除框选" onclick="clearSelection('tracking')">×</button></span>
         <select class="win-picker" data-win-picker onchange="setRenderWindow(this.value)" title="实时录制时的图表滚动绘制窗口（停止后自动显示完整全程）">
           <option value="15">绘制 15 分钟</option>
           <option value="30">绘制 30 分钟</option>
@@ -730,10 +755,88 @@ let selectedHistFile = null;
 let pollTimer = null;
 
 const views = {
-  loss:     { s: 0, e: 1, hoverX: null, meta: null, drag: null, panX: null, minimap: [] },
-  battery:  { s: 0, e: 1, hoverX: null, meta: null, drag: null, panX: null, minimap: [] },
-  tracking: { s: 0, e: 1, hoverX: null, meta: null, drag: null, panX: null, minimap: [] }
+  loss:     { s: 0, e: 1, hoverX: null, meta: null, drag: null, brush: null, sel: null, minimap: [] },
+  battery:  { s: 0, e: 1, hoverX: null, meta: null, drag: null, brush: null, sel: null, minimap: [] },
+  tracking: { s: 0, e: 1, hoverX: null, meta: null, drag: null, brush: null, sel: null, minimap: [] }
 };
+
+function timelineMap() {
+  const map = new Map();
+  if (appState && appState.timeline) {
+    for (const [r, ts] of appState.timeline) map.set(r, ts);
+  }
+  return map;
+}
+function formatDurSec(sec) {
+  const s = Math.max(0, Math.round(sec));
+  if (s < 60) return `${s} 秒`;
+  const m = Math.floor(s / 60), rem = s % 60;
+  if (m < 60) return `${m} 分 ${String(rem).padStart(2, '0')} 秒`;
+  const h = Math.floor(m / 60), mm = m % 60;
+  return `${h} 时 ${String(mm).padStart(2, '0')} 分`;
+}
+function xToRound(meta, x) {
+  const pw = Math.max(1, meta.right - meta.left);
+  const cx = Math.max(meta.left, Math.min(meta.right, x));
+  return meta.vStart + ((cx - meta.left) / pw) * meta.vSpan;
+}
+function getEffectiveRange(kind) {
+  const v = views[kind];
+  if (v.brush && v.meta && Math.abs(v.brush.x1 - v.brush.x0) >= 6) {
+    const r0 = v.brush.r0;
+    const r1 = xToRound(v.meta, v.brush.x1);
+    return { r1: Math.min(r0, r1), r2: Math.max(r0, r1) };
+  }
+  return v.sel;
+}
+function rangeTimeLabel(range) {
+  if (!range || !appState || !appState.timeline || !appState.timeline.length) return '';
+  const tl = appState.timeline;
+  const inside = tl.filter(([r]) => r >= range.r1 && r <= range.r2);
+  if (!inside.length) return '';
+  return `${inside[0][1]} – ${inside[inside.length - 1][1]}`;
+}
+function updateSelectionBadge(kind) {
+  const idMap = { loss: 'lossSelBadge', battery: 'batSelBadge', tracking: 'trkSelBadge' };
+  const el = document.getElementById(idMap[kind]);
+  if (!el) return;
+  const range = getEffectiveRange(kind);
+  if (range) {
+    const lbl = rangeTimeLabel(range);
+    el.querySelector('.sel-txt').textContent = lbl ? `框选 ${lbl}` : '框选区间无样本';
+    el.classList.add('active');
+  } else {
+    el.classList.remove('active');
+  }
+}
+function pruneExpiredSelections(st) {
+  const tl = st && st.timeline;
+  const minR = tl && tl.length ? tl[0][0] : null;
+  const maxR = tl && tl.length ? tl[tl.length - 1][0] : null;
+  for (const kind of ['loss', 'battery', 'tracking']) {
+    const v = views[kind];
+    if (v.sel) {
+      if (minR === null || v.sel.r2 < minR || v.sel.r1 > maxR) {
+        v.sel = null;
+      } else if (v.sel.r1 < minR) {
+        v.sel = { r1: minR, r2: v.sel.r2 };
+      }
+    }
+    updateSelectionBadge(kind);
+  }
+}
+function clearSelection(kind) {
+  views[kind].sel = null;
+  views[kind].brush = null;
+  onSelectionChanged(kind);
+}
+function onSelectionChanged(kind) {
+  updateSelectionBadge(kind);
+  if (!appState) return;
+  if (kind === 'loss') { renderLossSection(appState, false); drawLoss(); }
+  else if (kind === 'battery') { renderBatterySection(appState); drawBattery(); }
+  else if (kind === 'tracking') { renderTrackingSection(appState); drawTracking(); }
+}
 
 /* ---- Theme & Accent Persistence ---- */
 function setTheme(t, persist) {
@@ -771,6 +874,7 @@ function showToast(msg) {
 /* ---- Tab Switching ---- */
 function switchTab(tab) {
   activeTab = tab;
+  Object.values(views).forEach(v => { v.brush = null; v.hoverX = null; });
   document.querySelectorAll('.nav-btn').forEach(b => b.classList.toggle('active', b.dataset.tab === tab));
   document.querySelectorAll('.page').forEach(p => p.classList.toggle('active', p.id === 'page-' + tab));
   hideTooltip();
@@ -803,7 +907,8 @@ async function setRenderWindow(mins) {
 }
 async function startRec() {
   if (!api()) return;
-  Object.values(views).forEach(v => { v.s = 0; v.e = 1; });
+  Object.values(views).forEach(v => { v.s = 0; v.e = 1; v.sel = null; v.brush = null; });
+  ['loss', 'battery', 'tracking'].forEach(updateSelectionBadge);
   if (activeTab === 'history') switchTab('loss');
   const st = await api().start();
   applyState(st);
@@ -818,7 +923,8 @@ async function stopRec() {
 }
 async function clearRec() {
   if (!api()) return;
-  Object.values(views).forEach(v => { v.s = 0; v.e = 1; });
+  Object.values(views).forEach(v => { v.s = 0; v.e = 1; v.sel = null; v.brush = null; });
+  ['loss', 'battery', 'tracking'].forEach(updateSelectionBadge);
   const st = await api().clear();
   applyState(st);
 }
@@ -840,7 +946,8 @@ async function loadHistorySelected(targetTab) {
   if (!selectedHistFile) { showToast('请先在列表中选中一条历史记录'); return; }
   const st = await api().load_history(selectedHistFile);
   if (st && st.error) { showToast(st.error); return; }
-  Object.values(views).forEach(v => { v.s = 0; v.e = 1; });
+  Object.values(views).forEach(v => { v.s = 0; v.e = 1; v.sel = null; v.brush = null; });
+  ['loss', 'battery', 'tracking'].forEach(updateSelectionBadge);
   applyState(st, true);
   switchTab(targetTab || 'loss');
   showToast('已加载历史记录');
@@ -925,10 +1032,54 @@ function applyState(st, forceAllReceivers) {
     showToast('录制已停止，已自动存入历史记录');
   }
 
+  pruneExpiredSelections(st);
   renderLossSection(st, forceAllReceivers || (wasRec && !st.recording));
   renderBatterySection(st);
   renderTrackingSection(st);
   redrawActive();
+}
+
+function computeLossStats(pts, tmap) {
+  if (!pts || !pts.length) return null;
+  let totalLost = 0, totalPolls = 0;
+  let high = pts[0], low = pts[0], latest = pts[pts.length - 1];
+  for (const p of pts) {
+    totalLost += p.lost;
+    totalPolls += p.polls;
+    if (p.loss > high.loss) high = p;
+    if (p.loss < low.loss) low = p;
+    if (p.r > latest.r) latest = p;
+  }
+  const mean = totalPolls > 0 ? (100.0 * totalLost / totalPolls) : 0;
+  return {
+    mean, totalLost, totalPolls, count: pts.length,
+    live: latest.loss, liveTime: tmap.get(latest.r) || '—', liveLost: latest.lost, livePolls: latest.polls,
+    high: high.loss, highTime: tmap.get(high.r) || '—',
+    low: low.loss, lowTime: tmap.get(low.r) || '—',
+    rssi: (latest.rd || latest.rt) ? `${latest.rd} / ${latest.rt}` : '—'
+  };
+}
+
+function getEffectiveLossRows(st) {
+  const rows = st.loss_rows || [];
+  const range = getEffectiveRange('loss');
+  if (!range) return rows;
+  const tmap = timelineMap();
+  const smap = st.loss_series_map || {};
+  return rows.map(r => {
+    const s = smap[r.key];
+    const pts = s ? s.pts.filter(p => p.r >= range.r1 && p.r <= range.r2) : [];
+    const c = computeLossStats(pts, tmap);
+    if (!c) return { ...r, live: null, mean: null, high: null, high_time: '—', low: null, low_time: '—', rssi: '—', count: 0 };
+    return {
+      ...r,
+      live: c.live, live_time: c.liveTime, live_lost: c.liveLost, live_polls: c.livePolls,
+      mean: c.mean, total_lost: c.totalLost, total_polls: c.totalPolls,
+      high: c.high, high_time: c.highTime,
+      low: c.low, low_time: c.lowTime,
+      rssi: c.rssi, count: c.count
+    };
+  });
 }
 
 function renderLossSection(st, preferAll) {
@@ -942,10 +1093,10 @@ function renderLossSection(st, preferAll) {
     else picker.value = (st.recording && items.length > 1) ? items[1].key : items[0].key;
   }
 
-  updateLossKpis();
+  const rows = getEffectiveLossRows(st);
+  updateLossKpis(rows);
 
   const tbody = document.getElementById('lossTableBody');
-  const rows = st.loss_rows || [];
   if (!rows.length) {
     tbody.innerHTML = '<tr><td colspan="9" class="empty-state">等待接收器数据…</td></tr>';
     return;
@@ -986,28 +1137,45 @@ function renderLossTableSelection() {
   });
 }
 
-function updateLossKpis() {
+function updateLossKpis(effRows) {
   if (!appState) return;
   const sel = document.getElementById('lossPicker').value;
+  const range = getEffectiveRange('loss');
+  const rangeTag = range ? `选段 ${rangeTimeLabel(range)}` : null;
+
   if (sel === '__ALL__') {
-    const s = appState.loss_all_kpi;
+    let s = appState.loss_all_kpi;
+    if (range) {
+      const tmap = timelineMap();
+      const recvList = appState.loss_receiver_series || [];
+      const allPts = [];
+      let activeReceivers = 0;
+      recvList.forEach(rs => {
+        let hit = false;
+        rs.pts.forEach(p => { if (p.r >= range.r1 && p.r <= range.r2) { allPts.push(p); hit = true; } });
+        if (hit) activeReceivers++;
+      });
+      const c = computeLossStats(allPts, tmap);
+      s = c ? { receivers: activeReceivers, mean: c.mean, points: c.count, high: c.high, high_time: c.highTime, low: c.low, low_time: c.lowTime } : null;
+    }
     if (!s) {
-      setKpi('kpiLossLive', '—', '等待接收器样本', null, '', cssVar('--sky'));
+      setKpi('kpiLossLive', '—', range ? '选定时间段内无样本' : '等待接收器样本', null, '', cssVar('--sky'));
       setKpi('kpiLossMean', '—', '累计 0 样本', null, '', cssVar('--accent'));
       setKpi('kpiLossHigh', '—', '暂无峰值', null, '', cssVar('--red'));
       setKpi('kpiLossLow', '—', '暂无对比数据', null, '', cssVar('--green'));
       return;
     }
     const mc = lossCol(s.mean);
-    setKpi('kpiLossLive', `${s.receivers} 台接收器`, '多接收器分色对比模式', cssVar('--sky'), '总览', cssVar('--sky'));
-    setKpi('kpiLossMean', `${s.mean.toFixed(2)}%`, `全部接收器综合均值 · ${s.points} 点`, mc, lossBadge(s.mean), mc);
+    setKpi('kpiLossLive', `${s.receivers} 台接收器`, rangeTag || '多接收器分色对比模式', cssVar('--sky'), range ? '选段' : '总览', cssVar('--sky'));
+    setKpi('kpiLossMean', `${s.mean.toFixed(2)}%`, `${range ? '选段' : '全部'}接收器综合均值 · ${s.points} 点`, mc, lossBadge(s.mean), mc);
     setKpi('kpiLossHigh', `${s.high.toFixed(2)}%`, `最高峰发生于 ${s.high_time}`, s.high >= 3 ? cssVar('--red') : null, '峰值', cssVar('--red'));
     setKpi('kpiLossLow', `${s.low.toFixed(2)}%`, `最低谷发生于 ${s.low_time}`, cssVar('--green'), '最低', cssVar('--green'));
     return;
   }
-  const row = (appState.loss_rows || []).find(r => r.key === sel);
+  const rows = effRows || getEffectiveLossRows(appState);
+  const row = rows.find(r => r.key === sel);
   if (!row || row.mean == null) {
-    setKpi('kpiLossLive', '—', '等待首个有效区间', null, '', cssVar('--sky'));
+    setKpi('kpiLossLive', '—', range ? '选定时间段内无样本' : '等待首个有效区间', null, '', cssVar('--sky'));
     setKpi('kpiLossMean', '—', '累计 0 样本', null, '', cssVar('--accent'));
     setKpi('kpiLossHigh', '—', '暂无峰值', null, '', cssVar('--red'));
     setKpi('kpiLossLow', '—', '暂无信号读数', null, '', cssVar('--green'));
@@ -1015,8 +1183,8 @@ function updateLossKpis() {
   }
   const lc = lossCol(row.live);
   const mc = lossCol(row.mean);
-  setKpi('kpiLossLive', `${row.live.toFixed(2)}%`, `最近 ${row.live_time} · 丢 ${row.live_lost}/${row.live_polls} 包`, lc, lossBadge(row.live), lc);
-  setKpi('kpiLossMean', `${row.mean.toFixed(2)}%`, `${row.count} 样本 · 累计丢 ${row.total_lost}/${row.total_polls} 包`, mc, '', mc);
+  setKpi('kpiLossLive', `${row.live.toFixed(2)}%`, `${range ? '选段末 ' : '最近 '}${row.live_time} · 丢 ${row.live_lost}/${row.live_polls} 包`, lc, range ? '选段' : lossBadge(row.live), lc);
+  setKpi('kpiLossMean', `${row.mean.toFixed(2)}%`, `${range ? '选段 ' : ''}${row.count} 样本 · 丢 ${row.total_lost}/${row.total_polls} 包`, mc, range ? lossBadge(row.mean) : '', mc);
   setKpi('kpiLossHigh', `${row.high.toFixed(2)}%`, `发生于 ${row.high_time}`, row.high >= 3 ? cssVar('--red') : null, '峰值', cssVar('--red'));
   setKpi('kpiLossLow', `${row.low.toFixed(2)}%`, row.rssi && row.rssi !== '—' ? `信号 ${row.rssi} dBm` : `发生于 ${row.low_time}`, cssVar('--green'), '最低', cssVar('--green'));
 }
@@ -1030,26 +1198,55 @@ function renderBatterySection(st) {
 
   const picker = document.getElementById('batPicker');
   const prev = picker.value;
-  const rows = st.bat_rows || [];
-  if (rows.length) {
-    const opts = [{ key: '__ALL__', label: '★ 全部设备电量对比' }, ...rows.map(r => ({ key: r.serial, label: r.name }))];
+  const baseRows = st.bat_rows || [];
+  if (baseRows.length) {
+    const opts = [{ key: '__ALL__', label: '★ 全部设备电量对比' }, ...baseRows.map(r => ({ key: r.serial, label: r.name }))];
     picker.innerHTML = opts.map(o => `<option value="${escHtml(o.key)}">${escHtml(o.label)}</option>`).join('');
     if (prev && opts.some(o => o.key === prev)) picker.value = prev;
   } else {
     picker.innerHTML = '';
   }
 
-  const k = st.bat_kpi;
+  const range = getEffectiveRange('battery');
+  let rows = baseRows;
+  let k = st.bat_kpi;
+  if (range) {
+    const smap = new Map((st.bat_series || []).map(s => [s.serial, s]));
+    const curBats = [];
+    let minItem = null, maxDrop = null;
+    rows = baseRows.map(r => {
+      const s = smap.get(r.serial);
+      const pts = s ? s.pts.filter(p => p.r >= range.r1 && p.r <= range.r2) : [];
+      if (!pts.length) return { ...r, cur: null, start: null, delta_str: '—', state_str: '无样本', count: 0 };
+      const startB = pts[0].bat, curB = pts[pts.length - 1].bat, chg = pts[pts.length - 1].chg;
+      const delta = curB - startB;
+      curBats.push(curB);
+      if (!minItem || curB < minItem[0]) minItem = [curB, r.name];
+      if (!maxDrop || delta < maxDrop[0]) maxDrop = [delta, r.name];
+      return {
+        ...r, cur: curB, start: startB, charging: chg,
+        delta_str: delta ? `${delta > 0 ? '+' : ''}${delta}%` : '0%',
+        state_str: chg ? '充电中 ⚡' : (curB < 20 ? '电量低' : '放电中'),
+        count: pts.length
+      };
+    });
+    k = curBats.length ? {
+      count: curBats.length, avg: curBats.reduce((a, b) => a + b, 0) / curBats.length,
+      min_val: minItem[0], min_name: minItem[1],
+      max_drop: maxDrop[0], drop_name: maxDrop[1]
+    } : null;
+  }
+
   if (k && k.count > 0) {
-    setKpi('kpiBatCount', `${k.count} 台`, '本地遥测实时同步', cssVar('--sky'), '在线', cssVar('--sky'));
+    setKpi('kpiBatCount', `${k.count} 台`, range ? `选段 ${rangeTimeLabel(range)}` : '本地遥测实时同步', cssVar('--sky'), range ? '选段' : '在线', cssVar('--sky'));
     const ac = batCol(k.avg);
-    setKpi('kpiBatAvg', `${Math.round(k.avg)}%`, '全部已记录设备均值', ac, '', ac);
+    setKpi('kpiBatAvg', `${Math.round(k.avg)}%`, range ? '选段末设备均值' : '全部已记录设备均值', ac, '', ac);
     const mc = batCol(k.min_val);
     setKpi('kpiBatMin', `${k.min_val}%`, k.min_name, mc, '最低', mc);
     const dc = k.max_drop <= -10 ? cssVar('--red') : k.max_drop < 0 ? cssVar('--amber') : cssVar('--green');
-    setKpi('kpiBatDrop', `${k.max_drop > 0 ? '+' : ''}${k.max_drop}%`, k.drop_name, dc, '变化', dc);
+    setKpi('kpiBatDrop', `${k.max_drop > 0 ? '+' : ''}${k.max_drop}%`, k.drop_name, dc, range ? '选段变化' : '变化', dc);
   } else {
-    setKpi('kpiBatCount', '0 台', '需开启 SteamVR / PorkBellyHouse', cssVar('--subtle'), '', cssVar('--sky'));
+    setKpi('kpiBatCount', '0 台', range ? '选定时间段内无样本' : '需开启 SteamVR / PorkBellyHouse', cssVar('--subtle'), '', cssVar('--sky'));
     setKpi('kpiBatAvg', '—', '等待电量样本', null, '', cssVar('--green'));
     setKpi('kpiBatMin', '—', '暂无设备', null, '', cssVar('--amber'));
     setKpi('kpiBatDrop', '—', '暂无变化', null, '', cssVar('--red'));
@@ -1061,11 +1258,11 @@ function renderBatterySection(st) {
     return;
   }
   tbody.innerHTML = rows.map(r => {
-    const pCls = r.charging ? 'pill-sky' : r.cur >= 50 ? 'pill-good' : r.cur >= 20 ? 'pill-warn' : 'pill-bad';
+    const pCls = r.cur == null ? 'pill-idle' : r.charging ? 'pill-sky' : r.cur >= 50 ? 'pill-good' : r.cur >= 20 ? 'pill-warn' : 'pill-bad';
     return `<tr onclick="document.getElementById('batPicker').value='${escJs(r.serial)}'; drawBattery();">
       <td>${escHtml(r.name)}</td>
       <td>${escHtml(r.model)}</td>
-      <td><span class="pill ${pCls}">${r.cur}%</span></td>
+      <td><span class="pill ${pCls}">${r.cur != null ? r.cur + '%' : '—'}</span></td>
       <td>${r.start != null ? r.start + '%' : '—'}</td>
       <td>${r.delta_str}</td>
       <td>${escHtml(r.state_str)}</td>
@@ -1077,28 +1274,60 @@ function renderBatterySection(st) {
 function renderTrackingSection(st) {
   const picker = document.getElementById('trkPicker');
   const prev = picker.value;
-  const rows = st.trk_rows || [];
-  if (rows.length) {
-    const opts = [{ key: '__ALL__', label: '★ 全部设备追踪状态总览' }, ...rows.map(r => ({ key: r.serial, label: r.name }))];
+  const baseRows = st.trk_rows || [];
+  if (baseRows.length) {
+    const opts = [{ key: '__ALL__', label: '★ 全部设备追踪状态总览' }, ...baseRows.map(r => ({ key: r.serial, label: r.name }))];
     picker.innerHTML = opts.map(o => `<option value="${escHtml(o.key)}">${escHtml(o.label)}</option>`).join('');
     if (prev && opts.some(o => o.key === prev)) picker.value = prev;
   } else {
     picker.innerHTML = '';
   }
 
-  const k = st.trk_kpi;
+  const range = getEffectiveRange('tracking');
+  let rows = baseRows;
+  let k = st.trk_kpi;
+  if (range) {
+    const smap = new Map((st.trk_series || []).map(s => [s.serial, s]));
+    const itv = st.data_interval_sec || st.interval_sec || 5;
+    const allRates = [];
+    let totalLost = 0, issueDevs = 0, liveTrk = 0;
+    rows = baseRows.map(r => {
+      const s = smap.get(r.serial);
+      const pts = s ? s.pts.filter(p => p.r >= range.r1 && p.r <= range.r2) : [];
+      if (!pts.length) return { ...r, cur_state: '__empty__', avg_rate: null, lost_ev: 0, lost_dur: '—', coast_cnt: 0, bases: null, count: 0 };
+      const avgR = pts.reduce((acc, p) => acc + p.pct, 0) / pts.length;
+      const lostEv = pts.reduce((acc, p) => acc + p.ev, 0);
+      const lostSlots = pts.filter(p => p.st === 'lost').length;
+      const coastSlots = pts.filter(p => p.st === 'coasting').length;
+      const cur = pts[pts.length - 1];
+      allRates.push(avgR);
+      totalLost += lostEv;
+      if (lostEv > 0 || lostSlots > 0 || coastSlots > 0) issueDevs++;
+      if (cur.st === 'tracking') liveTrk++;
+      return {
+        ...r, cur_state: cur.st, avg_rate: Math.round(avgR * 10) / 10,
+        lost_ev: lostEv, lost_dur: lostSlots ? formatDurSec(lostSlots * itv) : '0 秒',
+        coast_cnt: coastSlots, bases: cur.bs, count: pts.length
+      };
+    });
+    k = allRates.length ? {
+      count: allRates.length, avg_rate: allRates.reduce((a, b) => a + b, 0) / allRates.length,
+      total_lost: totalLost, issue_devs: issueDevs, live_tracking: liveTrk
+    } : null;
+  }
+
   if (k && k.count > 0) {
     const rc = trkRateCol(k.avg_rate);
     const rb = k.avg_rate >= 98 ? '稳定' : k.avg_rate >= 90 ? '偶发异常' : '频繁丢追';
-    setKpi('kpiTrkRate', `${k.avg_rate.toFixed(1)}%`, `共 ${k.count} 台设备均值`, rc, rb, rc);
+    setKpi('kpiTrkRate', `${k.avg_rate.toFixed(1)}%`, range ? `选段 ${rangeTimeLabel(range)}` : `共 ${k.count} 台设备均值`, rc, rb, rc);
     const lc = k.total_lost === 0 ? cssVar('--green') : k.total_lost <= 3 ? cssVar('--amber') : cssVar('--red');
-    setKpi('kpiTrkLost', `${k.total_lost} 次`, '进入丢追(lost)状态累计次数', lc, k.total_lost === 0 ? '无丢追' : '需关注', lc);
+    setKpi('kpiTrkLost', `${k.total_lost} 次`, range ? '选段内丢追(lost)累计次数' : '进入丢追(lost)状态累计次数', lc, k.total_lost === 0 ? '无丢追' : '需关注', lc);
     const ic = k.issue_devs === 0 ? cssVar('--green') : k.issue_devs <= 1 ? cssVar('--amber') : cssVar('--red');
-    setKpi('kpiTrkIssue', `${k.issue_devs} / ${k.count}`, '曾发生丢追或惯性推算设备数', ic, '', ic);
+    setKpi('kpiTrkIssue', `${k.issue_devs} / ${k.count}`, range ? '选段内异常设备数' : '曾发生丢追或惯性推算设备数', ic, '', ic);
     const liveC = k.live_tracking === k.count ? cssVar('--green') : k.live_tracking > 0 ? cssVar('--amber') : cssVar('--red');
-    setKpi('kpiTrkLive', `${k.live_tracking} / ${k.count} 追踪中`, '本地遥测实时追踪状态', liveC, st.telemetry_connected ? '在线' : '历史', liveC);
+    setKpi('kpiTrkLive', `${k.live_tracking} / ${k.count} 追踪中`, range ? '选段末尾追踪状态' : '本地遥测实时追踪状态', liveC, range ? '选段' : (st.telemetry_connected ? '在线' : '历史'), liveC);
   } else {
-    setKpi('kpiTrkRate', '—', '需开启 SteamVR / PorkBellyHouse', null, '', cssVar('--green'));
+    setKpi('kpiTrkRate', '—', range ? '选定时间段内无样本' : '需开启 SteamVR / PorkBellyHouse', null, '', cssVar('--green'));
     setKpi('kpiTrkLost', '—', '等待追踪状态样本', null, '', cssVar('--red'));
     setKpi('kpiTrkIssue', '—', '暂无设备', null, '', cssVar('--amber'));
     setKpi('kpiTrkLive', '0 台', '等待遥测连接', cssVar('--subtle'), '', cssVar('--sky'));
@@ -1110,16 +1339,18 @@ function renderTrackingSection(st) {
     return;
   }
   tbody.innerHTML = rows.map(r => {
-    const sm = STATE_META[r.cur_state] || STATE_META.uninitialized;
+    const sm = r.cur_state === '__empty__'
+      ? { label: '无样本', pill: 'pill-idle' }
+      : (STATE_META[r.cur_state] || STATE_META.uninitialized);
     const rCls = r.avg_rate == null ? 'pill-idle' : r.avg_rate >= 98 ? 'pill-good' : r.avg_rate >= 90 ? 'pill-warn' : 'pill-bad';
     return `<tr onclick="document.getElementById('trkPicker').value='${escJs(r.serial)}'; drawTracking();">
       <td>${escHtml(r.name)}</td>
       <td><span class="pill ${sm.pill}">${sm.label}</span></td>
       <td><span class="pill ${rCls}">${r.avg_rate != null ? r.avg_rate.toFixed(1) + '%' : '—'}</span></td>
-      <td>${r.lost_ev} 次</td>
+      <td>${r.count ? r.lost_ev + ' 次' : '—'}</td>
       <td>${escHtml(r.lost_dur)}</td>
-      <td>${r.coast_cnt} 次</td>
-      <td>${r.bases} 基站</td>
+      <td>${r.count ? r.coast_cnt + ' 次' : '—'}</td>
+      <td>${r.bases != null ? r.bases + ' 基站' : '—'}</td>
       <td>${r.count}</td>
     </tr>`;
   }).join('');
@@ -1232,7 +1463,52 @@ function drawScrubber(kind, canvasId) {
 
 function resetZoom(kind) {
   views[kind].s = 0; views[kind].e = 1;
-  redrawActive();
+  views[kind].sel = null; views[kind].brush = null;
+  onSelectionChanged(kind);
+}
+
+function drawSelectionOverlay(ctx, kind, left, top, right, bottom, posX) {
+  const v = views[kind];
+  let x1 = null, x2 = null;
+  if (v.brush && Math.abs(v.brush.x1 - v.brush.x0) >= 4) {
+    const bx0 = posX(v.brush.r0);
+    x1 = Math.max(left + 1, Math.min(right - 1, Math.min(bx0, v.brush.x1)));
+    x2 = Math.max(left + 1, Math.min(right - 1, Math.max(bx0, v.brush.x1)));
+  } else if (v.sel) {
+    const px1 = posX(v.sel.r1), px2 = posX(v.sel.r2);
+    if (px2 >= left && px1 <= right) {
+      x1 = Math.max(left + 1, px1);
+      x2 = Math.min(right - 1, px2);
+    }
+  }
+  if (x1 === null || x2 === null || x2 <= x1 + 1) return;
+
+  ctx.save();
+  ctx.fillStyle = cssVar('--accent-soft');
+  ctx.fillRect(x1, top + 1, x2 - x1, bottom - top - 2);
+  ctx.strokeStyle = cssVar('--accent-bright');
+  ctx.lineWidth = 1.6;
+  ctx.beginPath();
+  ctx.moveTo(x1, top + 1); ctx.lineTo(x1, bottom - 1);
+  ctx.moveTo(x2, top + 1); ctx.lineTo(x2, bottom - 1);
+  ctx.stroke();
+
+  const lbl = rangeTimeLabel(getEffectiveRange(kind));
+  if (lbl && x2 - x1 > 46) {
+    ctx.font = '700 11px ' + cssVar('--font-mono');
+    const tw = ctx.measureText(lbl).width + 14;
+    const cx = Math.max(left + tw / 2 + 4, Math.min(right - tw / 2 - 4, (x1 + x2) / 2));
+    roundRectPath(ctx, cx - tw / 2, top + 6, tw, 20, 6);
+    ctx.fillStyle = cssVar('--surface-popover');
+    ctx.fill();
+    ctx.strokeStyle = cssVar('--accent-border');
+    ctx.lineWidth = 1;
+    ctx.stroke();
+    ctx.fillStyle = cssVar('--ink');
+    ctx.textAlign = 'center';
+    ctx.fillText(lbl, cx, top + 20);
+  }
+  ctx.restore();
 }
 
 function bindChartInteractions(kind, plotId, scrubId, drawFn) {
@@ -1240,24 +1516,62 @@ function bindChartInteractions(kind, plotId, scrubId, drawFn) {
   const scrub = document.getElementById(scrubId);
   const v = views[kind];
 
-  plot.addEventListener('mousemove', (e) => {
+  plot.addEventListener('pointerdown', (e) => {
+    if (e.button !== 0 || !v.meta) return;
     const r = plot.getBoundingClientRect();
-    v.hoverX = e.clientX - r.left;
+    const mx = e.clientX - r.left;
+    if (mx >= v.meta.left - 8 && mx <= v.meta.right + 8) {
+      const cx = Math.max(v.meta.left, Math.min(v.meta.right, mx));
+      v.brush = { pointerId: e.pointerId, x0: cx, x1: cx, r0: xToRound(v.meta, cx) };
+      try { plot.setPointerCapture(e.pointerId); } catch (_) {}
+      hideTooltip();
+    }
+  });
+  plot.addEventListener('pointermove', (e) => {
+    const r = plot.getBoundingClientRect();
+    const mx = e.clientX - r.left;
+    v.hoverX = mx;
     v.hoverClientX = e.clientX;
     v.hoverClientY = e.clientY;
-    if (v.panX !== null && v.meta) {
-      const dx = e.clientX - v.panX;
-      v.panX = e.clientX;
-      const pw = Math.max(1, v.meta.right - v.meta.left);
-      const span = v.e - v.s;
-      const ns = Math.max(0, Math.min(1 - span, v.s - (dx / pw) * span));
-      v.s = ns; v.e = ns + span;
+    if (v.brush && v.brush.pointerId === e.pointerId && v.meta) {
+      v.brush.x1 = Math.max(v.meta.left, Math.min(v.meta.right, mx));
+      onSelectionChanged(kind);
+    } else if (!v.brush) {
+      drawFn();
     }
-    drawFn();
   });
-  plot.addEventListener('mouseleave', () => { v.hoverX = null; v.panX = null; hideTooltip(); drawFn(); });
-  plot.addEventListener('mousedown', (e) => { v.panX = e.clientX; });
-  window.addEventListener('mouseup', () => { v.panX = null; v.drag = null; });
+  plot.addEventListener('pointerleave', () => {
+    v.hoverX = null;
+    hideTooltip();
+    if (!v.brush) drawFn();
+  });
+  function finishBrush(e, cancelled) {
+    if (!v.brush || (e && e.pointerId !== undefined && v.brush.pointerId !== e.pointerId)) return;
+    const b = v.brush;
+    v.brush = null;
+    try { if (e && e.pointerId !== undefined) plot.releasePointerCapture(e.pointerId); } catch (_) {}
+    if (!cancelled && v.meta) {
+      let xEnd = b.x1;
+      if (e && typeof e.clientX === 'number') {
+        const r = plot.getBoundingClientRect();
+        xEnd = Math.max(v.meta.left, Math.min(v.meta.right, e.clientX - r.left));
+      }
+      if (Math.abs(xEnd - b.x0) >= 6) {
+        const rEnd = xToRound(v.meta, xEnd);
+        v.sel = { r1: Math.min(b.r0, rEnd), r2: Math.max(b.r0, rEnd) };
+      } else {
+        v.sel = null;
+      }
+    }
+    onSelectionChanged(kind);
+  }
+  plot.addEventListener('pointerup', (e) => finishBrush(e, false));
+  plot.addEventListener('pointercancel', (e) => finishBrush(e, true));
+  window.addEventListener('blur', () => {
+    if (v.brush) finishBrush(null, true);
+    v.drag = null;
+  });
+  window.addEventListener('mouseup', () => { v.drag = null; });
   plot.addEventListener('dblclick', () => resetZoom(kind));
   plot.addEventListener('wheel', (e) => {
     e.preventDefault();
@@ -1362,13 +1676,24 @@ function drawLoss() {
 
   drawPlotFrame(ctx, left, top, right, bottom);
 
+  const selRange = getEffectiveRange('loss');
+  const effMean = (s) => {
+    if (!selRange) return s.mean;
+    const sub = s.pts.filter(p => p.r >= selRange.r1 && p.r <= selRange.r2);
+    if (!sub.length) return null;
+    const tl = sub.reduce((a, p) => a + p.lost, 0);
+    const tp = sub.reduce((a, p) => a + p.polls, 0);
+    return tp > 0 ? (100 * tl / tp) : 0;
+  };
+
   // Legend
   let lx = left + 4;
   ctx.font = '600 12.5px ' + cssVar('--font-sans');
   for (const s of seriesList.slice(0, 6)) {
+    const mVal = effMean(s);
     ctx.fillStyle = s.color;
     ctx.beginPath(); ctx.arc(lx + 4, 14, 4, 0, Math.PI * 2); ctx.fill();
-    const txt = `${s.label} ${s.mean.toFixed(2)}%`;
+    const txt = `${s.label} ${mVal != null ? mVal.toFixed(2) + '%' : '—'}`;
     ctx.fillStyle = cssVar('--ink');
     ctx.fillText(txt, lx + 12, 18);
     lx += ctx.measureText(txt).width + 26;
@@ -1422,19 +1747,23 @@ function drawLoss() {
     ctx.stroke();
 
     if (single) {
-      const my = posY(s.mean);
-      ctx.strokeStyle = cssVar('--muted');
-      ctx.setLineDash([5, 5]); ctx.lineWidth = 1;
-      ctx.beginPath(); ctx.moveTo(left + 4, my); ctx.lineTo(right - 4, my); ctx.stroke();
-      ctx.setLineDash([]);
+      const mVal = effMean(s);
+      if (mVal != null) {
+        const my = posY(mVal);
+        ctx.strokeStyle = cssVar('--muted');
+        ctx.setLineDash([5, 5]); ctx.lineWidth = 1;
+        ctx.beginPath(); ctx.moveTo(left + 4, my); ctx.lineTo(right - 4, my); ctx.stroke();
+        ctx.setLineDash([]);
+      }
     }
   }
   ctx.restore();
 
-  v.meta = { left, top, right, bottom };
+  v.meta = { left, top, right, bottom, vStart, vEnd, vSpan };
+  drawSelectionOverlay(ctx, 'loss', left, top, right, bottom, posX);
 
   // Hover crosshair
-  if (v.hoverX !== null && v.hoverX >= left && v.hoverX <= right) {
+  if (!v.brush && v.hoverX !== null && v.hoverX >= left && v.hoverX <= right) {
     const vis = tl.filter(([r]) => r >= vStart - 0.5 && r <= vEnd + 0.5);
     if (vis.length) {
       const near = vis.reduce((a, b) => Math.abs(posX(b[0]) - v.hoverX) < Math.abs(posX(a[0]) - v.hoverX) ? b : a);
@@ -1489,13 +1818,15 @@ function drawBattery() {
 
   drawPlotFrame(ctx, left, top, right, bottom);
 
+  const batRange = getEffectiveRange('battery');
   let lx = left + 4;
   ctx.font = '600 12.5px ' + cssVar('--font-sans');
   for (const s of seriesList.slice(0, 6)) {
-    const last = s.pts[s.pts.length - 1];
+    const sub = batRange ? s.pts.filter(p => p.r >= batRange.r1 && p.r <= batRange.r2) : s.pts;
+    const last = sub.length ? sub[sub.length - 1] : null;
     ctx.fillStyle = s.color;
     ctx.beginPath(); ctx.arc(lx + 4, 14, 4, 0, Math.PI * 2); ctx.fill();
-    const txt = `${s.label} ${last.bat}%`;
+    const txt = `${s.label} ${last ? last.bat + '%' : '—'}`;
     ctx.fillStyle = cssVar('--ink');
     ctx.fillText(txt, lx + 12, 18);
     lx += ctx.measureText(txt).width + 22;
@@ -1533,9 +1864,10 @@ function drawBattery() {
   }
   ctx.restore();
 
-  v.meta = { left, top, right, bottom };
+  v.meta = { left, top, right, bottom, vStart, vEnd, vSpan };
+  drawSelectionOverlay(ctx, 'battery', left, top, right, bottom, posX);
 
-  if (v.hoverX !== null && v.hoverX >= left && v.hoverX <= right) {
+  if (!v.brush && v.hoverX !== null && v.hoverX >= left && v.hoverX <= right) {
     const vis = tl.filter(([r]) => r >= vStart - 0.5 && r <= vEnd + 0.5);
     if (vis.length) {
       const near = vis.reduce((a, b) => Math.abs(posX(b[0]) - v.hoverX) < Math.abs(posX(a[0]) - v.hoverX) ? b : a);
@@ -1617,14 +1949,17 @@ function drawTracking() {
       ctx.beginPath(); ctx.moveTo(left + 4, dy); ctx.lineTo(right - 4, dy); ctx.stroke();
     }
 
+    const trkRange = getEffectiveRange('tracking');
+    const subTrk = trkRange ? s.pts.filter(p => p.r >= trkRange.r1 && p.r <= trkRange.r2) : s.pts;
+    const dispRate = subTrk.length ? (subTrk.reduce((a, p) => a + p.pct, 0) / subTrk.length) : null;
     const shortLbl = s.label.length > 16 ? s.label.slice(0, 15) + '…' : s.label;
     ctx.textAlign = 'right';
     ctx.font = '600 13px ' + cssVar('--font-sans');
     ctx.fillStyle = cssVar('--ink');
     ctx.fillText(shortLbl, left - 10, cy - 1);
     ctx.font = '11.5px ' + cssVar('--font-mono');
-    ctx.fillStyle = trkRateCol(s.avg_rate);
-    ctx.fillText(s.avg_rate.toFixed(1) + '%', left - 10, cy + 12);
+    ctx.fillStyle = dispRate != null ? trkRateCol(dispRate) : cssVar('--muted');
+    ctx.fillText(dispRate != null ? dispRate.toFixed(1) + '%' : '—', left - 10, cy + 12);
 
     const visPts = s.pts.filter(p => p.r >= vStart - 1 && p.r <= vEnd + 1);
     for (const p of visPts) {
@@ -1643,9 +1978,10 @@ function drawTracking() {
     }
   });
 
-  v.meta = { left, top, right, bottom };
+  v.meta = { left, top, right, bottom, vStart, vEnd, vSpan };
+  drawSelectionOverlay(ctx, 'tracking', left, top, right, bottom, posX);
 
-  if (v.hoverX !== null && v.hoverX >= left && v.hoverX <= right) {
+  if (!v.brush && v.hoverX !== null && v.hoverX >= left && v.hoverX <= right) {
     const vis = tl.filter(([r]) => r >= vStart - 0.5 && r <= vEnd + 0.5);
     if (vis.length) {
       const near = vis.reduce((a, b) => Math.abs(posX(b[0]) - v.hoverX) < Math.abs(posX(a[0]) - v.hoverX) ? b : a);
