@@ -152,7 +152,7 @@ class DoormanDongle {
   // dongles side by side don't share a channel: 0xFFFF all 16. Sent once its firmware is known,
   // and again on every open (a dongle keeps it until it's unplugged). Any thread.
   void SetHome(uint16_t mask) { wantHome_ = mask; }
-  // Its firmware takes a home of `channels` (0x002F+; fewer than 8 needs 0x0030+). False until it
+  // Its firmware takes a home of `channels` (0x002F+, at least DoormanMinHomeChannels). False until it
   // says its firmware. Any thread.
   bool TakesHome(int channels) const;
   // Adaptive-hopping thresholds (cmd 0x30, firmware 0x0034+, RAM only). Sent once firmware is known
@@ -185,6 +185,7 @@ class DoormanDongle {
     RadioUpdateState update = RadioUpdateState::None;
     float updateProgress = 0;                  // 0..1 while sending
     std::string updateError;                   // Failed: why
+    std::string diag;                          // for bug reports: counters, last IMU/light, recoveries
   };
   std::vector<SlotStat> SlotStats() const;
   // The dongle's repeater role and status (role -1: firmware without repeaters). Safe from any thread.
@@ -192,7 +193,7 @@ class DoormanDongle {
   // Updates a slot's device radio over the air to the image for its family (SetRadioImageDirectory).
   // A device that's off is updated once it's turned on. Any thread; false: no such slot.
   bool StartRadioUpdate(int slot);
-  // Devices on radios too old to be tracked (radio::Incompatible) get their update started on their own.
+  // Devices whose radio isn't this openhouse's (radio::Outdated: older or newer) get their update started on their own.
   void SetAutoRadioUpdate(bool on) { autoRadioUpdate_ = on; }
 
  private:
@@ -257,6 +258,8 @@ class DoormanDongle {
     // IMU sample timestamps out of step (the air codec garbling them): count in a row, and the last.
     uint32_t lastImuTicks = 0; bool haveImuTicks = false; int garbledImu = 0; double garbledRejoinT = -1e9;
     int silentStage = 0; std::array<uint32_t, 15> silentRaw{};
+    double lastLightT = 0, lightRejoinT = -1e9; bool streamedLight = false; int lightRejoins = 0;
+    int silentRejoins = 0, garbledRejoins = 0;
     uint32_t logPolls = 0, logOk = 0, logBytes = 0, logDrops = 0; double logT = 0; bool logHave = false;   // the log line's last counters   // from feature 0x05 (devices without 'H', e.g. stock main firmware)
   };
   struct FeatureWait {
@@ -271,6 +274,7 @@ class DoormanDongle {
   void OnReport(double t, const uint8_t* r, int n, bool last);
   void OnFrame(int slot, double t, const uint8_t* f, int n, bool last);
   void WatchSilent(int slot, double now);
+  void WatchLight(int slot, double now);
   void OnRadioStatus(int slot, const uint8_t* f, int n);
   void OnAirReply(int slot, double now, const uint8_t* f, int n);
   void RunRadioUpdate(int slot, double now);
@@ -284,7 +288,7 @@ class DoormanDongle {
   void StartConfigFetch(int slot);
   int FeatureRead(int slot, uint8_t* data, size_t size);  // worker thread
   void Downlink(int slot, const uint8_t* frame, size_t n);
-  void RefreshStatsCache();
+  void RefreshStatsCache(double now);
   void PollRepeater(double now);
   void OnRepeaterReply(double t, uint8_t cmd, int kind, const uint8_t* d);
   void LogRepeaters(double now);

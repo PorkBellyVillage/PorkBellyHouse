@@ -1,4 +1,9 @@
 #pragma once
+/* Slots in use (said in CMD_INFO byte 60): DML_SLOTS, or fewer for a test build (the Makefile's TEST_SLOTS) so
+   spares and slot swapping can be tried with a few devices. The tables stay DML_SLOTS long. */
+#ifndef SLOTS_ON
+#define SLOTS_ON DML_SLOTS
+#endif
 #include "nrf.h"
 #include "doorman_versions.h"   /* DONGLE_FW_VERSION */
 

@@ -652,7 +652,7 @@ typedef struct {
   uint8_t m_pq[PQ_BYTES]; uint16_t m_pq_head, m_pq_tail; uint32_t m_pq_drops;
   uint8_t m_tq_tag[TQ], m_tq_head, m_tq_n; uint32_t m_tq_t[TQ];
   uint8_t m_pb[3][2 + DML_MAXLEN], m_ob[3], m_on, m_send_i, m_next_seq, m_armed, m_sent_max, m_jreq[2 + DML_JREQ_LEN], m_last_dseq;
-  uint8_t m_link_up, m_joined, m_my_slot; uint32_t m_net_base, m_last_poll_us;
+  uint8_t m_link_up, m_joined, m_my_slot; uint32_t m_net_base, m_last_poll_us, m_left_us;
   uint8_t m_poll_rssi, m_poll_missed, m_poll_crc_err, m_poll_ok, m_poll_ack, m_max_resp, m_poll_sack;
   uint8_t m_pair_mode; uint32_t m_pair_since, m_drops_at;
   uint8_t m_load_kbps; uint32_t m_load_at, m_load_budget;
@@ -716,6 +716,7 @@ static void multi_restart(void);
 #define joined (D->m_joined)
 #define my_slot (D->m_my_slot)
 #define net_base (D->m_net_base)
+#define left_us (D->m_left_us)
 #define last_poll_us (D->m_last_poll_us)
 #define poll_rssi (D->m_poll_rssi)
 #define poll_missed (D->m_poll_missed)
@@ -790,7 +791,7 @@ static uint8_t last_dseq = 1;
 
 #ifndef DML_MULTI
 static uint8_t link_up, link_enabled, joined, my_slot;
-static uint32_t net_base;
+static uint32_t net_base, left_us;
 #else
 static uint8_t link_enabled;
 #endif
@@ -894,6 +895,14 @@ static void pair_start(void)
 #endif
 }
 static void pair_end(void) { pair_mode = 0; jreq[10] = DML_JF_MINE; }
+/* Paired as a spare (DML_SPARE): when its link-up went to the main MCU; the power-off follows 300 ms later. */
+static uint32_t spare_off_us;
+static void spare_off_poll(void)
+{
+  if (!spare_off_us || now_us() - spare_off_us < 300000u) return;
+  static const uint8_t off[7] = { 'P', 0x9f, 4, 'o', 'f', 'f', '!' };   /* as a host turns any device off */
+  if (reply_push(off, sizeof off)) spare_off_us = 0;
+}
 #ifdef DML_IDX
 /* Holding the system button turns the device off. Valve's main firmware leaves that to the
    radio side: it only reports the button (bit 0x2000 of the 0x6e input frame's first word), and
@@ -1208,8 +1217,12 @@ static void arm_rx(int auto_tx)
 #endif
 }
 
+/* After losing its dongle it only takes that dongle back for a while (net_base stays its address): a device paired
+   to two dongles would otherwise land on whichever answered first, and move on every dropout. */
+#define LAST_DONGLE_US 5000000u
 static void go_unjoined(void)
 {
+  if (joined) left_us = now_us();
   if (link_up) { uint8_t ev[1] = { 0x53 }; reply_push(ev, 1); }
   link_up = 0; joined = 0; on = 0; send_i = 0; uq_head = uq_tail; pq_head = pq_tail;
 #ifdef DML_IDX
@@ -1581,7 +1594,20 @@ static void radio_poll(void)
 #ifdef DML_MULTI
       for (int k = 0; k < ninst; k++) if (!inst[k].m_joined && memcmp(p + 6, inst[k].m_jreq + 2, 8) == 0) { D = &inst[k]; break; }
 #endif
-      if (memcmp(p + 6, jreq + 2, 8) == 0 && p[14] < DML_SLOTS && (!pair_mode || (p[5] & DML_JF_PAIR))) {
+      if (pair_mode && memcmp(p + 6, jreq + 2, 8) == 0 && p[14] == DML_SPARE && (p[5] & DML_JF_PAIR)) {
+        /* Paired as a spare: no slot free. The main MCU leaves pairing only on a link-up (0x52), as when it joins,
+           and ignores a power-off until then: told it's linked, then turned off a moment later (spare_off). */
+        pair_end();
+#ifdef DML_IDX
+        uint8_t ev[1] = { 0x52 };
+#else
+        uint8_t ev[6] = { 0x52, 0, 0, 0, 0, 0 };
+#endif
+        reply_push(ev, sizeof ev);
+        spare_off_us = now_us() | 1u;
+      }
+      const int other = net_base && base != net_base && !pair_mode && now_us() - left_us < LAST_DONGLE_US;
+      if (memcmp(p + 6, jreq + 2, 8) == 0 && p[14] < DML_SLOTS && (!pair_mode || (p[5] & DML_JF_PAIR)) && !other) {
         pair_end();                                         /* paired (or back on its dongle) */
         if (rstate == R_TX) { while (!NRF_RADIO->EVENTS_DISABLED) {} NRF_RADIO->EVENTS_DISABLED = 0; }
         go_joined(base, p[14], (p[5] & DML_JF_CHECK) ? 1 : 0,
@@ -1833,12 +1859,14 @@ int main(void)
       for (int k = 0; k < ninst; k++) {
         D = &inst[k];
         if (pair_mode && now_us() - pair_since > 35000000u) pair_end();
+        spare_off_poll();
         drops_report(); load_tick(); gen_tick();
       }
       D = keep;
     }
 #else
     if (pair_mode && now_us() - pair_since > 35000000u) pair_end();   /* the main MCU gives up at 30 s */
+    spare_off_poll();
     drops_report();
     load_tick();
 #ifdef DML_IDX

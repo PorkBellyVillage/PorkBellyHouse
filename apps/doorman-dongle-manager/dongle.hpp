@@ -72,6 +72,16 @@ struct Identity {
   std::string source;  // "firmware" ('H'), "driver", "config", "remembered"
 };
 
+// One device on the dongle's pairing list (firmware 0x003B+): up to 64 paired, 10 of them with a slot.
+struct PairedDevice {
+  int index = 0;        // its place on the list (cmd 0x46/0x48/0x49)
+  int slot = -1;        // the slot it keeps (-1: none, a spare: it takes one when it's turned on)
+  bool on = false;
+  std::string pairId;   // the radio's 8-byte id, hex (as SlotState::pairId)
+  std::string name;     // the name kept on the dongle
+  uint32_t radio = 0;   // its radio firmware as last seen, 0 unknown
+};
+
 struct SlotState {
   bool used = false, active = false;
   std::string pairId;  // the radio's 8-byte id, hex
@@ -104,6 +114,11 @@ struct DongleState {
   int board = -1;  // CMD_INFO byte 57, unknown until the first successful read
   int bank = 0;   // 1 A, 2 B: the bank running (0: older firmware, updates through its bootloader)
   int slotCount = 8;  // slots it has (it says so from firmware 0x002A; older ones have 8)
+  // Behind a NekoVR receiver's hub: the hub (its instance id) and the radio's port on it, its number ("Radio 3").
+  std::string hub;
+  int hubPort = 0;
+  int syncMode = -1, syncRank = 0, syncPeers = 0;   // in step: -1 unknown, 0 on its own, 1 leading, 2 following (cmd 0x44)
+  bool ReceiverRadio() const { return hubPort > 0 && SingleImageRadio(); }   // one of a NekoVR receiver's radios
   void ReadBoardInfo(const std::array<uint8_t, 61>& info) {
     softdeviceVariant = info[6] != 0;
     board = info[57];
@@ -117,14 +132,29 @@ struct DongleState {
     return b && std::strcmp(b->bootloader, "nordic_dfu") == 0;
   }
   bool Banked() const { return bank != 0; }   // runs the two-bank layout: updates itself
-  bool IndexRadio() const {
+  bool SingleImageRadio() const {   // Index or NekoVR radio build: installed through Valve's bootloader
     const auto* b = lh::doorman_boards::Find(board, softdeviceVariant);
-    return b && b->indexRadio;
-  }   // updates through Valve's bootloader, from the installer
+    return b && (b->indexRadio || b->nekoRadio);
+  }
+  bool NekoRadio() const {
+    const auto* b = lh::doorman_boards::Find(board, softdeviceVariant);
+    return b && b->nekoRadio;
+  }
+  bool NekoSync() const {   // a synced NekoVR receiver's build
+    const auto* b = lh::doorman_boards::Find(board, softdeviceVariant);
+    return b && b->nekoSync;
+  }
+  // An Index or NekoVR radio from before their bank build: it moves onto the banks once through Valve's bootloader
+  // (openhouse-updater or openhouse-installer), then updates itself like every dongle.
+  bool ValveSingleImage() const { return SingleImageRadio() && !Banked(); }
   uint32_t uptimeMs = 0, resetReason = 0;
   uint32_t crashCount = 0, crashType = 0, crashPc = 0;
   bool linkOn = true;
   bool names = false;    // keeps the devices' names (firmware 0x0025+, cmd 0x34/0x35)
+  // the pairing list (firmware 0x003B+): every device paired, spares too
+  bool pairList = false;
+  int pairMax = 0;
+  std::vector<PairedDevice> pairedList;
   // pairing
   bool pairing = false;
   int pairTarget = -1;   // slot the pairing goes to (-1: first free)
@@ -219,6 +249,7 @@ struct DongleState {
 class Dongle {
  public:
   Dongle(std::array<std::string, kInterfaces> paths, std::string serial);
+  explicit Dongle(DongleState fake);   // (testing) shows this state, opens nothing, runs nothing
   ~Dongle();
   const std::string& Serial() const { return serial_; }
   const std::string& Path() const { return paths_[0]; }
@@ -227,20 +258,23 @@ class Dongle {
 
   // Actions (queued; the result comes back through the callback, on the worker thread).
   using Done = std::function<void(bool ok, const std::string& message)>;
-  void Pair(int seconds, int slot, Done done);  // slot -1: the first free one
+  // replace (firmware 0x003C+): with every slot's device on, the device being paired replaces the one connected last
+  // (the dongle turns it off once the new one is there) instead of being paired as a spare.
+  void Pair(int seconds, int slot, Done done, bool replace = false);  // slot -1: the first free one
   void StopPairing(Done done);
   void Forget(int slot, Done done);             // -1: every slot
   void PowerOff(int slot, Done done);           // host command 0x9f "off!" through the radio
   void Identify(int slot, Done done);           // read its config over the radio for its name
   // Read unnamed devices' configs by itself (off while the driver runs: it names them).
   void SetAutoIdentify(bool on) { autoIdentify_ = on; }
+  void SetHub(const std::string& hub, int port);   // where it sits on a NekoVR receiver (DongleManager's scan)
   // RSSI over 2400..2480 MHz (pauses the link ~0.2 s per pass; multi-pass inserts safe gaps when devices are active).
   void Scan(Done done, int passes = 1);
   // Continuous channel diagnostics (debug mode): collects unbounded loss/auto-drop and optional RF sweeps.
   void StartChannelDiag(DiagMode mode);
   void StopChannelDiag();
   void ClearChannelDiag();
-  // Allowed hop channel mask (cmd 0x36, fw 0x002F+; at least 5 channels on fw 0x0030+).
+  // Allowed hop channel mask (cmd 0x36, fw 0x002F+; at least 4 channels on fw 0x003A+, 5 before, 8 before 0x0030).
   void SetHome(uint16_t mask, Done done);
   // Firmware adaptive-hopping thresholds (cmd 0x30, fw 0x0034+, RAM only).
   void SetHopTuning(const lh::DoormanChannelPolicy::HopTuning& tuning, Done done);
@@ -258,6 +292,11 @@ class Dongle {
   void SetNickname(int slot, const std::string& name);
   // Stores the name on the dongle (firmware with names): it goes wherever the dongle goes.
   void SetName(int slot, std::string name, Done done);
+  // The pairing list (firmware 0x003B+): read every 15 s, every 2 s while the page showing it calls WantPairedList
+  // each frame. Forgetting one frees its slot; a name set here follows the device to whatever slot it takes.
+  void WantPairedList() { wantList_ = true; }
+  void ForgetPaired(int index, Done done);
+  void RenamePaired(int index, std::string name, Done done);
   // Names learned elsewhere (the driver's telemetry, the remembered list), by pairing id.
   void SetKnown(const std::string& pairId, const Identity& id);
   // Timing mode (0x2D): sets it; the mode in effect is confirmed from byte 30 at the next reads.
@@ -356,7 +395,9 @@ class Dongle {
                                   std::function<bool(const std::vector<uint8_t>&)> want = nullptr, int tries = 4);
   std::array<double, kSlots> radioAskT_{};
   std::array<int, kSlots> radioTries_{};
-  double nextLive_ = 0, nextSlow_ = 0, nextStats_ = 0;
+  double nextLive_ = 0, nextSlow_ = 0, nextStats_ = 0, nextList_ = 0;
+  std::atomic<bool> wantList_{false};
+  void PollPairedList(double now);
   // timing mode
   std::atomic<int> keepMode_{-2};             // -2: the UI hasn't said yet
   double nextTiming_ = 0, confirmUntil_ = 0;
@@ -402,7 +443,7 @@ class DongleManager {
   const std::vector<std::shared_ptr<Dongle>>& Dongles() const { return dongles_; }
 
  private:
-  struct Found { std::array<std::string, kInterfaces> paths; std::string serial; };
+  struct Found { std::array<std::string, kInterfaces> paths; std::string serial, hub; int hubPort = 0; };
   void Scan();  // background thread: uses zero-I/O ListHid on Windows via ScanDoormanDongles()
 
   std::vector<std::shared_ptr<Dongle>> dongles_;

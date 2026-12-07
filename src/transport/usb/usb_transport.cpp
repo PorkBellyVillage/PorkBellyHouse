@@ -42,6 +42,7 @@ namespace {
 
 // No wireless data for this long: a new radio epoch (the receiver may have missed the off notification).
 constexpr double kRadioGap = 1.0;  // s
+constexpr double kSilentReopen = 5.0;  // s: a silent receiver with a device is reopened after this
 // How long a receiver that doesn't say which device it has is asked again, and how often.
 constexpr double kDeviceCheck = 3.0, kDeviceRecheck = 0.25;  // s
 
@@ -670,6 +671,7 @@ std::vector<UsbTransport::Receiver> UsbTransport::Receivers() const {
       r.update = RadioUpdateStateName(st.update);
       r.updateProgress = st.updateProgress;
       r.updateError = st.updateError;
+      r.diag = st.diag;
       slots.push_back(r);
     }
   }
@@ -791,15 +793,15 @@ void UsbTransport::PlanDoormanHomes(const std::vector<std::shared_ptr<DoormanDon
   auto idleHomeFor = [&](const std::string& serial) -> uint16_t {
     const auto it = policy.dongles.find(serial);
     if (it != policy.dongles.end()) {
-      if (it->second.mode == DoormanChannelPolicy::Mode::Whitelist && DoormanPopcount(it->second.mask) >= kDoormanMinHomeChannels)
+      if (it->second.mode == DoormanChannelPolicy::Mode::Whitelist && DoormanPopcount(it->second.mask) >= homePlanner_.MinHome())
         return it->second.mask;
       if (it->second.mode == DoormanChannelPolicy::Mode::Blacklist) {
         const uint16_t m = uint16_t(0xFFFFu & ~it->second.mask);
-        if (DoormanPopcount(m) >= kDoormanMinHomeChannels) return m;
+        if (DoormanPopcount(m) >= homePlanner_.MinHome()) return m;
       }
     }
     const uint16_t g = uint16_t(0xFFFFu & ~policy.globalBlacklist);
-    return DoormanPopcount(g) >= kDoormanMinHomeChannels ? g : uint16_t(0xFFFF);
+    return DoormanPopcount(g) >= homePlanner_.MinHome() ? g : uint16_t(0xFFFF);
   };
   std::vector<DoormanDongle*> open;   // in serial order (doorman_ is kept sorted): the same split every time
   std::vector<std::string> serials;
@@ -825,9 +827,9 @@ void UsbTransport::PlanDoormanHomes(const std::vector<std::shared_ptr<DoormanDon
   for (size_t i = 0; i < open.size(); ++i) open[i]->SetHome(homes[i]);
   if (int(open.size()) != homesPlannedFor_) {
     homesPlannedFor_ = int(open.size());
-    if (open.size() > size_t(kDoormanHomesMax))
+    if (open.size() > size_t(homePlanner_.HomesMax()))
       Log(LogLevel::Warn, "%d Doorman Dongles: more than %d share radio channels, expect more lost packets\n",
-          int(open.size()), kDoormanHomesMax);
+          int(open.size()), homePlanner_.HomesMax());
     else if (open.size() > 1)
       Log(LogLevel::Info, "%d Doorman Dongles: radio channels split between them\n", int(open.size()));
   }
@@ -1330,7 +1332,27 @@ void UsbTransport::Run() {
           o.wakes = 0;
         }
       }
-      if (o.disconnected) sink_->OnDeviceDetached(o.info.serial);
+      // A receiver whose device went silent (a USB stall on a headset's hub left Index controllers
+      // dead until a dongle reset, #211): keepalive it as stock does, then reopen it as one with no device.
+      // Bluetooth-mode receivers get no Valve data by design; closing one would forget it for set_radio_mode_valve.
+      bool liveElsewhere = false;
+      if (!o.disconnected && !o.bluetooth && o.lastData > 0 &&
+          passStart - o.lastData > kRadioGap) {
+        if (passStart - o.lastData > kSilentReopen) {
+          Log(LogLevel::Info, "%s: no data for %.1fs; reopening receiver %s\n", o.info.serial.c_str(), passStart - o.lastData, o.receiver.c_str());
+          o.disconnected = true;
+          // Handed over (USB cable, another receiver or a Doorman Dongle): close this one but keep the device attached.
+          for (const auto& other : open_)
+            if (!other.disconnected && other.info.serial == o.info.serial) liveElsewhere = true;
+          for (const auto& dongle : DoormanDongles())
+            for (const auto& serial : dongle->Connected())
+              if (serial == o.info.serial) liveElsewhere = true;
+        } else if (passStart - o.lastKeepalive >= 1.0) {
+          KeepAlive(o);
+          o.lastKeepalive = passStart;
+        }
+      }
+      if (o.disconnected && !liveElsewhere) sink_->OnDeviceDetached(o.info.serial);
     }
     PumpDoorman(HostNow());
     // Unplugged: close it and forget its path, so the probe thread reopens it when it

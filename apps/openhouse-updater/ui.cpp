@@ -11,6 +11,9 @@
 #include <cstdio>
 #include <cstdlib>
 #include <fstream>
+#include <future>
+#include <mutex>
+#include <thread>
 #include <iterator>
 
 #ifdef _WIN32
@@ -19,7 +22,9 @@
 
 #include "common/doorman_boards.hpp"
 #include "common/dongle_firmware.hpp"
+#include "common/nordic_dfu.hpp"
 #include "common/radio_image.hpp"
+#include "common/valve_radio.hpp"
 #include "common/ui_theme.hpp"
 #include "lh/telemetry.hpp"
 
@@ -166,11 +171,11 @@ void Ui::Poll(double now) {
       const auto& run = runs_[serial];
       std::vector<int> slots;
       for (const auto& d : v.devices)
-        if (d.outdated && d.on && !run.radios.count(d.slot) && autoTried_.insert(serial + "/" + std::to_string(d.slot)).second)
+        if (d.outdated && d.on && !run.radios.count(d.slot) && autoTried_.insert(serial + "/" + std::to_string(d.slot) + "/" + d.pairId).second)
           slots.push_back(d.slot);
       const bool dongle = v.firmwareOld && v.canUpdateHere && autoTried_.insert(serial).second;
       if (first && (dongle || !slots.empty())) {
-        for (const auto& d : v.devices) if (d.outdated) autoTried_.insert(serial + "/" + std::to_string(d.slot));
+        for (const auto& d : v.devices) if (d.outdated) autoTried_.insert(serial + "/" + std::to_string(d.slot) + "/" + d.pairId);
         StartRun(v, false);
         for (const auto& d : v.devices) devices += d.outdated;
         continue;
@@ -184,7 +189,11 @@ void Ui::Poll(double now) {
 }
 
 void Ui::Refresh(double now) {
-  (void)now;
+  // SteamVR's Index radio package: what an Index or NekoVR radio from before its bank build is moved over with
+  if (now - valvePackageT_ > 5) {
+    valvePackageT_ = now;
+    valvePackage_ = lh::valve_radio::IndexRadioPackage(lh::platform::SteamVRDirectory());
+  }
   std::vector<DongleView> views;
   const fs::path dongleDir = PackageFolder("dongle");
   const uint16_t packaged = dongleDir.empty() ? 0 : lh::dongle_firmware::PackageVersion(dongleDir);
@@ -205,19 +214,34 @@ void Ui::Refresh(double now) {
     if (!st.open) continue;
     const auto* board = lh::doorman_boards::Find(st.board, st.softdeviceVariant);
     v.label = (board ? std::string(board->indexRadio ? TR("Valve Index Radio") : board->display) : std::string(TR("Doorman Dongle"))) + "  " +
-              dongle::ShortSerial(st.serial);
+              (st.ReceiverRadio() ? lh::i18n::Fmt(TR("Radio %d"), st.hubPort) : dongle::ShortSerial(st.serial));
     v.canUpdateHere = st.Banked() && board && !dongleDir.empty() && lh::dongle_firmware::Has(dongleDir, *board);
-    v.firmwareOld = packaged && st.firmware && st.firmware < packaged;
+    if (st.ValveSingleImage()) {   // moved onto the banks through Valve's bootloader: the Index and NekoVR zips, SteamVR's package
+      bool zips = !dongleDir.empty();
+      for (const auto& b : lh::doorman_boards::kBoards)
+        if (b.indexRadio || b.nekoRadio) zips = zips && lh::dongle_firmware::Has(dongleDir, b);
+      v.canUpdateHere = zips && !valvePackage_.empty();
+    }
+    // older or newer: the package's goes on; a Valve radio before its bank build, whatever its version
+    v.firmwareOld = packaged && st.firmware && (st.firmware != packaged || st.ValveSingleImage());
     std::array<LocalRadioJob, dongle::kSlots> local;
     {
       std::lock_guard lock(*jobMutex_);
-      local = radioJobs_[st.serial];
+      auto& jobs = radioJobs_[st.serial];
+      // Another device on a slot (a spare took it): the job and the run's place were for the one before.
+      for (int i = 0; i < st.slotCount && i < dongle::kSlots; ++i)
+        if (!jobs[size_t(i)].pairId.empty() && jobs[size_t(i)].pairId != st.slots[size_t(i)].pairId) {
+          jobs[size_t(i)] = {};
+          if (auto run = runs_.find(st.serial); run != runs_.end()) run->second.radios.erase(i);
+        }
+      local = jobs;
     }
     for (int i = 0; i < st.slotCount; ++i) {
       const auto& s = st.slots[size_t(i)];
       if (!s.used) continue;
       DeviceRow d;
       d.slot = i;
+      d.pairId = s.pairId;
       d.on = s.active;
       d.radio = s.active && s.radio ? s.radio : s.storedRadio;
       d.name = !s.nickname.empty() ? s.nickname : !s.id.model.empty() ? s.id.model : !s.id.serial.empty() ? s.id.serial : "";
@@ -243,20 +267,43 @@ void Ui::Refresh(double now) {
     }
     views.push_back(std::move(v));
   }
-  views_ = std::move(views);
-  if (views_.size() == 1 && selected_.empty()) { selected_ = views_[0].state.serial; autoSelected_ = true; }
-  // More than one dongle with something to update (its own firmware or a device's radio): the main page, so
-  // all of them show. Not over a page picked by hand.
-  int needing = 0;
+  // A radio in Valve's bootloader (or restarting out of it) is off USB as a dongle for a while: its card stays.
+  {
+    std::lock_guard lock(*jobMutex_);
+    for (auto& old : views_) {
+      const auto j = dongleJobs_.find(old.state.serial);
+      const bool moving = j != dongleJobs_.end() && j->second.valve && (j->second.state == "writing" || j->second.state == "restarting");
+      if (moving && std::none_of(views.begin(), views.end(), [&](const DongleView& x) { return x.state.serial == old.state.serial; }))
+        views.push_back(std::move(old));
+    }
+  }
+  // A receiver's radios together (where its first one is), by radio number.
+  std::vector<size_t> order;
+  std::vector<bool> taken(views.size());
+  for (size_t i = 0; i < views.size(); ++i) {
+    if (taken[i]) continue;
+    if (!views[i].state.ReceiverRadio()) { order.push_back(i); taken[i] = true; continue; }
+    std::vector<size_t> group;
+    for (size_t j = i; j < views.size(); ++j)
+      if (!taken[j] && views[j].state.ReceiverRadio() && views[j].state.hub == views[i].state.hub) group.push_back(j), taken[j] = true;
+    std::sort(group.begin(), group.end(), [&](size_t a, size_t b) { return views[a].state.hubPort < views[b].state.hubPort; });
+    order.insert(order.end(), group.begin(), group.end());
+  }
+  views_.clear();
+  for (size_t i : order) views_.push_back(std::move(views[i]));
+  std::set<std::string> keys;
+  for (const auto& v : views_) keys.insert(Key(v));
+  if (keys.size() == 1 && selected_.empty()) { selected_ = *keys.begin(); autoSelected_ = true; }
+  // More than one dongle (or receiver) with something to update (its own firmware or a device's radio): the main
+  // page, so all of them show. Not over a page picked by hand.
+  std::set<std::string> needing;
   for (const auto& v : views_) {
     bool any = v.firmwareOld;
     for (const auto& d : v.devices) any |= d.outdated || d.incompatible;
-    needing += any;
+    if (any) needing.insert(Key(v));
   }
-  if (needing > 1 && autoSelected_ && !selected_.empty()) { selected_.clear(); autoSelected_ = false; }
-  if (!selected_.empty() && std::none_of(views_.begin(), views_.end(), [&](const auto& v) { return v.state.serial == selected_; }) &&
-      views_.size() > 1)
-    selected_.clear();
+  if (needing.size() > 1 && autoSelected_ && !selected_.empty()) { selected_.clear(); autoSelected_ = false; }
+  if (!selected_.empty() && !keys.count(selected_) && keys.size() > 1) selected_.clear();
 }
 
 // Device names by pair id, kept between runs ("pairId<TAB>name" lines).
@@ -287,9 +334,10 @@ void Ui::StartRadio(DongleView& v, int slot) {
   }
   const auto& s = v.state.slots[size_t(slot)];
   const uint32_t radio = s.active && s.radio ? s.radio : s.storedRadio;
-  auto set = [mutex = jobMutex_, this, serial, slot](const std::string& state, float progress, const std::string& error) {
+  auto set = [mutex = jobMutex_, this, serial, slot, pairId = s.pairId](const std::string& state, float progress, const std::string& error) {
     std::lock_guard lock(*mutex);
     auto& j = radioJobs_[serial][size_t(slot)];
+    j.pairId = pairId;
     j.state = state;
     j.progress = progress;
     j.error = error;
@@ -338,6 +386,7 @@ void Ui::ReleaseDongle(const std::string& serial) {
 }
 
 void Ui::WriteDongle(DongleView& v) {
+  if (v.state.ValveSingleImage()) { MigrateRadio(v); return; }
   const std::string serial = v.state.serial;
   bool held = false;
   {
@@ -367,6 +416,88 @@ void Ui::WriteDongle(DongleView& v) {
         j.error = ok ? std::string() : message;
         j.startT = now_;
       });
+}
+
+namespace {
+std::mutex g_valveFlash;   // one radio in Valve's bootloader at a time: each is told apart by its hub port or by appearing
+}  // namespace
+
+// An Index or NekoVR radio from before its bank build: Valve's bootloader installs the bank build's image (the boot
+// stub with bank A), as the installer does; from then on it updates itself. A failed transfer leaves it in Valve's
+// bootloader, where the installer (or this again) can still reach it.
+void Ui::MigrateRadio(DongleView& v) {
+  const std::string serial = v.state.serial;
+  const bool nekoBuild = v.state.NekoRadio();
+  {
+    std::lock_guard lock(*jobMutex_);
+    auto& j = dongleJobs_[serial];
+    j = {"writing", 0, "", now_, j.held, true};
+  }
+  std::thread([this, mutex = jobMutex_, serial, nekoBuild, dongle = v.dongle, dir = PackageFolder("dongle"), package = valvePackage_] {
+    const auto set = [&](const std::string& state, float progress, const std::string& error) {
+      std::lock_guard lock(*mutex);
+      auto& j = dongleJobs_[serial];
+      j.state = state; j.progress = progress; j.error = error;
+      if (state != "writing") j.startT = now_;
+    };
+    std::lock_guard one(g_valveFlash);
+    // Behind a NekoVR receiver's hub its bootloader is the one on its port, and its image the NekoVR build for its
+    // receiver, synced or Index HMD: read from the version its bootloader holds (an Index build there moves over too).
+    std::string hub;
+    const int port = lh::dfu::NekoVrHubPort(0x6767, 0x0727, serial, &hub);
+    const bool neko = nekoBuild || port;
+    std::error_code ec;
+    std::map<std::string, fs::path> images;   // by board name, extracted next to each other in the temp folder
+    for (const auto& b : lh::doorman_boards::kBoards) {
+      if (neko ? !b.nekoRadio : !b.indexRadio) continue;
+      const fs::path path = fs::temp_directory_path(ec) / ("openhouse-" + std::string(b.name) + "-image.bin");
+      if (!lh::dongle_firmware::Extract(dir, b, "image.bin", path)) {
+        set("failed", 0, TR("The dongle's firmware is missing next to the app"));
+        for (const auto& [n, f] : images) fs::remove(f, ec);
+        return;
+      }
+      images[b.name] = path;
+    }
+    const lh::valve_radio::ImageFor imageFor = [&](uint32_t held) {
+      const bool sync = held == lh::valve_radio::kNekoSyncVersion;
+      for (const auto& b : lh::doorman_boards::kBoards)
+        if (images.count(b.name) && (!neko || b.nekoSync == sync)) return lh::platform::PathUtf8(images[b.name]);
+      return std::string("-");   // (none: fails before anything is written)
+    };
+    const auto enter = [&](std::string& bootSerial, std::string* why) {
+      auto done = std::make_shared<std::promise<bool>>();
+      auto ok = done->get_future();
+      dongle->EnterBootloader([done](bool replied, const std::string&) { done->set_value(replied); });
+      if (ok.wait_for(std::chrono::seconds(5)) != std::future_status::ready || !ok.get()) {
+        *why = TR("the dongle didn't answer");
+        return false;
+      }
+      if (!port) return true;   // the Index's: the bootloader that appears
+      for (const auto start = std::chrono::steady_clock::now(); std::chrono::steady_clock::now() - start < std::chrono::seconds(15);) {
+        std::this_thread::sleep_for(std::chrono::milliseconds(250));
+        for (const auto& b : lh::dfu::FindValveBootloaders()) {
+          std::string at;
+          if (lh::dfu::NekoVrHubPort(0x28DE, 0x2104, b.serial, &at) == port && at == hub) { bootSerial = b.serial; return true; }
+        }
+      }
+      *why = TR("the radio didn't come up in its bootloader: unplug the receiver, plug it back in and try again");
+      return false;
+    };
+    // An Index radio takes a bootloader that appears, never one on a NekoVR receiver's hub.
+    const auto receivers = [] {
+      std::set<std::string> hubs;
+      for (const auto& b : lh::dfu::FindValveBootloaders()) {
+        std::string at;
+        if (lh::dfu::NekoVrHubPort(0x28DE, 0x2104, b.serial, &at)) hubs.insert(at);
+      }
+      return hubs;
+    };
+    std::string error;
+    const bool ok = lh::valve_radio::FlashIndexRadio("", enter, false, "", package,
+                                                     [&](float f, const std::string&) { set("writing", f, ""); }, &error, receivers, imageFor);
+    for (const auto& [n, f] : images) fs::remove(f, ec);
+    set(ok ? "restarting" : "failed", ok ? 1.f : 0.f, error);
+  }).detach();
 }
 
 void Ui::StartRun(DongleView& v, bool ask) {
@@ -427,7 +558,7 @@ void Ui::AdvanceRuns(double now) {
     std::lock_guard lock(*jobMutex_);
     for (auto& [serial, j] : dongleJobs_) {
       // gone and never back with the new firmware
-      if (j.state == "restarting" && now - j.startT > 30) { j.state = "failed"; j.error = TR("it didn't come back: unplug it and plug it back in"); }
+      if (j.state == "restarting" && now - j.startT > (j.valve ? 90 : 30)) { j.state = "failed"; j.error = TR("it didn't come back: unplug it and plug it back in"); }
       // over: the driver takes it back
       if (j.held && (j.state == "done" || j.state == "failed")) { j.held = false; release.push_back(serial); }
     }
@@ -459,6 +590,10 @@ void Ui::AdvanceRuns(double now) {
 
 // ---- drawing ----
 
+std::string Ui::Key(const DongleView& v) {
+  return v.state.ReceiverRadio() ? "receiver:" + v.state.hub : v.state.serial;
+}
+
 void Ui::Draw(float width, float height) {
   ImGui::SetNextWindowPos(ImVec2(0, 0));
   ImGui::SetNextWindowSize(ImVec2(width, height));
@@ -483,16 +618,20 @@ void Ui::Draw(float width, float height) {
   ImGui::Separator();
   ImGui::Spacing();
   const float w = ImGui::GetContentRegionAvail().x;
-  DongleView* shown = nullptr;
-  for (auto& v : views_)
-    if (v.state.serial == selected_) shown = &v;
+  std::vector<DongleView*> shown;
+  std::set<std::string> keys;
+  for (auto& v : views_) {
+    keys.insert(Key(v));
+    if (Key(v) == selected_) shown.push_back(&v);
+  }
   if (views_.empty()) {
     ImGui::TextColored(kMuted, "%s", now_ - startT_ < 3 ? TR("Looking for dongles...") : TR("No Doorman Dongles plugged in"));
-  } else if (!shown) {
+  } else if (shown.empty()) {
     DrawPicker(w);
   } else {
-    if (views_.size() > 1 && BigButton(TR("< Dongles"))) selected_.clear();
-    DrawDongle(*shown, w);
+    if (keys.size() > 1 && BigButton(TR("< Dongles"))) selected_.clear();
+    if (shown.front()->state.ReceiverRadio()) DrawReceiver(shown, w);
+    else DrawDongle(*shown.front(), w);
   }
   // The question before updating with devices off.
   if (!confirmFor_.empty()) ImGui::OpenPopup(TR("Devices off"));
@@ -507,7 +646,7 @@ void Ui::Draw(float width, float height) {
     const float bw = (ImGui::GetContentRegionAvail().x - ImGui::GetStyle().ItemSpacing.x) / 2;
     if (TintButton(TR("Update"), kGood, bw)) {
       for (auto& v : views_)
-        if (v.state.serial == confirmFor_) StartRun(v, false);
+        if (v.state.serial == confirmFor_ || Key(v) == confirmFor_) StartRun(v, false);
       confirmFor_.clear();
       ImGui::CloseCurrentPopup();
     }
@@ -521,21 +660,44 @@ void Ui::Draw(float width, float height) {
 void Ui::DrawPicker(float width) {
   ImGui::TextUnformatted(TR("Select the dongle"));
   ImGui::Spacing();
+  ImGui::PushStyleColor(ImGuiCol_ChildBg, ImVec4(0, 0, 0, 0));
+  ImGui::BeginChild("picker", ImVec2(width, 0));   // scrolls with many dongles
+  ImGui::PopStyleColor();
+  const float inner = ImGui::GetContentRegionAvail().x;
+  std::set<std::string> listed;
   for (auto& v : views_) {
-    int old = 0, off = 0;
-    for (const auto& d : v.devices) old += d.outdated, off += !d.on;
-    std::string sub = lh::i18n::Fmt(v.firmwareOld ? TR("Firmware %s, update available") : TR("Firmware %s, up to date"), Hex4(v.state.firmware).c_str());
+    const std::string key = Key(v);
+    if (!listed.insert(key).second) continue;
+    // a receiver: all its radios in one entry
+    int old = 0, radios = 0, oldRadios = 0;
+    std::string label = v.label;
+    for (const auto& x : views_) {
+      if (Key(x) != key) continue;
+      ++radios;
+      oldRadios += x.firmwareOld;
+      for (const auto& d : x.devices) old += d.outdated;
+    }
+    std::string sub;
+    if (v.state.ReceiverRadio()) {
+      const auto* board = lh::doorman_boards::Find(v.state.board, v.state.softdeviceVariant);
+      label = (board ? std::string(board->display) : std::string(TR("Doorman Dongle"))) + "  " +
+              lh::i18n::Fmt(TRN("%d radio", "%d radios", radios), radios);
+      sub = oldRadios ? lh::i18n::Fmt(TRN("%d radio to update", "%d radios to update", oldRadios), oldRadios) : std::string(TR("Firmware up to date"));
+    } else {
+      sub = lh::i18n::Fmt(v.firmwareOld ? TR("Firmware %s, update available") : TR("Firmware %s, up to date"), Hex4(v.state.firmware).c_str());
+    }
     if (old) sub += ", " + lh::i18n::Fmt(TRN("%d device to update", "%d devices to update", old), old);
-    ImGui::PushID(v.state.serial.c_str());
-    const ImVec4 tint = v.firmwareOld || old ? kWarn : kGood;
-    if (TintButton(("##pick" + v.state.serial).c_str(), tint, width)) { selected_ = v.state.serial; autoSelected_ = false; }
+    ImGui::PushID(key.c_str());
+    const ImVec4 tint = oldRadios || old ? kWarn : kGood;
+    if (TintButton(("##pick" + key).c_str(), tint, inner)) { selected_ = key; autoSelected_ = false; }
     const ImVec2 a = ImGui::GetItemRectMin();
     ImGui::GetWindowDrawList()->AddText(ImVec2(a.x + ImGui::GetFontSize() * 0.8f, a.y + ImGui::GetFontSize() * 0.25f), IM_COL32_WHITE,
-                                        v.label.c_str());
+                                        label.c_str());
     ImGui::GetWindowDrawList()->AddText(ImVec2(a.x + ImGui::GetFontSize() * 0.8f, a.y + ImGui::GetFontSize() * 1.35f),
                                         ImGui::GetColorU32(tint), sub.c_str());
     ImGui::PopID();
   }
+  ImGui::EndChild();
 }
 
 void Ui::DrawDongle(DongleView& v, float width) {
@@ -566,7 +728,7 @@ void Ui::DrawDongle(DongleView& v, float width) {
   } else if (v.firmwareOld) {
     ImGui::TextColored(kWarn, TR("Dongle firmware %s, update to %s"), Hex4(st.firmware).c_str(), Hex4(packaged).c_str());
     if (!v.canUpdateHere)
-      ImGui::TextColored(kMuted, "%s", st.IndexRadio() ? TR("Update it from openhouse-installer") : TR("Too old to update here: use openhouse-installer"));
+      ImGui::TextColored(kMuted, "%s", st.SingleImageRadio() ? TR("Update it from openhouse-installer") : TR("Too old to update here: use openhouse-installer"));
   } else {
     ImGui::TextColored(kGood, TR("Dongle firmware %s, up to date"), Hex4(st.firmware).c_str());
   }
@@ -616,8 +778,101 @@ void Ui::DrawDongle(DongleView& v, float width) {
   ImGui::PopTextWrapPos();
 }
 
+void Ui::DrawReceiver(const std::vector<DongleView*>& radios, float width) {
+  const float fs = ImGui::GetFontSize();
+  const auto& first = radios.front()->state;
+  const auto* board = lh::doorman_boards::Find(first.board, first.softdeviceVariant);
+  ImGui::PushFont(nullptr, lh::ui::kTitleSize);
+  ImGui::TextUnformatted(board ? board->display : TR("Doorman Dongle"));
+  ImGui::PopFont();
+  const fs::path dongleDir = PackageFolder("dongle");
+  const uint16_t packaged = dongleDir.empty() ? 0 : lh::dongle_firmware::PackageVersion(dongleDir);
+  std::map<std::string, DongleJob> jobs;
+  {
+    std::lock_guard lock(*jobMutex_);
+    for (const auto* v : radios)
+      if (auto it = dongleJobs_.find(v->state.serial); it != dongleJobs_.end()) jobs[v->state.serial] = it->second;
+  }
+  if ((options_.automatic && !autoStarted_) || !options_.device.empty()) ImGui::TextColored(kInfo, TR("Starting the update..."));
+  ImGui::Spacing();
+  // Each radio's firmware, then every device on the receiver: these scroll, the Update button stays at the bottom.
+  const float footer = fs * 7.4f;
+  ImGui::PushStyleColor(ImGuiCol_ChildBg, ImVec4(0, 0, 0, 0));
+  ImGui::BeginChild("list", ImVec2(width, std::max(fs * 4, ImGui::GetContentRegionAvail().y - footer)));
+  ImGui::PopStyleColor();
+  const float inner = ImGui::GetContentRegionAvail().x;
+  ImGui::SeparatorText(TR("Radios"));
+  bool installer = false;
+  for (const auto* v : radios) {
+    const auto& st = v->state;
+    const DongleJob& job = jobs[st.serial];
+    ImVec4 c = kGood;
+    std::string state;
+    if (job.state == "holding") c = kInfo, state = TR("Getting it from openhouse...");
+    else if (job.state == "writing") c = kInfo, state = lh::i18n::Fmt(TR("Updating %d%%"), int(job.progress * 100));
+    else if (job.state == "restarting") c = kInfo, state = TR("Restarting");
+    else if (job.state == "failed") c = kBad, state = lh::i18n::Fmt(TR("Update failed: %s"), job.error.c_str());
+    else if (!packaged) c = kMuted;
+    else if (v->firmwareOld) c = kWarn, state = lh::i18n::Fmt(TR("Update to %s"), Hex4(packaged).c_str()), installer |= !v->canUpdateHere;
+    else state = TR("Up to date");
+    ImGui::PushID(st.serial.c_str());
+    CardBegin(inner);
+    CardLine(c, lh::i18n::Fmt(TR("Radio %d"), st.hubPort), lh::i18n::Fmt(TR("firmware %s"), Hex4(st.firmware).c_str()), state);
+    CardEnd();
+    ImGui::PopID();
+  }
+  if (installer) ImGui::TextColored(kMuted, "%s", TR("Update it from openhouse-installer"));
+  ImGui::SeparatorText(TR("Devices"));
+  bool none = true;
+  for (auto* v : radios) {
+    ImGui::PushID(v->state.serial.c_str());
+    for (const auto& d : v->devices) { DrawDevice(*v, d, inner); none = false; }
+    DrawRepeaters(*v, inner);
+    ImGui::PopID();
+  }
+  if (none) ImGui::TextColored(kMuted, TR("Nothing paired"));
+  ImGui::EndChild();
+  ImGui::Separator();
+  ImGui::Spacing();
+  // Update: on every radio, its devices first, then the radio.
+  int old = 0, off = 0, offUnknown = 0;
+  bool running = false, dongleOld = false, busy = false;
+  for (const auto* v : radios) {
+    running |= runs_[v->state.serial].active;
+    const DongleJob& job = jobs[v->state.serial];
+    dongleOld |= v->firmwareOld && v->canUpdateHere && job.state != "done";
+    busy |= job.state == "holding" || job.state == "writing" || job.state == "restarting";
+    for (const auto& d : v->devices) {
+      old += d.outdated && d.update != "done";
+      off += !d.on;
+      offUnknown += !d.on && !d.radio;
+      running |= d.update == "sending" || d.update == "checking" || d.update == "restarting";
+    }
+  }
+  if (!(dongleOld || old || offUnknown) && !running) {
+    ImGui::TextColored(kGood, "%s", off ? TR("Everything that's on is up to date") : TR("Everything is up to date"));
+    if (off) {
+      ImGui::PushTextWrapPos(0);
+      ImGui::TextColored(kMuted, "%s", TR("Turn on the devices that are off to check them too"));
+      ImGui::PopTextWrapPos();
+    }
+    return;
+  }
+  if (off) ImGui::TextColored(kWarn, TRN("%d paired device is off", "%d paired devices are off", off), off);
+  ImGui::BeginDisabled(running || busy);
+  if (TintButton(running ? TR("Updating...") : TR("Update"), kGood, width)) {
+    if (off) confirmFor_ = selected_;   // asked once for the whole receiver
+    else
+      for (auto* v : radios) StartRun(*v, false);
+  }
+  ImGui::EndDisabled();
+  ImGui::PushTextWrapPos(0);
+  ImGui::TextColored(kMuted, "%s", dongleOld && old ? TR("The devices first, then the dongle") : dongleOld ? TR("The dongle restarts: devices drop for a few seconds")
+                                                                                                    : TR("Each device restarts when it's done"));
+  ImGui::PopTextWrapPos();
+}
+
 void Ui::DrawDevice(const DongleView& v, const DeviceRow& d, float width) {
-  (void)v;
   const float fs = ImGui::GetFontSize();
   (void)fs;
   ImGui::PushID(d.slot);
@@ -637,7 +892,9 @@ void Ui::DrawDevice(const DongleView& v, const DeviceRow& d, float width) {
   else if (d.incompatible) state = TR("Update is required to use it with this version of openhouse. Update it");
   else if (d.outdated) state = TR("Update available");
   else state = TR("Up to date");
-  CardLine(c, d.name, lh::i18n::Fmt(TR("slot %d"), d.slot + 1) + (d.radio ? "  " + Hex8(d.radio) : ""), state);
+  const std::string where = v.state.ReceiverRadio() ? lh::i18n::Fmt(TR("radio %d, slot %d"), v.state.hubPort, d.slot + 1)
+                                                    : lh::i18n::Fmt(TR("slot %d"), d.slot + 1);
+  CardLine(c, d.name, where + (d.radio ? "  " + Hex8(d.radio) : ""), state);
   if (d.update == "sending") ImGui::ProgressBar(d.progress, ImVec2(-1, fs * 0.6f), "");
   CardEnd();
   ImGui::PopID();
@@ -696,7 +953,7 @@ void Ui::StartAsked(double now) {
           want.rfind("OHDG-", 0) == 0 && id8(v.state.autoReps[size_t(k)].serial) == id8(want)) rep = k;
     if (slot < 0 && rep < 0 && want != v.state.serial) continue;
     options_.device.clear();
-    selected_ = v.state.serial; autoSelected_ = false;
+    selected_ = Key(v); autoSelected_ = false;
     if (v.firmwareOld && v.canUpdateHere) { if (!runs_[v.state.serial].active) StartRun(v, false); return; }
     if (slot >= 0) {
       Run& run = runs_[v.state.serial];

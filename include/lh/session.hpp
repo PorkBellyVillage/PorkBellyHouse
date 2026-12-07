@@ -138,6 +138,7 @@ struct BaseStationState {
   bool lh2 = false;             // a 2.0 base station (its light is LH2 words)
   double channelObservedAt = -1;  // host time of the last directly decoded LH2 OOTX
   std::string channel;          // as its display shows it: "A" "b" "c", lhbs multi "1".."4"; "" unknown
+  int conflict = -1;            // sharing its channel with another base (0-based: LH2 channel, multi slot, mode - 1); -1 none
   int faults = 0;
   bool origin = false;
   bool locked = false;          // placed well: only its own accelerometer moves it now
@@ -216,7 +217,7 @@ struct MixedLightOptions {
 
 // User channel policy for Doorman Dongles (settings.json "doormanChannels").
 // Channels are bitmasks over the 16 hop channels (bit k = 2404 + 5*k MHz).
-// Dongle firmware (cmd 0x36, fw 0x0030+) requires at least 5 enabled channels per dongle;
+// Dongle firmware (cmd 0x36) requires at least 4 enabled channels per dongle (5 before 0x003A, 8 before 0x0030);
 // dynamic adaptive-hopping thresholds use cmd 0x30 (fw 0x0034+).
 struct DoormanChannelPolicy {
   enum class Mode { Auto, Blacklist, Whitelist };
@@ -236,6 +237,9 @@ struct DoormanChannelPolicy {
   uint16_t globalBlacklist = 0;                 // excluded across all dongles (unless overridden)
   std::map<std::string, DongleRule> dongles;    // per-dongle overrides, keyed by USB serial ("OHDG-...")
   HopTuning tuning;                             // firmware adaptive-hopping thresholds (cmd 0x30, fw 0x0034+)
+  // Four or more dongles side by side (a multi-radio receiver): 4 channels each instead of 3 homes of 5+ shared.
+  // No spare channel to drop for Wi-Fi, so it's opt-in; needs firmware 0x003A.
+  bool fourWaySplit = false;
   bool operator==(const DoormanChannelPolicy&) const = default;
 };
 
@@ -355,6 +359,7 @@ class Session {
     // openhouse: its radio's update: "none", "waiting" (for the device to be on), "sending", "checking",
     // "restarting", "turnOn" (turn the device on to finish), "done", "failed" (updateError says why)
     std::string update = "none";
+    std::string diag;                            // openhouse: counters, last IMU/light, recoveries (bug reports)
     float updateProgress = 0;         // 0..1 while sending
     std::string updateError;
   };

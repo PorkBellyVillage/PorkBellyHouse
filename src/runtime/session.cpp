@@ -226,6 +226,7 @@ class SessionImpl final : public Session, public InputSinkBase {
         o.lossAlonePercent = r.lossAlonePercent;
         o.radioIncompatible = r.radioIncompatible; o.update = r.update; o.updateProgress = r.updateProgress;
         o.updateError = r.updateError;
+        o.diag = r.diag;
         out.push_back(o);
       }
     return out;
@@ -348,6 +349,9 @@ class SessionImpl final : public Session, public InputSinkBase {
     double nextKeyframeCheck = 0;
   };
   std::bitset<sob::kChannels> conflictedChannels_;
+  std::string lh1Conflicts_;   // 1.0 bases sharing a slot or mode, as last logged ("": none)
+  std::map<uint32_t, int> lh1ConflictOf_;   // those bases: their shared channel (BaseStationState::conflict)
+  void CheckLh1Conflicts();
   // The stations run a multi-station round (lhbs): a property of the room, not of one device.
   // One device finding it (or the stations' OOTX saying stock) tells them all, so a device that
   // lost the stations' sync doesn't fall back to the two-base path on its own.
@@ -1323,7 +1327,9 @@ void SessionImpl::ObserveBaseConfig(const DeviceId& id, const BaseConfig& config
   base.config = config;
   base.dynamic = dynamic;
   base.seen = true;
+  if (!dynamic.cached) base.heardAt = now_;
   if (ch >= 0 && !dynamic.cached) base.channelObservedAt = now_;
+  if (ch < 0) CheckLh1Conflicts();
   if (newChannel) PushIdentities();
   if (!wasConflicted && !room_.Conflicted(config.serial)) ApplyBaseCalibration(base);
   if (first) {
@@ -1647,6 +1653,47 @@ void SessionImpl::SolverMain() {
   }
 }
 
+// 1.0 base stations that sweep at the same time: two on one slot of the multi-station firmware, or two stock ones in
+// one mode (A, B or C). Their sweeps land on top of each other wherever both are seen, and the room learns a base
+// placed wrong (a user's: half a metre and ~16 deg off, devices relying on it flew off when occluded). Only bases
+// heard in the last 20 s: one turned off doesn't count.
+void SessionImpl::CheckLh1Conflicts() {
+  constexpr double kHeardWithin = 20;
+  std::map<int, std::vector<uint32_t>> byKey;   // slot 0-3 as 100+slot, mode 1-3 as itself
+  for (const auto& [serial, b] : bases_) {
+    if (!b.seen || b.dynamic.sobChannel >= 0 || b.heardAt < 0 || now_ - b.heardAt > kHeardWithin) continue;
+    const int key = b.dynamic.multiSlot >= 0 ? 100 + b.dynamic.multiSlot : b.dynamic.mode >= 1 && b.dynamic.mode <= 3 ? b.dynamic.mode : -1;
+    if (key >= 0) byKey[key].push_back(serial);
+  }
+  std::map<uint32_t, int> conflictOf;
+  for (const auto& [key, serials] : byKey)
+    if (serials.size() >= 2)
+      for (uint32_t s : serials) conflictOf[s] = key >= 100 ? key - 100 : key - 1;
+  lh1ConflictOf_ = std::move(conflictOf);
+  std::string text;
+  // the multi-station firmware set for N stations, with more than N on: one of them has to share a slot
+  int multiOn = 0, multiN = 0;
+  for (const auto& [key, serials] : byKey)
+    if (key >= 100) multiOn += int(serials.size());
+  for (const auto& [serial, b] : bases_)
+    if (b.dynamic.multiSlot >= 0 && b.heardAt >= 0 && now_ - b.heardAt <= kHeardWithin) multiN = std::max(multiN, b.dynamic.multiN);
+  if (multiN > 0 && multiOn > multiN)
+    text = std::to_string(multiOn) + " base stations on, set for " + std::to_string(multiN);
+  for (const auto& [key, serials] : byKey) {
+    if (serials.size() < 2) continue;
+    std::string names;
+    for (uint32_t s : serials) names += (names.empty() ? "" : " and ") + BaseName(s);
+    const std::string where = key >= 100 ? "channel " + std::to_string(key - 99) : std::string("mode ") + "ABC"[key - 1];
+    text += (text.empty() ? "" : "; ") + where + ": " + names;
+  }
+  if (text == lh1Conflicts_) return;
+  lh1Conflicts_ = text;
+  if (text.empty()) Emit(SessionEventType::Log, "", "Lighthouse 1.0 channel conflict cleared");
+  else Emit(SessionEventType::Log, "",
+            "Lighthouse 1.0 channel conflict (" + text + "): these base stations sweep at the same time and spoil each "
+            "other's light. Give each its own channel, then reset the room if its map is wrong.", LogLevel::Warn);
+}
+
 void SessionImpl::PushIdentities() {
   std::vector<tdm::TdmDisambiguator::Identity> all;
   for (const auto& [serial, id] : identities_) all.push_back(id);
@@ -1769,6 +1816,9 @@ SessionSnapshot SessionImpl::Snapshot() const {
     else if (b.dynamic.multiSlot >= 0) s.channel = std::to_string(b.dynamic.multiSlot + 1);
     else if (b.dynamic.mode >= 1 && b.dynamic.mode <= 3) s.channel = std::string(1, "Abc"[b.dynamic.mode - 1]);
     s.faults = b.dynamic.faults;
+    if (const auto c = lh1ConflictOf_.find(serial); c != lh1ConflictOf_.end()) s.conflict = c->second;
+    else if (b.dynamic.sobChannel >= 0 && b.dynamic.sobChannel < sob::kChannels && conflictedChannels_[size_t(b.dynamic.sobChannel)])
+      s.conflict = b.dynamic.sobChannel;
   }
   for (const auto& rb : room_.Bases()) {
     auto& s = bases[rb.serial];

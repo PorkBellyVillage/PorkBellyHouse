@@ -38,8 +38,8 @@ Source of truth: `doorman/common/doorman_link.h` (air format, constants) and
     hopping on the old one, so while a slot misses polls the dongle polls it where that rule puts it,
     from what it sent in the device's last two answered POLLs (in turn with the cycle's own channel,
     within 1 s). Without it, such a device was lost for up to ~1 s, or rejoined. Cmd 0x32.
-  * Home (cmd 0x36, RAM only, default all 16): the channels a dongle may hop on, at least 5 (8
-    before 0x0030); bit k
+  * Home (cmd 0x36, RAM only, default all 16): the channels a dongle may hop on, at least 4
+    (5 before 0x003A, 8 before 0x0030); bit k
     is hop channel k, 2404 + 5k MHz (0x00FF = 2404-2439 MHz, 0xFF00 = 2444-2479 MHz).
     Every dongle steps through its channels in the same order, so two dongles side by side whose
     cycles drift slowly against each other sit on the same channel for many cycles in a row and
@@ -62,7 +62,7 @@ Source of truth: `doorman/common/doorman_link.h` (air format, constants) and
     its home, so pick homes from channels that are clean where the dongles are (`dongle.py scan`,
     then `dongle.py channels` for the loss per channel once it runs).
     The driver sets homes itself (src/transport/usb/doorman_homes.cpp): only dongles carrying a device
-    share the channels out (one: all 16, two: 8 + 8, three: 5 + 5 + 6), and from their 0x27 reports a
+    share the channels out (one: all 16, two: 8 + 8, three: 5 + 5 + 6, four: 4 each), and from their 0x27 reports a
     dongle left with fewer than 4 good channels takes a good spare from the one with the most, giving
     back its worst (one swap per 30 s at most). Told again on every open.
 * Reliability:
@@ -261,7 +261,7 @@ and `doorman_link.py`. Older two-interface firmware isn't supported.
 | cmd | meaning |
 |---|---|
 | 0x01 | info: magic, fw version, variant (sd/nosd), WDT, app base, RESETREAS, uptime, device id, crash record, quick crashes, SoftDevice present |
-| 0x02 | USB counters |
+| 0x02 | USB counters: data bytes 12-15 reply enqueues including replacements, 16-19 max pending reply depth, 20-23 oldest replies dropped on queue overflow (little-endian u32, since boot). Counters are sampled before this reply is enqueued |
 | 0x03 | echo |
 | 0x10 / 0x11 | enter the UF2 / serial DFU bootloader |
 | 0x12 | reset |
@@ -285,9 +285,28 @@ and `doorman_link.py`. Older two-interface firmware isn't supported.
 | 0x31 | repeater mode (fw 0x0035+) `[0 off / 1 on / 0xFF reads]` -> `[on]`. On by default. Off: never a repeater, on its own or set by hand (that role is cleared); an automatic repeater turns back into a dongle at once. Kept in flash with the pairings (role page flags byte, `ROLE_F_NO_AUTO`) |
 | 0x32 | ghost-follow `[0/1, 0xFF keeps]` (other values: status 2): on (0), ghost polls sent and answered (u32 at 2 / 6, since start). Default 1 |
 | 0x33 | rejoin `[slot]`: the slot is not polled (for 1.5 s at most), so its radio rejoins (status 2: not paired). The host sends it when a connected device has sent nothing for 6 s |
-| 0x34 | set a slot's name `[slot][len][UTF-8, up to 59 B]`, len 0 clears (status 2: not paired or too long). Kept in flash with the pairings; forgetting or re-pairing the slot clears it |
+| 0x34 | set a slot's name `[slot][len][UTF-8, up to 59 B; 43 B from 0x003B]`, len 0 clears (status 2: not paired or too long). Kept in flash with the pairings, on the device's list entry from 0x003B (it follows the device to another slot); forgetting the slot clears it |
 | 0x35 | a slot's name `[slot]` -> `[len][UTF-8]` |
-| 0x36 | home (fw 0x002F+) `[lo][hi]` (0 only reads; 0xFFFF = all 16, the default; fewer than 5 channels, 8 before 0x0030: status 2, nothing changed): home u16, mask in use u16, channels kept on, fewest for a clearly bad channel. RAM only: a replug or restart clears it. Older firmware: status 1 |
+| 0x46 | pairing list entry (0x003B+) `[index]` -> `[max 64][count][used][slot or 0xFF][on][id x8][radio u32][name len][UTF-8]` |
+| 0x48 | forget a list entry (0x003B+) `[index]`: its slot (if it has one) is freed |
+| 0x49 | set a list entry's name (0x003B+) `[index][len][UTF-8, up to 43 B]` |
+
+Pairing list (dongle 0x003B+): up to 64 devices paired, the 10 slots each bound to one. A device keeps its slot. A
+paired device without one (a spare) takes a free slot, else the slot whose device has been off longest (3 s at
+least, never in the first 20 s after the dongle starts); the slot changes hands only once it answers a poll. Pairing
+by hand may take any slot whose device is off; with every slot's device on it's listed without a slot. Replacing a
+slot's device keeps the old one on the list as a spare. A dongle that hears another dongle's JOIN assign a device it
+also has leaves it alone for 3 s, and a radio (wm3 0x6A00002C / HTC 0x0A00001D+) takes only the dongle it lost for
+5 s. Pairing into a slot whose device is on (dongle 0x003C+) turns that device off first (0x003D+: only once a device
+in pairing mode asks for the slot; polled 0.5 s more to get the power-off there, then not polled for 1.3 s until
+its radio gives the dongle up), then assigns the new one. cmd 0x24 `[5]` 1 (0x003D+; the driver always sets it
+for SteamVR's pairing): with every slot's device on, the device being paired replaces the one connected last
+instead of becoming a spare. A device paired with every slot's device on is a spare: it's
+connected for a moment on the slot connected last (that slot's device dropped first; its data never reaches the host),
+sent the host's power-off ('P' 9f "off!") once it answers, and the slot goes back to its own device. A device in
+pairing mode takes no power-off until it has joined. (Radios 0x6A00002D / 0x0A00001F also understand a JOIN slot of
+DML_SPARE, 0xFE, which the dongle no longer sends.) The flash page holds the list (magic "OHPL"); older firmware reads it as empty, so a downgrade loses pairings.
+| 0x36 | home (fw 0x002F+) `[lo][hi]` (0 only reads; 0xFFFF = all 16, the default; fewer than 4 channels (5 before 0x003A, 8 before 0x0030): status 2, nothing changed): home u16, mask in use u16, channels kept on, fewest for a clearly bad channel. RAM only: a replug or restart clears it. Older firmware: status 1 |
 | 0x38 | radio versions (fw 0x002C+) -> `[n][u32 LE per slot]`: each paired device's radio as it last answered `0xF0 'X'`, kept in flash (0 unknown) |
 | 0x39 | set a slot's remembered radio version (fw 0x002D+) `[slot][u32 LE]` -> `[slot]`: the installer, after updating a device it then turns off. A committed radio update (`0xF0 '['` status 0 on its way up) clears it to unknown |
 | 0x29 | live `[first]` (6 slots per reply, as 0x25): per slot `[used\|active<<1][rssi last rx][rssi last tx][min][max][channel][ms since reply u32]`. Min/max reset on read |

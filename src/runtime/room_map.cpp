@@ -512,6 +512,21 @@ bool RoomMap::Empty() const {
 bool RoomMap::EstablishOrigin(uint32_t serial, const std::array<double, 2>& tilt, double tiltVariance) {
   Room* room = ActiveRoom();
   if (!room || !room->bases.empty() || Conflicted(serial)) return false;
+  // On 1.0, the C/slave station is timed off the B/master; the master is the steadier reference and
+  // the better origin. A far, weakly-seen slave as origin gave each device a different idea of where it
+  // is (596976F2 2026-12-06: calibrated 20 deg apart by two devices, the room hung off it and devices
+  // kept flying off and reacquiring). The master usually bootstraps within the same moment, so defer the
+  // slave's origin briefly and let the master take it. 2.0 stations are independent: any origin is fine.
+  if (const auto me = configs_.find(serial);
+      me != configs_.end() && me->second.first.model < 2 && me->second.second.mode == 3) {
+    bool masterSeen = false;
+    for (const auto& [other, cd] : configs_)
+      if (other != serial && cd.first.model < 2 && cd.second.mode == 2) { masterSeen = true; break; }
+    if (masterSeen) {
+      if (masterWaitRoom_ != room->id) { masterWaitRoom_ = room->id; masterWaitStart_ = clock_; }
+      if (clock_ - masterWaitStart_ < kMasterOriginWait) return false;  // the master takes the origin
+    }
+  }
   RoomBase base;
   base.serial = serial;
   keptGravity_.erase(serial);

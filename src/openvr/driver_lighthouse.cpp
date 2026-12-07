@@ -538,9 +538,9 @@ class Device : public ITrackedDeviceServerDriver {
   void SetAutoHand(int role) {
     if (role == autoHand_ || !Active()) return;
     autoHand_ = role;
-    VRProperties()->SetInt32Property(container_, Prop_ControllerRoleHint_Int32,
-                                     role ? role : int(TrackedControllerRole_Invalid));
-    VRServerDriverHost()->VendorSpecificEvent(id_, VREvent_TrackedDeviceRoleChanged, {}, 0);
+    // The hint outlives a dropout (#160): SteamVR rebinds on reconnect, before the hand is
+    // decided again, and ignores a role-change event from a driver (outside its range).
+    if (role) VRProperties()->SetInt32Property(container_, Prop_ControllerRoleHint_Int32, role);
     if (role) Log(info_.serial + ": " + (role == TrackedControllerRole_LeftHand ? "left" : "right") + " hand");
   }
   std::string StringProperty(ETrackedDeviceProperty prop) const {
@@ -551,6 +551,9 @@ class Device : public ITrackedDeviceServerDriver {
     return error == TrackedProp_Success ? std::string(value) : std::string();
   }
   const DeviceStatic& Info() const { return info_; }
+  // The thumbstick deadzone the hand skeleton's thumb honours (SteamVR's, ApplyThumbDeadzone):
+  // set by the provider, read wherever the skeleton is updated.
+  void SetStickDeadzone(float radius) { stickDeadzone_.store(radius); }
   bool MatchesHaptic(const VREvent_t& event) const {
     return active_ && lh::openvr::MatchesHaptic(event, id_, container_, haptic_);
   }
@@ -720,6 +723,16 @@ class Device : public ITrackedDeviceServerDriver {
   // Base stations: static pose from the room map.
   void UpdateBase(const lh::BaseStationState& b) {
     if (!active_) return;
+    // Sharing its channel with another base: SteamVR's own "Base Station Conflict" warning, as stock raises it
+    // (vendor event 0x2721, the channel 0-based in its data; SteamVR shows it + 1). Once per conflict.
+    if (b.conflict != conflictSent_) {
+      conflictSent_ = b.conflict;
+      if (b.conflict >= 0) {
+        VREvent_Data_t data{};
+        data.reserved.reserved0 = uint64_t(uint32_t(b.conflict));
+        VRServerDriverHost()->VendorSpecificEvent(id_, EVREventType(0x2721), data, 0);
+      }
+    }
     DriverPose_t p{};
     const Eigen::Quaterniond rawRotation(rawFromWorld_.rotation());
     p.qWorldFromDriverRotation = {rawRotation.w(), rawRotation.x(), rawRotation.y(), rawRotation.z()};
@@ -1213,6 +1226,7 @@ class Device : public ITrackedDeviceServerDriver {
     for (auto [skeleton, handle] : {std::pair{&skeleton_, skeletonHandle_}, std::pair{&skeletonOther_, skeletonOtherHandle_}}) {
       if (!handle) continue;
       if (const auto q = HeadOrientation()) skeleton->SetOrientation(*q);
+      skeleton->SetStickDeadzone(stickDeadzone_.load());
       skeleton->Update(in, dt);
       for (bool withController : {true, false}) {
         const auto bones = skeleton->Current(withController);
@@ -1306,6 +1320,7 @@ class Device : public ITrackedDeviceServerDriver {
   std::atomic<uint32_t> id_{k_unTrackedDeviceIndexInvalid};
   PropertyContainerHandle_t container_ = k_ulInvalidPropertyContainer;
   bool updateWarning_ = false;
+  int conflictSent_ = -1;   // the channel conflict SteamVR was told about (UpdateBase), -1 none
   std::string dongle_;  // SetDongle
   std::mutex poseMutex_;
   DriverPose_t pose_{};
@@ -1346,6 +1361,7 @@ class Device : public ITrackedDeviceServerDriver {
   // A wand with no hand yet: the other hand's skeleton too (SteamVR uses the one for the hand it takes).
   lh::openvr::HandSkeleton skeletonOther_;
   VRInputComponentHandle_t skeletonOtherHandle_ = 0;
+  std::atomic<float> stickDeadzone_{0};
 };
 
 class Provider : public IServerTrackedDeviceProvider {
@@ -1810,7 +1826,10 @@ class Provider : public IServerTrackedDeviceProvider {
         snapshot_ = session_->Snapshot();
         RegisterNewDevices();
         for (const auto& d : snapshot_.devices)
-          if (d.info.role == lh::DeviceRole::Hmd && d.info.enabled && d.info.connected) wantStock_ = true;
+          if (d.info.role == lh::DeviceRole::Hmd && d.info.enabled && d.info.connected) {
+            lh::openvr::StockHmd::AllowHeadset(d.info.serial);  // the late stock load must see it (#215)
+            wantStock_ = true;
+          }
         while (const auto hmd = stock_.TakeActivated()) {
           // The stock driver's headset is up: our tracking drives its pose.
           DeviceStatic info{hmd->serial, {}, {}, {}, {}, lh::DeviceRole::Hmd, {}};
@@ -1861,13 +1880,15 @@ class Provider : public IServerTrackedDeviceProvider {
             dongles[r.connected] = r.serial;
             if (r.firmwareOld || r.radioOld) old.insert(r.connected);
           }
-          if (r.radioIncompatible && r.update != "none" && !updaterFor_.count(r.serial)) autoUpdating = r.serial;
-          // A dongle older than the radios' codec: it loses step with them on channel 15/16 bases. Updated on its
-          // own, once per dongle.
+          // A radio being updated on its own (not this openhouse's): its window, once per device on a slot (a spare
+          // that takes the slot later is another device).
+          const std::string radioKey = r.serial + "/" + r.connected;
+          if (r.radioOld && r.update != "none" && !updaterFor_.count(radioKey)) autoUpdating = radioKey;
+          // A dongle not on this openhouse's firmware (older or newer): it always matches its radios. Once per dongle.
           const std::string dongle = r.serial.substr(0, r.serial.find('/'));
-          if (r.firmware > 0 && r.firmware < DML_DONGLE_MIN && dongle.rfind("OHDG-", 0) == 0 && !updaterFor_.count(dongle)) {
+          if (r.firmware > 0 && r.firmware != int(DONGLE_FW_VERSION) && dongle.rfind("OHDG-", 0) == 0 && !updaterFor_.count(dongle)) {
             char b[160];
-            std::snprintf(b, sizeof b, "Doorman Dongle %s: firmware 0x%04X is too old for this openhouse's radios; updating it",
+            std::snprintf(b, sizeof b, "Doorman Dongle %s: firmware 0x%04X isn't this openhouse's; updating it",
                           dongle.c_str(), unsigned(r.firmware));
             Log(lh::LogLevel::Warn, b);
             updaterFor_.insert(dongle);   // (logged once, with the window off too)
@@ -1882,7 +1903,7 @@ class Provider : public IServerTrackedDeviceProvider {
           for (const auto& r : session_->Receivers())
             if (r.serial.rfind(d.serial, 0) == 0 && r.firmware) mainFw = r.firmware;
           for (const auto& rep : d.repeaters) {
-            if (rep.serial.empty() || !rep.firmware || rep.firmware >= int(DONGLE_FW_VERSION) || rep.firmware < 0x0035 ||
+            if (rep.serial.empty() || !rep.firmware || rep.firmware == int(DONGLE_FW_VERSION) || rep.firmware < 0x0035 ||
                 mainFw < 0x0035 || updaterFor_.count("repeater " + rep.serial))
               continue;
             updaterFor_.insert("repeater " + rep.serial);
@@ -2007,6 +2028,7 @@ class Provider : public IServerTrackedDeviceProvider {
   void Add(DeviceStatic info, ETrackedDeviceClass cls) {
     if (info.hostSerial.empty()) info.hostSerial = info.serial;
     auto device = std::make_unique<Device>(info);
+    device->SetStickDeadzone(thumbDeadzone_);
     Device* raw = device.get();
     devices_[info.serial] = std::move(device);
     const std::string shown = info.hostSerial == info.serial ? info.serial : info.serial + " as " + info.hostSerial;
@@ -2329,6 +2351,10 @@ class Provider : public IServerTrackedDeviceProvider {
       j["calibration"] = {{"available", !steamvrHostNow() && hostFrame_.Anchored() && !steamFrame_},
                           {"yaw", std::atan2(r(0, 2), r(0, 0)) * 57.29577951308232},
                           {"floor", -c.translation().y()}, {"x", c.translation().x()}, {"z", c.translation().z()}};
+      // The floor in the map's (telemetry) frame: only the floor actions set y. Both transforms are yaw-only.
+      // shortcut: no floor under a SteamVR host (Room Setup's floor isn't in our frame); add it from steam_rooms if asked.
+      if (j["calibration"]["available"].get<bool>() && c.translation().y() != 0)
+        j["calibration"]["floorY"] = -(c * hostFrame_.Pinned()).translation().y();
     }
     if (baseStations_) {
       const BaseSettings b = baseSettings_;
@@ -2672,6 +2698,7 @@ class Provider : public IServerTrackedDeviceProvider {
         if (r.firmware) { std::snprintf(line, sizeof line, ", firmware 0x%04X", unsigned(r.firmware)); out += line; }
         if (r.radio) { std::snprintf(line, sizeof line, ", radio 0x%08X", unsigned(r.radio)); out += line; }
         out += "\n";
+        if (!r.diag.empty()) out += "    " + r.diag + "\n";
       }
     return out;
   }
@@ -2931,6 +2958,7 @@ class Provider : public IServerTrackedDeviceProvider {
     applied_["mixedLightScout"] = mixed.scout;
     applied_["mixedLightPreferLh2"] = mixed.preferLh2;
     applied_["mixedLightRotorReference"] = mixed.rotorReference;
+    ApplyThumbDeadzone();
     // Doorman Dongle channel blacklist / whitelist (settings.json "doormanChannels"): picked up within a second.
     const lh::DoormanChannelPolicy channelPolicy = lh::doorman_channels::ParsePolicy(f);
     if (channelPolicy != session_->DoormanChannelPolicyCurrent()) session_->SetDoormanChannelPolicy(channelPolicy);
@@ -2962,6 +2990,26 @@ class Provider : public IServerTrackedDeviceProvider {
         recording_.clear();
       }
     }
+  }
+  // The Index hand's thumb and the thumbstick deadzone: the stock logic puts the thumb on the
+  // stick at any deflection at all, so a drifting stick holds it down ("stuck thumb") while
+  // SteamVR's deadzone (applied later, to the stick's actions only) hides the drift everywhere
+  // else. The skeleton honours SteamVR's thumbstick deadzone, followed live (once a second, with
+  // the other tuning); HandSkeleton keeps a small minimum where there is none (Monado, unset).
+  float thumbDeadzone_ = 0;
+  void ApplyThumbDeadzone() {
+    float dz = 0;
+    if (steamvrHostNow() && VRSettings()) {
+      EVRSettingsError error = VRSettingsError_None;
+      const float v = VRSettings()->GetFloat("input", "thumbstickDeadzone_knuckles", &error);
+      if (error == VRSettingsError_None && std::isfinite(v)) dz = std::clamp(v, 0.f, 0.95f);
+    }
+    if (dz != thumbDeadzone_) {
+      thumbDeadzone_ = dz;
+      Log("thumb deadzone " + std::to_string(dz) + " (SteamVR's thumbstick deadzone)");
+    }
+    for (const auto& [serial, d] : devices_) d->SetStickDeadzone(thumbDeadzone_);
+    applied_["thumbDeadzone"] = std::max(dz, lh::openvr::HandSkeleton::kMinStickDeadzone);
   }
   bool recordWanted_ = false;
   bool recorderForRecording_ = false;  // g_recorder opened for Record session (not LH_CAPTURE)

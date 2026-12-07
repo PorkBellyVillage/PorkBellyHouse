@@ -23,8 +23,8 @@ inline uint32_t Current(uint32_t version) {
   const Family f = FamilyOf(version);
   return f == Family::Newer ? DML_VERSION_IDX : f == Family::Tracker10 ? DML_VERSION_HTC : 0;
 }
-// Older than this openhouse's radio: an update is offered.
-inline bool Outdated(uint32_t version) { return Current(version) && version < Current(version); }
+// Not this openhouse's radio (older or newer): it gets this one. A dongle and its radios always match the package.
+inline bool Outdated(uint32_t version) { return Current(version) && version != Current(version); }
 // Older than the oldest radio this openhouse's dongles can talk to (the air codec changed): its
 // device can't be tracked until it's updated.
 inline bool Incompatible(uint32_t version) {

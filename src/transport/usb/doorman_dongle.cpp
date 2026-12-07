@@ -32,7 +32,8 @@ constexpr double kExtraLatency = 0.0015;
 constexpr double kFeatureTimeout = 0.15;
 
 constexpr uint8_t kCmdChannels = 0x27, kCmdHopTuning = 0x30, kCmdHome = 0x36, kCmdRadios = 0x38, kCmdRejoin = 0x33, kCmdSetName = 0x34, kCmdGetName = 0x35, kCmdPacked = 0x37, kCmdInfo = 0x01;
-constexpr size_t kNameMax = 59;   // what the dongle keeps (link.c DML_NAME_MAX)
+constexpr size_t kNameMax = 59;   // what the dongle keeps (link.c DML_NAME_MAX): 43 from 0x003B (its pairing list)
+size_t NameMax(int firmware) { return firmware >= 0x003B ? 43 : kNameMax; }
 constexpr uint8_t kCmdRole = 0x3F, kCmdRepStatus = 0x3D, kCmdRelay = 0x3E, kCmdSync = 0x44;   // repeaters (ai/doorman/protocol.md)
 constexpr uint8_t kCmdDown = 0x21, kCmdStats = 0x23, kCmdPair = 0x24, kCmdSlots = 0x25, kCmdLive = 0x29, kCmdIdent = 0x2A;
 
@@ -65,7 +66,7 @@ void AddSensorType(std::string* json, int type) {
 
 int DoormanInterfaceCount(unsigned short firmware) { return firmware >= 0x002B ? 5 : 4; }
 
-bool DongleOutdated(int firmware) { return firmware > 0 && firmware < DONGLE_FW_VERSION; }
+bool DongleOutdated(int firmware) { return firmware > 0 && firmware != DONGLE_FW_VERSION; }   // older or newer
 // Only radios running openhouse's firmware (0x6A Index family, 0x0A HTC): a stock radio is the
 // installer's to replace by cable, not an update.
 bool RadioOutdated(uint32_t radio) { return radio::Outdated(radio); }
@@ -452,8 +453,7 @@ bool DoormanDongle::TakeChannels(ChannelReport* out) {
 }
 
 bool DoormanDongle::TakesHome(int channels) const {
-  const int fw = firmware_;
-  return fw >= 0x0030 || (fw >= 0x002F && channels >= 8);
+  return firmware_ >= 0x002F && channels >= DoormanMinHomeChannels(firmware_);
 }
 
 void DoormanDongle::SetHopTuning(const DoormanChannelPolicy::HopTuning& tuning) {
@@ -550,7 +550,7 @@ void DoormanDongle::Pump(double now) {
       statsSeq_ = seq_ | (i << 8);
       break;
     }
-    RefreshStatsCache();
+    RefreshStatsCache(now);
   }
   if (repFw_ != 0 && now >= nextRep_) PollRepeater(now);
   if (now >= nextLinkLog_) {           // each connected slot's link over the last 30 s, for logs sent in by users
@@ -652,9 +652,10 @@ void DoormanDongle::Pump(double now) {
       }
   }
   if (pair) {
-    // [secs][slot + 1] (0: the first free slot; older dongle firmware ignores it)
-    const uint8_t args[2] = {uint8_t(std::clamp((*pair + 999) / 1000, 0, 255)), uint8_t(pairSlot + 1)};
-    Send(kCmdPair, args, 2);
+    // [secs][slot + 1] (0: the first free slot; older dongle firmware ignores it)[any: 0][replace: 1]. SteamVR's
+    // pairing always replaces: with every slot's device on, the one connected last gives its slot up (0x003C+).
+    const uint8_t args[4] = {uint8_t(std::clamp((*pair + 999) / 1000, 0, 255)), uint8_t(pairSlot + 1), 0, 1};
+    Send(kCmdPair, args, sizeof args);
   }
   for (auto& [slot, frame] : downs) {
     Downlink(slot, frame.data(), frame.size());
@@ -668,6 +669,7 @@ void DoormanDongle::Pump(double now) {
   for (int i = 0; i < kSlots; ++i) {
     Slot& s = slots_[i];
     WatchSilent(i, now);
+    WatchLight(i, now);
     if (s.workerDone) {
       s.worker.join();
       s.workerDone = false;
@@ -889,7 +891,7 @@ void DoormanDongle::OnReport(double t, const uint8_t* r, int n, bool last) {
       haveSentTuning_ = false;
       char b[160];
       std::snprintf(b, sizeof b, ": firmware 0x%04X%s", firmware,
-                    DongleOutdated(firmware) ? " (older than this driver's; update it in the Doorman Firmware Updater)" : "");
+                    DongleOutdated(firmware) ? " (not this openhouse's; the Doorman Firmware Updater installs it)" : "");
       log_(DongleOutdated(firmware) ? LogLevel::Warn : LogLevel::Info, "Doorman Dongle " + serial_ + b);
       if (firmware >= 0x002C) Send(kCmdRadios, nullptr, 0);   // the radios it remembers, devices off too
     }
@@ -919,7 +921,7 @@ void DoormanDongle::OnReport(double t, const uint8_t* r, int n, bool last) {
       slots_[size_t(i)].storedRadio = v;
       if (v && !slots_[size_t(i)].active) {
         char b[160];
-        std::snprintf(b, sizeof b, " slot %d: radio 0x%08X (remembered)%s", i, unsigned(v), RadioOutdated(v) ? ", older than this driver's" : "");
+        std::snprintf(b, sizeof b, " slot %d: radio 0x%08X (remembered)%s", i, unsigned(v), RadioOutdated(v) ? ", not this openhouse's" : "");
         log_(RadioOutdated(v) ? LogLevel::Warn : LogLevel::Info, "Doorman Dongle " + serial_ + b);
       }
     }
@@ -1228,6 +1230,7 @@ void DoormanDongle::OnFrame(int slot, double t, const uint8_t* f, int n, bool la
       return;
     }
     case 'q': {
+      s.lastLightT = t; s.streamedLight = true;
       if (!s.attached || n < 9 || (n - 1) % 8 || n > 57) return;
       uint8_t rep[0x39];
       std::memset(rep, 0xff, sizeof rep);
@@ -1238,6 +1241,7 @@ void DoormanDongle::OnFrame(int slot, double t, const uint8_t* f, int n, bool la
       return;
     }
     case 's': {   // LH2 stream: wired 0x28 is [0x28][len][stream]
+      s.lastLightT = t; s.streamedLight = true;
       if (!s.attached || n < 2) return;
       uint8_t rep[64] = {0x28, uint8_t(std::min(n - 1, 62))};
       std::memcpy(rep + 2, f + 1, rep[1]);
@@ -1496,10 +1500,36 @@ void DoormanDongle::WatchSilent(int i, double now) {
                                 "; making it rejoin");
     const uint8_t a = uint8_t(i);
     Send(kCmdRejoin, &a, 1);
+    ++s.silentRejoins;
   } else if (s.silentStage == 2 && quiet > 20) {
     s.silentStage = 3;
     log_(LogLevel::Warn, who + ": still connected with no data after the rejoin; " + SlotCounters(s.raw, &s.silentRaw));
   }
+}
+
+// A device that keeps sending IMU but stopped sending light (its radio stopped passing the light
+// frames on): connected, never tracking, until a power cycle. WatchSilent misses it since data
+// still flows. After 15 s without light while other devices see it, it's made to rejoin, at most
+// once a minute.
+void DoormanDongle::WatchLight(int i, double now) {
+  Slot& s = slots_[i];
+  if (!s.active || !s.streamed || !s.streamedLight) return;
+  if (now - s.hostBusyT < 10) { s.lastLightT = std::max(s.lastLightT, now - 5); return; }
+  if (now - s.lastDataT > 1 || now - s.lastLightT < 15 || now - s.lightRejoinT < 60) return;
+  // Covered, or the base stations off: no light for anyone. Only a device alone in the dark rejoins.
+  bool othersLit = false;
+  for (int k = 0; k < kSlots; ++k)
+    if (k != i && slots_[k].active && now - slots_[k].lastLightT < 2) othersLit = true;
+  if (!othersLit) return;
+  s.lightRejoinT = now;
+  ++s.lightRejoins;
+  log_(LogLevel::Warn, "Doorman Dongle " + serial_ + " slot " + std::to_string(i) +
+                           (s.serial.empty() ? std::string() : " (" + s.serial + ")") +
+                           ": IMU but no light for 15 s; " + SlotCounters(s.raw, nullptr) + "; making it rejoin");
+  const uint8_t ask[2] = {0xF0, 'X'};
+  Downlink(i, ask, sizeof ask);
+  const uint8_t a = uint8_t(i);
+  Send(kCmdRejoin, &a, 1);
 }
 
 // The air codec codes each IMU sample against the ones before it (doorman_codec.h), so the dongle's
@@ -1522,6 +1552,7 @@ void DoormanDongle::CheckImuStream(int i, double now, const uint8_t* f) {
   if (++s.garbledImu < 25 || now - s.garbledRejoinT < 10) return;
   s.garbledImu = 0;
   s.garbledRejoinT = now;
+  ++s.garbledRejoins;
   log_(LogLevel::Warn, "Doorman Dongle " + serial_ + " slot " + std::to_string(i) +
                            (s.serial.empty() ? std::string() : " (" + s.serial + ")") +
                            ": IMU stream garbled (the air codec out of step); making it rejoin");
@@ -1539,7 +1570,7 @@ void DoormanDongle::OnRadioStatus(int slot, const uint8_t* f, int n) {
       rs.radio = ver;
       char v[160];
       std::snprintf(v, sizeof v, ": radio 0x%08X%s", unsigned(ver),
-                    RadioOutdated(ver) ? " (older than this driver's; update it in the Doorman Firmware Updater)" : "");
+                    RadioOutdated(ver) ? " (not this openhouse's; the Doorman Firmware Updater installs it)" : "");
       log_(RadioOutdated(ver) ? LogLevel::Warn : LogLevel::Info,
            (rs.serial.empty() ? "Doorman Dongle " + serial_ + " slot " + std::to_string(slot) : std::string(rs.serial)) + v);
     }
@@ -1644,8 +1675,8 @@ bool DoormanDongle::Command(const DeviceId& serial, const std::array<uint8_t, 64
 bool DoormanDongle::SetName(int slot, const std::string& nameIn) {
   if (slot < 0 || slot >= slotCount_) return false;
   std::string name = nameIn;
-  if (name.size() > kNameMax) {   // cut on a character boundary (UTF-8)
-    size_t n = kNameMax;
+  if (name.size() > NameMax(firmware_)) {   // cut on a character boundary (UTF-8)
+    size_t n = NameMax(firmware_);
     while (n > 0 && (uint8_t(name[n]) & 0xC0) == 0x80) --n;
     name.resize(n);
   }
@@ -1676,7 +1707,7 @@ DoormanRepeaterStatus DoormanDongle::Repeater() const {
   return x;
 }
 
-void DoormanDongle::RefreshStatsCache() {     // reader thread: slots_ is its own
+void DoormanDongle::RefreshStatsCache(double now) {     // reader thread: slots_ is its own
   std::vector<SlotStat> out;
   int joined = 0;
   for (const auto& s : slots_) joined += s.active;
@@ -1702,6 +1733,14 @@ void DoormanDongle::RefreshStatsCache() {     // reader thread: slots_ is its ow
     st.update = s.job.state;
     st.updateProgress = s.job.padded.empty() ? 0.f : float(s.job.offset) / float(s.job.padded.size());
     st.updateError = s.job.error;
+    if (s.used) {
+      char d[160];
+      std::snprintf(d, sizeof d, "last data %.1f s ago, last light %s, rejoins: silent %d, no light %d, garbled %d; ",
+                    s.lastDataT > 0 ? now - s.lastDataT : -1.0,
+                    s.streamedLight ? (std::to_string(int(now - s.lastLightT)) + " s ago").c_str() : "never",
+                    s.silentRejoins, s.lightRejoins, s.garbledRejoins);
+      st.diag = d + (s.haveStats ? SlotCounters(s.raw, nullptr) : std::string("no counters yet"));
+    }
     out.push_back(st);
   }
   std::lock_guard lock(mutex_);
@@ -1782,8 +1821,8 @@ void DoormanDongle::RunRadioUpdate(int slot, double now) {
   }
   const bool idle = job.state == RadioUpdateState::None || job.state == RadioUpdateState::Done ||
                     job.state == RadioUpdateState::Failed;
-  // On its own: a radio too old to track with, once a minute at most after a failed try.
-  if (!want && idle && autoRadioUpdate_ && s.active && radio::Incompatible(s.radio) &&
+  // On its own: a radio that isn't this openhouse's (older or newer), once a minute at most after a failed try.
+  if (!want && idle && autoRadioUpdate_ && s.active && RadioOutdated(s.radio) &&
       (job.state != RadioUpdateState::Failed || now - job.endT > 60)) {
     want = true;
     job.automatic = true;

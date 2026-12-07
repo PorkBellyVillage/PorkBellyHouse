@@ -162,6 +162,12 @@ class RoomMap {
   // An origin's level from a base accelerometer or from SteamVR's database: devices will refine it.
   std::map<uint32_t, double> untrustedSince_;  // Stuck
   double clock_ = 0;
+  // EstablishOrigin: on 1.0, the B/master is a steadier origin than the C/slave timed off it, so a
+  // slave's origin is deferred briefly to let the master take it. Keyed to the room id so it restarts
+  // for each new room; after this long with no master origin, the slave is accepted anyway.
+  std::string masterWaitRoom_;
+  double masterWaitStart_ = 0;
+  static constexpr double kMasterOriginWait = 0.5;  // s: the master bootstraps within a few ms when both are seen
   static constexpr double kImportedLevelVariance = 1.5e-4;
   static constexpr int kSettledSamples = 30;   // device tilt estimates (one per 2 s) before the level counts as settled
   // The other bases of a room imported from SteamVR: a starting guess (3 cm, 1 deg), refined by the light.

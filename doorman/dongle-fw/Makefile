@@ -1,6 +1,6 @@
 # Doorman dongle firmware (ai/doorman/dongle-fw.md)
 # make            -> every board's install image and bank images (below)
-# make idx       -> the Valve Index HMD radio image (ai/doorman/index-radio.md)
+# make idx       -> the Valve Index HMD radio's zip (ai/doorman/index-radio.md); make nekovr: a NekoVR receiver radio's
 # make check-nrf52833 -> the nRF52833 boards only
 CC = arm-none-eabi-gcc
 OBJCOPY = arm-none-eabi-objcopy
@@ -37,10 +37,14 @@ device_nrf52833 = NRF52833_XXAA
 layout = $(layout_$(1))
 startup = $(NRFX)/mdk/gcc_startup_$(call soc,$(1)).S
 chip_flags = -D$(device_$(call soc,$(1)))
-board_flags = -include build/board_$(1).h
+board_flags = -include build/board_$(1).h $(if $(filter $(1),$(TEST_SLOTS_BOARDS)),-DSLOTS_ON=$(TEST_SLOTS))
+# A test build with fewer slots (spares, slot swapping with a few devices): TEST_SLOTS slots on the boards listed in
+# TEST_SLOTS_BOARDS, e.g. make TEST_SLOTS_BOARDS=kuroshin. None by default: every board has all its slots.
+TEST_SLOTS ?= 2
+TEST_SLOTS_BOARDS ?=
 
 all: $(foreach v,$(VARIANTS),build/doorman_dongle_$(v).hex build/doorman_dongle_$(v)_a.bin build/doorman_dongle_$(v)_b.bin) \
-  $(foreach v,$(VARIANTS),$(if $(filter uf2,$(bootloader_$(v))),build/doorman_dongle_$(v).uf2)) build/doorman_dongle_idx.bin \
+  $(foreach v,$(VARIANTS),$(if $(filter uf2,$(bootloader_$(v))),build/doorman_dongle_$(v).uf2)) \
   zips
 
 define variant
@@ -59,29 +63,29 @@ build/doorman_dongle_$(1).elf: Makefile build/board_$(1).h src/stub.c src/banks.
 endef
 $(foreach v,$(BANKED),$(eval $(call variant,$(v))))
 
-# One zip per shipped board (and the Index radio): build/zips/<name>.zip, what the packages carry in
+# One zip per shipped board (and the Valve radios): build/zips/<name>.zip, what the packages carry in
 # firmwares/dongle/ (../tools/boards.py zip: board.json, the install image, the two bank images).
 build/zips/%.zip: ../boards/%.json ../tools/boards.py ../common/doorman_versions.h
 	@mkdir -p build/zips
 	python3 ../tools/boards.py zip $* build $@
 $(foreach v,$(VARIANTS),$(eval build/zips/$(v).zip: build/doorman_dongle_$(v).hex build/doorman_dongle_$(v)_a.bin build/doorman_dongle_$(v)_b.bin $(if $(filter uf2,$(bootloader_$(v))),build/doorman_dongle_$(v).uf2)))
-build/zips/idx.zip: build/doorman_dongle_idx.bin
-zips: $(foreach v,$(VARIANTS),build/zips/$(v).zip) build/zips/idx.zip
+$(foreach v,$(VALVE_RADIOS),$(eval build/zips/$(v).zip: build/doorman_dongle_$(v).bin build/doorman_dongle_$(v)_a.bin build/doorman_dongle_$(v)_b.bin))
+zips: $(foreach v,$(VARIANTS),build/zips/$(v).zip) $(foreach v,$(VALVE_RADIOS),build/zips/$(v).zip)
 
 # The nRF52833 builds (the generic boards): both banks and the install image.
 check-nrf52833: build/zips/generic833.zip build/zips/generic833_dfu.zip
 
-# Valve Index HMD radio ("gravidongle", ai/doorman/index-radio.md): nRF52840 + S140 6.1.1, one image at 0x26000
-# updated through Valve's serial-DFU bootloader; no banks, no stub.
-build/doorman_dongle_idx.elf: Makefile build/board_idx.h $(call sources,nrf52840) $(call startup,idx) src/*.h ../common/*.h $(NRFX)/mdk/nrf_common.ld ld/app_idx.ld
-	@mkdir -p build
-	$(CC) $(CFLAGS) $(call chip_flags,idx) $(call board_flags,idx) $(call sources,nrf52840) $(call startup,idx) \
-	  $(LDFLAGS) -Tld/app_idx.ld -Wl,-Map=build/doorman_dongle_idx.map -o $@
-	arm-none-eabi-size $@
-build/doorman_dongle_idx.bin: build/doorman_dongle_idx.elf
-	$(OBJCOPY) -O binary $< $@
-	truncate -s %4 $@
-idx: build/doorman_dongle_idx.bin
+# The Valve radios (the Index HMD's, ai/doorman/index-radio.md, and a NekoVR receiver's): two banks like every board,
+# installed through Valve's serial-DFU bootloader, which takes a raw image from the app start (0x26000): the stub with
+# its payload. Only that image is the bootloader's (and what it checks); the banks above it change by themselves.
+define valve_image
+build/doorman_dongle_$(1).bin: build/doorman_dongle_$(1).elf
+	$$(OBJCOPY) -O binary $$< $$@
+	truncate -s %4 $$@
+endef
+$(foreach v,$(VALVE_RADIOS),$(eval $(call valve_image,$(v))))
+idx: build/zips/idx.zip
+nekovr: build/zips/nekovr.zip
 
 # a bank image as raw bytes from its first address, padded to whole words
 build/%_a.bin: build/%_a.elf
@@ -107,4 +111,4 @@ build/%.uf2: build/%.hex
 clean:
 	rm -rf build
 .SECONDARY:
-.PHONY: all clean check-nrf52833 idx zips
+.PHONY: all clean check-nrf52833 idx nekovr zips

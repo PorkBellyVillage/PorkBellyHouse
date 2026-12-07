@@ -14,6 +14,10 @@
  *      A follower that misses a changed period can find the leader again before the sync timeout.
  *   6. Saved repeater target filters JOINs, and returning to normal restores automatic selection.
  *   7. Follower rank: keep hearing lower siblings, split a contested turn, and recover after a sibling leaves.
+ *   8. An in-step group recovers when all its previously absent repeaters return.
+ *   9. Boot import from both legacy pairing pages keeps the slot data and repeater settings.
+ *  10. A follower that missed a change of period, with the leader back on the old one: which phases its tail
+ *      listens find without the retry scan (spare tails, sibling turns, probe turns), also while relaying.
  *   hop_test            exit status 0 when every check passed */
 #include <stdio.h>
 #include <stdlib.h>
@@ -22,13 +26,21 @@
 
 /* Allow radio_off's timer wait to finish when a test starts the stub receiver. */
 static int run_radio_clock;
+static void (*radio_step)(void);
 static NRF_TIMER_Type *test_timer3(void)
 {
-  if (run_radio_clock) stub_timer3.CC[0]++;
+  if (run_radio_clock) {
+    stub_timer3.CC[0]++;
+    if (radio_step) radio_step();
+  }
   return &stub_timer3;
 }
 #undef NRF_TIMER3
 #define NRF_TIMER3 test_timer3()
+/* Give the boot import a RAM-backed flash page. */
+static uintptr_t test_pair_page;
+#undef BOARD_PAIR_PAGE
+#define BOARD_PAIR_PAGE test_pair_page
 #include "../dongle-fw/src/link.c"
 
 volatile uint32_t ms_ticks;
@@ -46,7 +58,8 @@ static uint32_t rs = 0x9E3779B9u;
 static uint32_t rnd(void) { rs ^= rs << 13; rs ^= rs >> 17; rs ^= rs << 5; return rs; }
 /* popc: link.c's own (included above) */
 
-/* ---- master's rule (f4269bb link.c, channels_typical_loss / channels_eval), on its own state ---- */
+/* ---- master's rule (f4269bb link.c, channels_typical_loss / channels_eval), on its own state; since 0x003B all 16
+   may go below CH_MIN_ON to HOME_MIN for clearly bad channels, as a home does ---- */
 static struct { uint16_t polls, lost; uint32_t off_until_ms; uint8_t loss_pct, strikes; } rc[DML_NHOP];
 static uint16_t ref_mask = 0xFFFF, ref_next = 0xFFFF;
 static uint32_t ref_eval_ms;
@@ -90,7 +103,8 @@ static void ref_eval(void)
     for (int k = 0; k < DML_NHOP; k++)
       if ((m >> k) & 1 && rc[k].polls >= 20 && rc[k].loss_pct > bad &&
           (worst < 0 || rc[k].loss_pct > rc[worst].loss_pct)) worst = k;
-    if (worst < 0 || everywhere || on <= CH_MIN_ON) break;
+    if (worst < 0 || everywhere) break;
+    if (on <= CH_MIN_ON && (on <= HOME_MIN || rc[worst].loss_pct < 2 * typical || rc[worst].lost < CH_CLEAR_LOST)) break;
     m &= (uint16_t)~(1u << worst); on--;
     uint32_t off = 30000u << (rc[worst].strikes < 4 ? rc[worst].strikes : 4);
     if (off > 300000u) off = 300000u;
@@ -185,7 +199,7 @@ static void test_master_equal(int explicit_ffff, int rounds)
     if (mask != ref_mask || next_mask != ref_next) diverged = 1;
     CHECK(mask == ref_mask && next_mask == ref_next, "%s round %d: mask %04x next %04x, master %04x next %04x",
           explicit_ffff ? "0xFFFF" : "no home", r, mask, next_mask, ref_mask, ref_next);
-    CHECK(popc(next_mask) >= CH_MIN_ON, "all 16: fewer than %d on (%04x)", CH_MIN_ON, next_mask);
+    CHECK(popc(next_mask) >= HOME_MIN, "all 16: fewer than %d on (%04x)", HOME_MIN, next_mask);
     cycles(3, 0xFFFF);
   }
 }
@@ -232,7 +246,7 @@ static void test_fixed(void)
 
   /* refused / read-only */
   reset_all(1000);
-  CHECK(cmd_home(0x000F, 0, 0) == 2 && home == 0xFFFF && !home_set, "4 channels must be refused, nothing changed");
+  CHECK(cmd_home(0x0007, 0, 0) == 2 && home == 0xFFFF && !home_set, "3 channels must be refused, nothing changed");
   CHECK(cmd_home(0x0000, 0, 0) == 0 && home == 0xFFFF && !home_set, "0 only reads");
   uint16_t hh, mm;
   CHECK(cmd_home(0x00FF, &hh, &mm) == 0 && hh == 0x00FF && home_set, "0x00FF taken");
@@ -291,6 +305,263 @@ static void test_fixed(void)
         "stays: mask %04x", mask);
 }
 
+/* Wi-Fi over most of the band, as a user's 1-dongle, 6-device room measured it (2404, 2449, 2474, 2479 clean; the
+   rest 12-30 %): Auto must reach the clean channels on its own. `total` polls a round, split over the channels on
+   (one device: ~250). Returns the average loss over rounds 100-400 (channels coming back after their time off
+   included), in tenths of a percent. */
+static int wifi_band_loss(unsigned total)
+{
+  static const uint8_t pct[DML_NHOP] = { 3, 21, 25, 22, 25, 26, 25, 24, 17, 2, 14, 24, 16, 12, 3, 0 };
+  reset_all(1000);
+  unsigned long sum = 0, polls = 0;
+  for (int r = 0; r < 400; r++) {
+    ms_ticks += 2000;
+    const int on = popc(next_mask);
+    for (int k = 0; k < DML_NHOP; k++) {
+      const int is_on = (next_mask >> k) & 1;
+      const uint16_t p = is_on ? (uint16_t)(total / (unsigned)on) : 0;
+      chs[k].polls += p; chs[k].lost += (uint16_t)(p * pct[k] / 100);   /* as the radio counts: on top of what is left */
+      if (r >= 100) { sum += chs[k].lost; polls += p; }
+    }
+    hop_cycle_start(); hop_cycle_start();
+    CHECK(popc(next_mask) >= HOME_MIN, "wifi band round %d: %d on", r, popc(next_mask));
+  }
+  return polls ? (int)(1000 * sum / polls) : 0;
+}
+
+static void test_wifi_band(void)
+{
+  const int six = wifi_band_loss(6u * 250u), one = wifi_band_loss(250u);
+  CHECK(six < 50, "Wi-Fi over most of the band, 6 devices: %d.%d %% loss (the clean channels alone lose ~2 %%)", six / 10, six % 10);
+  CHECK(one < 60, "Wi-Fi over most of the band, 1 device: %d.%d %% loss", one / 10, one % 10);
+  CHECK(!(mask & 0x3DFE) || popc(mask) > 4, "settled on the clean channels: mask %04x", mask);
+  printf("  Wi-Fi over most of the band: %d.%d %% loss with 6 devices, %d.%d %% with 1 (a floor of 8: 8.2 %% and 6.5 %%)\n",
+         six / 10, six % 10, one / 10, one % 10);
+}
+
+/* ---- the pairing list (fw 0x003B): 64 paired, 10 slots, a device keeps its slot ---- */
+static void list_reset(void)
+{
+  memset(&plist, 0, sizeof plist); memset(&pairs, 0, sizeof pairs); memset(ent_else_ms, 0, sizeof ent_else_ms);
+  for (int i = 0; i < PAIR_LIST_MAX; i++) plist.e[i].slot = 0xFF;
+  for (int k = 0; k < DML_SLOTS; k++) { slot_ent[k] = -1; sl[k].active = 0; sl[k].last_resp_ms = 0; }
+  pend_ent = -1; pend_slot = 0xFF; assign_left = 0; pairing_until_ms = 0; pair_target = 0xFF; pair_any = 0;
+  just_paired_slot = 0xFF; kick_slot = 0xFF; guest_slot = 0xFF; pair_replace = 0; guest_answered = guest_off_sent = 0;
+  for (int k = 0; k < DML_SLOTS; k++) { sl[k].skip_until = 0; sl[k].join_ms = 0; sl[k].down_len = 0; }
+}
+static void dev_id(int i, uint8_t id[8]) { memset(id, 0, 8); id[0] = 0xA0; id[1] = (uint8_t)i; id[7] = 0x5A; }
+static void jreq(int dev, int pairing)
+{
+  uint8_t r[DML_JREQ_LEN + 4] = { DML_JREQ };
+  dev_id(dev, r + 1);
+  r[9] = pairing ? DML_JF_PAIR : 0;
+  join_request(r, DML_JREQ_LEN);
+}
+static int slot_of(int dev) { uint8_t id[8]; dev_id(dev, id); const int e = ent_find(id); return e < 0 ? -2 : plist.e[e].slot < DML_SLOTS ? plist.e[e].slot : -1; }
+static void answered(int k) { uint8_t r[16] = { 0 }; answer_state(&sl[k], (uint8_t)k, r, 0); assign_left = 0; }
+static int list_cmd(uint8_t c, uint8_t a, uint8_t b, const char *txt, uint8_t d[61])
+{
+  uint8_t in[64] = { c, 1, a, b }, st = 0;
+  if (txt) memcpy(in + 4, txt, strlen(txt));
+  memset(d, 0, 61);
+  CHECK(link_cmd(in, d, &st), "command %02x handled", c);
+  return st;
+}
+
+static void check_pair_import(const char *format, uint32_t used, const uint8_t id[][8],
+                              const char name[][64], const uint32_t *radio, const role_store_t *role)
+{
+  pairs_load();
+  CHECK(pairs.used == used, "%s keeps the used slots", format);
+  CHECK(!memcmp(&pairs.r, role, sizeof *role), "%s keeps the role in the slot view", format);
+  CHECK(!memcmp(&plist.r, role, sizeof *role), "%s keeps the role in the list", format);
+  CHECK(plist.magic == PLIST_MAGIC && !memcmp((const void *)PAIR_PAGE, &plist, sizeof plist),
+        "%s saves the imported list", format);
+  for (int k = 0; k < DML_SLOTS; k++) {
+    if (!((used >> k) & 1)) {
+      CHECK(slot_ent[k] == -1, "%s slot %d stays empty", format, k);
+      continue;
+    }
+    const int e = ent_find(id[k]);
+    CHECK(e >= 0 && plist.e[e].slot == k && slot_ent[k] == e, "%s slot %d keeps its list entry", format, k);
+    CHECK(!memcmp(pairs.id[k], id[k], 8), "%s slot %d keeps its id", format, k);
+    CHECK(e >= 0 && !strcmp(plist.e[e].name, name[k]), "%s slot %d keeps its list name", format, k);
+    CHECK(!strcmp(pairs.name[k], name[k]), "%s slot %d keeps its slot name", format, k);
+    CHECK(e >= 0 && plist.e[e].radio == radio[k], "%s slot %d keeps its list radio version", format, k);
+    CHECK(pairs.radio[k] == radio[k], "%s slot %d keeps its slot radio version", format, k);
+  }
+}
+
+static void test_pair_import(void)
+{
+  const size_t page_size = 4096;
+  void *page = malloc(page_size);
+  if (!page) abort();
+  test_pair_page = (uintptr_t)page;
+  stub_nvmc.READY = 1;
+
+  pair_store_t old = {
+    .magic = PAIR_MAGIC, .used = (1u << 0) | (1u << 4) | (1u << 9), .names_magic = NAME_MAGIC,
+    .name = { [0] = "One", [4] = "Two", [9] = "Three" },
+    .radios_magic = RADIO_MAGIC,
+    .radio = { [0] = 0x6A00002B, [4] = 0x6A00002A, [9] = 0x6A000029 },
+    .r = { .rmagic = ROLE_MAGIC, .sat_mask = 3, .flags = ROLE_F_NO_AUTO }
+  };
+  for (int k = 0; k < DML_SLOTS; k++) if ((old.used >> k) & 1) dev_id(k, old.id[k]);
+  memset(page, 0xFF, page_size);
+  memcpy(page, &old, sizeof old);
+  check_pair_import("OHP1", old.used, old.id, old.name, old.radio, &old.r);
+
+  pair_store8_t old8 = {
+    .magic = PAIR_MAGIC8, .used = (1u << 0) | (1u << 4) | (1u << 7), .names_magic = NAME_MAGIC,
+    .name = { [0] = "Four", [4] = "Five", [7] = "Six" },
+    .r = { .rmagic = ROLE_MAGIC, .role = 1, .sat_id = 1, .main_base = 0x13573579 }
+  };
+  const uint32_t no_radio[8] = { 0 };                        /* OHPR did not store radio versions */
+  for (int k = 0; k < 8; k++) if ((old8.used >> k) & 1) dev_id(k, old8.id[k]);
+  memset(page, 0xFF, page_size);
+  memcpy(page, &old8, sizeof old8);
+  check_pair_import("OHPR", old8.used, old8.id, old8.name, no_radio, &old8.r);
+
+  stub_nvmc.READY = 0;
+  test_pair_page = 0;
+  free(page);
+  list_reset();                                             /* leave no imported list or repeater role behind */
+}
+
+static void test_pair_list(void)
+{
+  uint8_t d[61], id[8];
+  list_reset(); ms_ticks = 1000;
+  for (int i = 0; i < 10; i++) {                            /* ten paired: slots 0-9 in order */
+    pairing_until_ms = ms_ticks + 30000; jreq(i, 1);
+    CHECK(slot_of(i) == i, "device %d paired into slot %d", i, slot_of(i));
+    answered(i);
+  }
+  CHECK(pairs.used == 0x3FF, "slot view: all ten used (%03x)", (unsigned)pairs.used);
+  ms_ticks = 100000;
+  for (int k = 0; k < 10; k++) { sl[k].active = 0; sl[k].last_resp_ms = 60000 + 1000u * (uint32_t)k; }
+  sl[3].last_resp_ms = 30000;                               /* all off; 3 off the longest */
+  pairing_until_ms = ms_ticks + 30000; jreq(10, 1);          /* an 11th, paired by hand: the longest-off slot */
+  CHECK(slot_of(10) == 3 && slot_of(3) == -1, "11th paired into slot 3 (%d), device 3 kept without a slot (%d)", slot_of(10), slot_of(3));
+  dev_id(10, id);
+  CHECK(!memcmp(pairs.id[3], id, 8), "slot 3's id is the new device's");
+  answered(3); sl[3].active = 1;
+  CHECK(list_cmd(0x46, 0, 0, 0, d) == 0 && d[0] == PAIR_LIST_MAX && d[1] == 11, "11 on the list (%u of %u)", d[1], d[0]);
+
+  /* device 3 comes back as a spare: the longest-off slot past SLOT_TAKE_MS, taken only once it answers */
+  sl[0].last_resp_ms = 98000;                               /* off 2 s: a dropout, not taken */
+  jreq(3, 0);
+  CHECK(pend_ent >= 0 && pend_slot == 1, "spare waits on slot 1 (slot 0 just dropped): %d", pend_slot);
+  CHECK(slot_of(1) == 1 && slot_of(3) == -1, "nothing moves before it answers");
+  answered(1);
+  CHECK(slot_of(3) == 1 && slot_of(1) == -1 && pend_ent < 0, "answered: device 3 on slot 1, device 1 without a slot");
+  sl[1].active = 1;
+
+  /* its own slot: a device bound to a slot always gets it back */
+  jreq(5, 0);
+  CHECK(assign_slot == 5 && assign_left, "device 5 back on its own slot");
+  assign_left = 0;
+
+  /* every slot's device on: a spare waits */
+  for (int k = 0; k < 10; k++) { sl[k].active = 1; sl[k].last_resp_ms = ms_ticks; }
+  jreq(1, 0);
+  CHECK(pend_ent < 0 && !assign_left && slot_of(1) == -1, "all on: the spare gets nothing");
+  /* paired as a spare with every slot's device on: the slot connected last is lent for a moment, its device dropped
+     first; the spare connects there only to be turned off, then the slot's own device comes back */
+  for (int k = 0; k < 10; k++) sl[k].join_ms = 1000u + (uint32_t)k;
+  sl[4].join_ms = 90000;                                    /* slot 4's device connected last */
+  pairing_until_ms = ms_ticks + 30000; jreq(20, 1);
+  CHECK(kick_slot == 4 && slot_skipping(&sl[4]) && !assign_left && slot_of(20) == -1, "slot 4's device dropped first (kick %u)", kick_slot);
+  CHECK(pairing_until_ms > ms_ticks, "pairing stays open meanwhile");
+  ms_ticks += 500; jreq(20, 1);
+  CHECK(!assign_left, "not before its radio has given the dongle up");
+  ms_ticks += 1000; sl[4].active = 0; jreq(20, 1);
+  CHECK(guest_slot == 4 && assign_left && assign_slot == 4 && slot_of(20) == -1 && kick_slot == 0xFF,
+        "then the spare is connected on slot 4 as a guest, keeping no slot (guest %u assign %u/%u slot %d kick %u)", guest_slot, assign_left, assign_slot, slot_of(20), kick_slot);
+  dev_id(4, id);
+  CHECK(!memcmp(pairs.id[4], id, 8), "slot 4 stays its own device's");
+  answered(4);
+  sl[4].down_len = 0; guest_tick();
+  CHECK(guest_off_sent && sl[4].down_len == 8 && sl[4].down_buf[1] == 'P', "the guest is turned off once it answers");
+  jreq(4, 0);
+  CHECK(!assign_left, "slot 4's device waits while the guest is there");
+  sl[4].active = 0; guest_tick();
+  CHECK(guest_slot == 0xFF, "the guest gone, the slot is free again");
+  jreq(4, 0);
+  CHECK(assign_left && assign_slot == 4, "slot 4's device comes back to it");
+  assign_left = 0;
+  /* pairing into a slot whose device is on: dropped first, then the new device takes it */
+  for (int k = 0; k < 10; k++) sl[k].active = 1;
+  sl[6].down_len = 0;
+  pair_target = 6; pairing_until_ms = ms_ticks + 30000; jreq(21, 1);
+  CHECK(kick_slot == 6 && !assign_left && slot_of(21) == -1 && sl[6].down_len == 8 && sl[6].down_buf[1] == 'P' && !slot_skipping(&sl[6]),
+        "replacing slot 6: its device is turned off (still polled to get it there), the new one not there yet");
+  ms_ticks += 600; jreq(21, 1);
+  CHECK(slot_skipping(&sl[6]) && !assign_left, "then dropped");
+  ms_ticks += 1400; sl[6].active = 0; jreq(21, 1);
+  CHECK(slot_of(21) == 6 && assign_left && assign_slot == 6 && slot_of(6) == -1, "then slot 6 is the new device's, the old one a spare");
+  pair_target = 0xFF; assign_left = 0;
+  /* the replace flag (SteamVR's pairing, "Replace a slot"): with every slot's device on, the one connected last is
+     replaced (turned off) instead of the new device being a spare */
+  for (int k = 0; k < 10; k++) { sl[k].active = 1; sl[k].last_resp_ms = ms_ticks; sl[k].join_ms = 1000u + (uint32_t)k; sl[k].down_len = 0; sl[k].skip_until = 0; }
+  sl[2].join_ms = ms_ticks;
+  pair_replace = 1; pairing_until_ms = ms_ticks + 30000; jreq(22, 1);
+  CHECK(kick_slot == 2 && !kick_guest && sl[2].down_len == 8, "replace: slot 2 (connected last) is turned off");
+  ms_ticks += 600; jreq(22, 1); ms_ticks += 1400; sl[2].active = 0; jreq(22, 1);
+  CHECK(slot_of(22) == 2 && guest_slot == 0xFF, "and the new device keeps slot 2");
+  pair_replace = 0; assign_left = 0;
+  /* not paired by anything: nobody is turned off */
+  for (int k = 0; k < 10; k++) { sl[k].active = 1; sl[k].down_len = 0; }
+  pairing_until_ms = ms_ticks + 30000;
+  int any = 0; for (int k = 0; k < 10; k++) any |= sl[k].down_len != 0;
+  CHECK(!any && kick_slot == 0xFF, "opening pairing alone turns nothing off");
+
+  /* another dongle took a device paired here too: not answered for a while */
+  for (int k = 0; k < 10; k++) sl[k].active = 0;
+  ms_ticks += 60000;
+  dev_id(1, id);
+  other_assign(id);
+  jreq(1, 0);
+  CHECK(pend_ent < 0 && !assign_left, "a device another dongle just took is left to it");
+  ms_ticks += 4000;
+  jreq(1, 0);
+  CHECK(pend_ent >= 0 || assign_left, "later it may come here again");
+  pend_ent = -1; pend_slot = 0xFF; assign_left = 0;
+
+  /* just started: a spare doesn't take a slot whose device may still come */
+  const uint32_t keep = ms_ticks; ms_ticks = 5000;
+  jreq(1, 0);
+  CHECK(pend_ent < 0 && !assign_left, "right after a restart, no slot taken");
+  ms_ticks = keep;
+
+  /* names: 43 bytes, cut before a split character */
+  CHECK(list_cmd(0x49, 0, 44, "0123456789012345678901234567890123456789abcd", d) == 2, "a 44-byte name refused");
+  dev_id(5, id); const int e5 = ent_find(id);
+  CHECK(list_cmd(0x49, (uint8_t)e5, 9, "Left foot", d) == 0 && !strcmp(pairs.name[5], "Left foot"), "an entry's name shows on its slot (%s)", pairs.name[5]);
+  CHECK(list_cmd(0x46, (uint8_t)e5, 0, 0, d) == 0 && d[2] == 1 && d[3] == 5 && d[17] == 9 && !memcmp(d + 18, "Left foot", 9), "entry read back");
+  char cut[64]; name_cut(cut, "abc\xE6\x97\xA5", 5);
+  CHECK(!strcmp(cut, "abc"), "a cut name ends before a split character (%s)", cut);
+  CHECK(list_cmd(0x34, 6, 4, "Hand", d) == 0 && list_cmd(0x46, (uint8_t)ent_find(pairs.id[6]), 0, 0, d) == 0 && d[17] == 4,
+        "a slot's name (0x34) lands on its device's entry");
+
+  /* forgetting: an entry, a slot, everything */
+  CHECK(list_cmd(0x48, (uint8_t)e5, 0, 0, d) == 0 && slot_of(5) == -2 && !((pairs.used >> 5) & 1), "entry forgotten frees its slot");
+  uint8_t in[64] = { 0x26, 1, 2 }, st = 0;
+  link_cmd(in, d, &st);
+  CHECK(slot_of(22) == -2, "0x26 on a slot forgets its device");
+  in[2] = 0xFF; link_cmd(in, d, &st);
+  CHECK(list_cmd(0x46, 0, 0, 0, d) == 0 && d[1] == 0 && !pairs.used, "0x26 0xFF forgets the whole list");
+
+  /* the list fills: 64, then pairing a 65th is refused without touching the others */
+  for (int i = 0; i < PAIR_LIST_MAX; i++) { pairing_until_ms = ms_ticks + 30000; jreq(100 + i, 1); }
+  CHECK(list_cmd(0x46, 0, 0, 0, d) == 0 && d[1] == PAIR_LIST_MAX, "64 paired (%u)", d[1]);
+  pairing_until_ms = ms_ticks + 30000; jreq(200, 1);
+  CHECK(slot_of(200) == -2 && list_cmd(0x46, 0, 0, 0, d) == 0 && d[1] == PAIR_LIST_MAX, "a 65th refused, the list intact");
+  list_reset();
+  printf("  pairing list: %d entries, slots kept, spares take slots of devices off %u s+\n", PAIR_LIST_MAX, SLOT_TAKE_MS / 1000);
+}
+
 static void test_tuning(void)
 {
   /* read-only & validation */
@@ -324,7 +595,7 @@ static void test_tuning(void)
   for (int k = 0; k < DML_NHOP; k++) { wide[k] = k < 10 ? 10 : 1; occl[k] = 25; }
   reset_all(1000);
   fixed_round(wide);
-  CHECK(mask == 0xFF00, "10/16 dirty: judged against the clean quarter, dirty ones dropped to the floor of 8: mask %04x", mask);
+  CHECK(mask == 0xFC00, "10/16 dirty: judged against the clean quarter, all 10 dirty ones dropped (clearly bad): mask %04x", mask);
   CHECK(cmd_tuning(5, 5, 20, 0x80 | CH_F_QUARTILE, out) == 0 && out[1] == 5 && out[3] == CH_F_QUARTILE, "set quartile+min5");
   fixed_round(wide);
   CHECK(mask == 0xFC00, "quartile+min5 drops all 10 dirty channels, keeps 6 clean: mask %04x", mask);
@@ -499,40 +770,37 @@ static void test_sync_cycle(void)
         "rank-2 follower takes the beacon's tuple regardless of its own needs");
 }
 
-static void test_sync_missed_period(void)
+static uint32_t sync_missed_period(uint8_t slot8, uint8_t slots, uint8_t from, uint8_t to, unsigned *scans)
 {
   const uint32_t last_tail = 1000000;
-  uint32_t root = 1;
+  const uint32_t root = 1;
   uint8_t beacon[DML_JOIN_LEN_S] = { DML_JOIN };
   memcpy(beacon + 1, &root, sizeof root);
   beacon[30] = DML_SYNC_F_LEAD;
-  beacon[31] = 250;
-  beacon[32] = 5;
-  beacon[35] = 100;
+  beacon[31] = slot8;
+  beacon[32] = slots;
+  beacon[35] = from;
   memset(sy_peer, 0, sizeof sy_peer);
   net_base = 2; sy_mode = SY_ALONE; sy_disc_ms = 0; sy_lost = 0;
   ms_ticks = last_tail / 1000u;
   sy_heard(beacon, sizeof beacon, last_tail + TX_ADDR_US);
   const uint32_t old_period = sy_period();
-  CHECK(old_period == 11500, "last heard period is 11500 us");
-  CHECK(sy_discover_us() == 96200u, "recovery covers the stale interval plus period growth and RX guard");
 
-  /* Drop only the JOIN that announces a 400 us increase to the period. The next
-     clean beacon is outside the old grid and sits beyond a short discovery scan. */
-  beacon[35] = 150;
-  const uint32_t new_period = old_period + 400u;
+  /* Skip the announcing JOIN one old interval later, then send on the new grid. */
+  beacon[35] = to;
+  const uint32_t new_period = (uint32_t)slots * slot8 * 8u + to * 8u + 700u;
   uint32_t next_tail = last_tail + SYNC_EVERY * (old_period + new_period);
   const uint32_t frame_us = TX_ADDR_US + 4u * (3u + sizeof beacon);
   uint32_t acquired_us = 0;
-  unsigned scans = 0;
+  *scans = 0;
   for (unsigned cycle_no = 1; ; cycle_no++) {
     const uint32_t now = last_tail + 700u + (cycle_no - 1u) * old_period;
     const uint32_t tail = now + old_period - 700u;
     ms_ticks = now / 1000u;
     uint32_t start = 0, end = 0;
-    if (sy_discover_due(5)) {
+    if (sy_discover_due(slots)) {
       sy_disc_ms = ms_ticks;
-      scans++;
+      (*scans)++;
       start = now;
       end = now + sy_discover_us();
     } else if (cycle_no % SYNC_EVERY == 0) {
@@ -546,16 +814,43 @@ static void test_sync_missed_period(void)
         sy_heard(beacon, sizeof beacon, next_tail + TX_ADDR_US);
       }
     }
-    sy_decide(5, 1);
+    sy_decide(slots, 1);
     if (acquired_us || sy_mode != SY_FOLLOW) break;
   }
+  return !sy_lost && sy_mode == SY_FOLLOW && sy_period() == new_period ? acquired_us : 0;
+}
 
-  CHECK(acquired_us && acquired_us <= 600000u && scans == 1 && !sy_lost && sy_period() == new_period,
-        "single missed period change: recovered at %lu us with %u scan(s), %lu loss(es), period %lu us",
-        (unsigned long)acquired_us, scans, (unsigned long)sy_lost, (unsigned long)sy_period());
+static void test_sync_missed_period(void)
+{
+  unsigned scans;
+  const uint32_t legacy = sync_missed_period(250, 5, 100, 150, &scans);
+  CHECK(legacy && legacy <= 600000u && scans == 1,
+        "single missed period change: recovered at %u us with %u scan(s)", legacy, scans);
+  printf("  missed period change: reacquired after %u us with %u scan(s)\n", legacy, scans);
+  sy_r8 = 100;
+  CHECK(sy_period() == 11500u, "last heard period is 11500 us");
+  CHECK(sy_discover_us() == 96200u, "recovery covers the stale interval plus period growth and RX guard");
 
-  if (acquired_us) printf("  missed period change: reacquired after %lu us with %u scan(s)\n",
-                          (unsigned long)acquired_us, scans);
+  for (unsigned falling = 0; falling < 2; falling++) {
+    const uint8_t from = falling ? 144 : 0, to = falling ? 0 : 144;
+    unsigned grids = 0, recovered = 0, max_scans = 0;
+    uint32_t worst = 0;
+    for (uint8_t slots = 1; slots <= DML_SLOTS; slots++) {
+      for (unsigned slot8 = 32; slot8 <= 255; slot8++) {
+        if (slots * slot8 * 8u + 1152u + 700u > PERIOD_MAX_US) break;
+        const uint32_t delay = sync_missed_period((uint8_t)slot8, slots, from, to, &scans);
+        CHECK(delay && delay < SYNC_LOST_MS * 1000u,
+              "dropped reserve JOIN %u -> %u us on %u x %u us grid: %u us, %u scan(s)",
+              from * 8u, to * 8u, slots, slot8 * 8u, delay, scans);
+        grids++;
+        if (delay) recovered++;
+        if (delay > worst) worst = delay;
+        if (scans > max_scans) max_scans = scans;
+      }
+    }
+    printf("  dropped reserve JOIN %u -> %u us: %u/%u grids reacquired, worst %u us, up to %u scan(s)\n",
+           from * 8u, to * 8u, recovered, grids, worst, max_scans);
+  }
 
   /* A fresh beacon suppresses a scan, and in a continuing drought an attempt is rate-limited. */
   sy_mode = SY_FOLLOW;
@@ -590,6 +885,90 @@ static void rank_hear(uint32_t base, uint8_t flags)
   beacon[30] = flags;
   if (flags & DML_SYNC_F_LEAD) { beacon[31] = 103; beacon[32] = 3; }
   sy_heard(beacon, sizeof beacon, 10000);
+}
+
+/* Eight in step: every count is one dongle's turn, each follower listens in the turns of those below it, and a
+   ninth runs on its own. Dongles from before 0x0040 (flags 0x01 / 0x02) are neither followed nor counted as in step. */
+static void test_sync_eight(void)
+{
+  const uint32_t root = 0x01000000u;
+  unsigned taken = 0;
+  for (int me = 1; me <= 8; me++) {
+    memset(sy_peer, 0, sizeof sy_peer);
+    ms_ticks = 1000; link_on = 1; sy_off = 0; sy_mode = SY_ALONE; sy_root_misses = 0;
+    net_base = root + (uint32_t)me;
+    rank_hear(root, DML_SYNC_F_LEAD);
+    for (int k = 1; k < me; k++) {                          /* the followers below it */
+      sy_sibling_rx = 1; rank_hear(root + (uint32_t)k, DML_SYNC_F_FOLLOW); sy_sibling_rx = 0;
+    }
+    sy_decide(3, 0);
+    if (me == 8) { CHECK(sy_mode == SY_ALONE, "a ninth dongle runs on its own"); continue; }
+    CHECK(sy_mode == SY_FOLLOW && sy_rank == me, "follower %d of 7 takes rank %d (got %d)", me, me, sy_rank);
+    unsigned own = 0, heard = 0;
+    for (sy_cnt = 0; sy_cnt < SYNC_EVERY; sy_cnt++) {
+      sy_probe_left = 2;                                    /* (no probe this turn) */
+      int tx, rx;
+      sy_schedule(&tx, &rx);
+      if (tx) own |= 1u << sy_cnt;
+      if (rx == SY_RX_SIBLING) heard |= 1u << sy_cnt;
+      if (sy_cnt == 0) CHECK(!tx && rx == SY_RX_SYNC, "rank %d listens for the leader on count 0", me);
+    }
+    CHECK(own == (1u << sy_turn((unsigned)me)) && !(taken & own), "rank %d beacons on a count of its own", me);
+    unsigned below = 0;
+    for (int k = 1; k < me; k++) below |= 1u << sy_turn((unsigned)k);
+    CHECK(heard == below, "rank %d listens in every lower follower's turn and nowhere else", me);
+    if (me <= 3) CHECK(!(own & 0xAAu) && !(heard & 0xAAu), "up to 4 in step the odd counts stay quiet");
+    taken |= own;
+  }
+  CHECK(taken == 0xFEu, "seven followers fill counts 1-7");
+
+  /* the leader of eight listens in all seven turns */
+  memset(sy_peer, 0, sizeof sy_peer);
+  net_base = root; sy_mode = SY_ALONE;
+  for (int k = 1; k <= 7; k++) rank_hear(root + (uint32_t)k, DML_SYNC_F_FOLLOW);
+  sy_decide(3, 0);
+  CHECK(sy_mode == SY_LEAD, "the lowest base leads seven");
+  unsigned lead_rx = 0;
+  for (sy_cnt = 0; sy_cnt < SYNC_EVERY; sy_cnt++) {
+    int tx, rx; sy_schedule(&tx, &rx);
+    if (rx == SY_RX_SYNC) lead_rx |= 1u << sy_cnt;
+    if (sy_cnt == 0) CHECK(tx, "the leader beacons on count 0");
+  }
+  CHECK(lead_rx == 0xFEu, "the leader listens on counts 1-7");
+
+  /* an older dongle's flags: never followed */
+  memset(sy_peer, 0, sizeof sy_peer);
+  net_base = root + 5u; sy_mode = SY_ALONE;
+  uint8_t old_lead[DML_JOIN_LEN_S] = { DML_JOIN };
+  memcpy(old_lead + 1, &root, sizeof root);
+  old_lead[30] = 0x02; old_lead[31] = 103; old_lead[32] = 3;
+  sy_heard(old_lead, sizeof old_lead, 10000);
+  sy_decide(3, 0);
+  CHECK(sy_mode == SY_ALONE, "a dongle from before 0x0040 isn't followed");
+  CHECK((DML_SYNC_F_LEAD | DML_SYNC_F_FOLLOW) & 0x03u ? 0 : 1, "the flags don't overlap the old ones");
+}
+
+/* A NekoVR radio starts with repeater mode off, once: turned back on, it stays on through restarts. Other boards
+   keep it on. */
+static void test_neko_repeater_default(void)
+{
+  const role_store_t saved = pairs.r;
+  const int dirty = pairs_dirty;
+  uint8_t d[61], st;
+  memset(&pairs.r, 0, sizeof pairs.r);
+  role_defaults(0);
+  CHECK(!(pairs.r.flags & ROLE_F_NO_AUTO), "other boards keep repeater mode on");
+  pairs.r.role = 1;                                          /* a repeater it became before this build */
+  role_defaults(1);
+  CHECK((pairs.r.flags & ROLE_F_NO_AUTO) && !pairs.r.role && pairs_dirty, "a NekoVR radio starts with repeater mode off");
+  CHECK(!auto_may_listen(0), "a NekoVR radio with nothing on doesn't look for a main to repeat");
+  uint8_t on[64] = { 0x31, 0, 1 };
+  memset(d, 0, sizeof d); st = 0;
+  CHECK(link_cmd(on, d, &st) == 1 && !st && d[0] == 1, "repeater mode can be turned back on");
+  role_defaults(1);                                          /* restarted */
+  CHECK(!(pairs.r.flags & ROLE_F_NO_AUTO) && (pairs.r.flags & ROLE_F_DEFAULTED), "turned back on, it stays on");
+  pairs.r = saved;
+  pairs_dirty = dirty;
 }
 
 /* The lower-base follower also arrives at rank 1, with a fresh probe schedule. */
@@ -678,6 +1057,915 @@ static void test_sync_follower_rank(void)
   CHECK(sy_mode == SY_FOLLOW && sy_lost == losses, "returning sibling does not cost leader timing");
 }
 
+/* Run the main scheduler against a clocked radio. The last tracker loses every even reply. The test
+   supplies POLLs/RESPs heard by the repeater and lets the real sv_need() build its replies. */
+static uint8_t air_repeaters, air_slots, air_reply[1 + DML_MAXLEN];
+static uint8_t air_cap[DML_SAT_MAX], air_dense, air_delivered;
+static uint32_t air_launch, air_join, air_outside, air_reply_addr, air_reply_end;
+static uint32_t air_needs[DML_SAT_MAX], air_need_end;
+static uint8_t air_sibling[1 + DML_JOIN_LEN_S];
+static uint32_t air_sibling_tx, air_sibling_rx;
+static void air_need(const uint8_t *p, int len, uint32_t start, uint32_t end)
+{
+  air_needs[p[1]]++;
+  air_need_end = end;
+  air_cap[p[1]] = p[12];
+  if (sy_in && (int32_t)(end - (t_c + sat_len - SAT_JOIN_US)) > 0) air_outside++;
+  if (!(air_repeaters & (1u << p[1]))) return;
+
+  const NRF_RADIO_Type radio = stub_radio;
+  const NRF_TIMER_Type timer = stub_timer3;
+  const NRF_PPI_Type ppi = stub_ppi;
+  radio_step = NULL;
+  const uint16_t want = (uint16_t)(p[10] | p[11] << 8);
+  int k = DML_NEED_HDR;
+  for (int i = 0; i < DML_SLOTS; i++) {
+    kept_t *e = &kept[i][0];
+    e->valid = 0;
+    const int wanted = (want >> i) & 1;
+    const uint8_t seq = wanted ? p[k++] : 0;
+    if (!air_dense && (!wanted || i != air_slots - 1 || (cycle & 1u))) continue;
+    const uint8_t reply[1 + DML_RESP_HDR + 8] = {
+      (uint8_t)(DML_RESP_HDR + (air_dense ? 8 : 0)), DML_RESP, (uint8_t)i, seq, 0, 0, 0
+    };
+    memcpy(e->b, reply, sizeof reply);
+    e->valid = 1; e->cyc = cycle; e->ms = ms_ticks; e->rssi = 45;
+  }
+  sv_id = p[1]; sv_cyc = cycle;
+  if (sv_need(p, len, 45, start + TX_ADDR_US)) {
+    memcpy(air_reply, sr_tx, sr_tx[0] + 1u);
+    air_reply_addr = end + DML_SREP_TURN_US + TX_ADDR_US;
+    air_reply_end = end + DML_SREP_TURN_US + HX_RAMP_US + 4u * (9u + air_reply[0]);
+    if (sy_in && (int32_t)(air_reply_end - (t_c + sat_len - SAT_JOIN_US)) > 0) air_outside++;
+  }
+  stub_radio = radio;
+  stub_timer3 = timer;
+  stub_ppi = ppi;
+}
+
+static int (*air_tracker_poll)(uint32_t, uint8_t, const uint8_t *);
+static void (*observe_air_join)(uint32_t, const uint8_t *);
+static unsigned air_join_compares;
+
+static void repeater_air(void)
+{
+  const uint32_t now = stub_timer3.CC[0];
+  if (stub_radio.TASKS_DISABLE) {
+    stub_radio.TASKS_DISABLE = 0;
+    stub_radio.EVENTS_DISABLED = 1;
+  }
+  /* Model the JOIN's TIMER3 -> PPI -> TXEN path, at the same tick as the compare. */
+  if (stub_ppi.CHENCLR & (1u << PPI_LAUNCH)) {
+    stub_ppi.CHENCLR &= ~(1u << PPI_LAUNCH);
+    stub_ppi.CHENSET &= ~(1u << PPI_LAUNCH);
+  }
+  if (stub_radio.PACKETPTR == (uint32_t)(uintptr_t)pkt_tx &&
+      (stub_ppi.CHENSET & (1u << PPI_LAUNCH)) && now == stub_timer3.CC[CC_LAUNCH]) {
+    stub_ppi.CHENSET &= ~(1u << PPI_LAUNCH);
+    stub_timer3.EVENTS_COMPARE[CC_LAUNCH] = 1;
+    stub_radio.TASKS_TXEN = 1;
+    air_join_compares++;
+  }
+  if (stub_radio.TASKS_TXEN) {
+    stub_radio.TASKS_TXEN = 0;
+    if (stub_radio.PACKETPTR == (uint32_t)(uintptr_t)pkt_tx) {
+      air_join = now;
+      if (observe_air_join) observe_air_join(now, pkt_tx);
+    } else stub_timer3.CC[CC_LAUNCH] = now;
+  }
+  if (air_join) {
+    if (now == air_join + TX_ADDR_US) {
+      stub_timer3.CC[CC_ADDR] = now;
+      stub_radio.EVENTS_ADDRESS = 1;
+    }
+    if (now == air_join + HX_RAMP_US + 4u * (9u + pkt_tx[0])) {
+      stub_radio.EVENTS_DISABLED = 1;
+      air_join = 0;
+    }
+  }
+  if (air_sibling_tx && stub_radio.PACKETPTR == (uint32_t)(uintptr_t)pkt_rx &&
+      stub_radio.FREQUENCY == DML_JOIN_CHANNEL && stub_radio.SHORTS == RADIO_SHORTS_READY_START_Msk) {
+    if (stub_radio.TASKS_RXEN) {
+      stub_radio.TASKS_RXEN = 0;
+      air_sibling_rx = now;
+    }
+    const uint32_t addr = air_sibling_tx + TX_ADDR_US;
+    if (air_sibling_rx && air_sibling_rx <= air_sibling_tx && now == addr + 4u * (3u + air_sibling[0])) {
+      memcpy(pkt_rx, air_sibling, sizeof air_sibling);
+      stub_timer3.CC[CC_ADDR] = addr;
+      stub_radio.CRCSTATUS = stub_radio.EVENTS_END = 1;
+      air_sibling_tx = 0;
+    }
+  }
+  if (stub_radio.PACKETPTR != (uint32_t)(uintptr_t)hx_buf || stub_radio.EVENTS_CRCOK ||
+      stub_radio.SHORTS != (RADIO_SHORTS_READY_START_Msk | RADIO_SHORTS_END_DISABLE_Msk |
+                            RADIO_SHORTS_ADDRESS_RSSISTART_Msk)) return;
+  const uint8_t *p = hx_buf + 1;
+  if (p[0] != DML_POLL && p[0] != DML_NEED) return;
+  const uint32_t start = stub_timer3.CC[CC_LAUNCH];
+  const uint32_t end = start + HX_RAMP_US + 4u * (9u + hx_buf[0]);
+  if ((air_launch == start && air_delivered) || (int32_t)(now - end) < 0) return;
+  stub_timer3.CC[CC_TXRDY] = start + HX_RAMP_US;
+  stub_radio.EVENTS_TXREADY = 1;
+  if (air_launch != start) {
+    air_launch = start;
+    air_delivered = 0; air_reply_end = 0;
+    if (p[0] == DML_NEED) {
+      void (*const step)(void) = radio_step;                /* air_need stops the clocked air while it runs */
+      air_need(p, hx_buf[0], start, end);
+      radio_step = step;
+    }
+    else if (air_tracker_poll ? air_tracker_poll(start, stub_radio.FREQUENCY, p) :
+             p[1] != air_slots - 1 || (p[3] & 1u)) {
+      const uint8_t seq = (uint8_t)(((p[2] + 1u) & DML_F_SEQ_MASK) | (p[2] & DML_F_DSEQ));
+      const uint8_t reply[] = { DML_RESP_HDR, DML_RESP, p[1], seq, 0, 0, 0 };
+      memcpy(air_reply, reply, sizeof reply);
+      air_reply_addr = end + 175u;
+      air_reply_end = air_reply_addr + 4u * (3u + DML_RESP_HDR);
+    }
+  }
+  if (!air_reply_end || (int32_t)(now - air_reply_addr) < 0) return;
+  stub_radio.EVENTS_RXREADY = 1;
+  stub_radio.EVENTS_ADDRESS = 1;
+  stub_timer3.CC[CC_ADDR] = air_reply_addr;
+  if ((int32_t)(now - air_reply_end) < 0) return;
+  memcpy(hx_buf, air_reply, air_reply[0] + 1u);
+  air_delivered = 1; stub_radio.EVENTS_CRCOK = 1;
+}
+
+static void repeater_main(uint8_t pinned, uint8_t present, int slots)
+{
+  const uint32_t start = 100000;
+  reset_all(start);
+  memset(sy_peer, 0, sizeof sy_peer);
+  memset(sats, 0, sizeof sats); memset(rly, 0, sizeof rly); memset(loss16, 0, sizeof loss16);
+  memset(sl, 0, sizeof sl); memset(&pairs, 0, sizeof pairs); memset(&sizing, 0, sizeof sizing);
+  memset(ru_fast, 0, sizeof ru_fast); memset(ru_slow, 0, sizeof ru_slow);
+  memset(ru_polls, 0, sizeof ru_polls); memset(ru_lost, 0, sizeof ru_lost); memset(ru_taken, 0, sizeof ru_taken);
+  memset(ex_hist, 0, sizeof ex_hist); memset(kept, 0, sizeof kept);
+  memset(&stub_radio, 0, sizeof stub_radio); memset(&stub_timer3, 0, sizeof stub_timer3);
+  ru_ms = sizing_ms = last_join_ms = start;
+  ru_on = ru_win_s = ru_backoff_s = ru_win_lost = ru_win_taken = 0;
+  sy_off = sy_cnt = sy_n = sy_slot8 = sy_r8 = sy_next_r8 = sy_anchor_new = sy_sibling_rx = 0;
+  sy_probe_left = sy_probe_shift = sy_root_misses = 0;
+  sy_mode = SY_ALONE; net_base = 1; link_on = 1;
+  sat_r = sat_next_ok = sat_auto = rc_state = rr_len = join_cyc = 0;
+  sv_started = 1; sv_search = sv_coast_run = sv_auto = rq_new = rq_any = rq_out_len = 0;
+  ex_budget = ex_cycles = ex_hn = 0; tmode_req = 3; test_drop_pct = test_skip = ghost = 0;
+  pairs.r.sat_mask = sat_on = pinned; pairs.r.flags = ROLE_F_NO_AUTO; pairs_dirty = role_run = 0;
+  for (int i = 0; i < slots; i++) {
+    pairs.used |= 1u << i;
+    pairs.radio[i] = 0x6A000026u;
+    sl[i].active = 1; sl[i].last_resp_ms = start; sl[i].last_seq = 7;
+  }
+  t_c = stub_timer3.CC[0] = start * 1000u; cycle_len = 0;
+  air_slots = (uint8_t)slots; air_repeaters = present;
+  memset(air_needs, 0, sizeof air_needs);
+  air_need_end = air_sibling_tx = air_sibling_rx = 0;
+  memset(air_cap, 0, sizeof air_cap);
+  air_dense = air_delivered = 0; air_join = air_launch = air_outside = 0;
+  run_radio_clock = 1; radio_step = repeater_air;
+}
+
+static uint32_t follower_beacon, follower_beacon_interval;
+static uint32_t follower_revert_at, follower_steady_interval;
+static uint8_t follower_steady_slot;
+
+static void follower_recovery_air(void)
+{
+  const uint32_t now = stub_timer3.CC[0];
+  ms_ticks = now / 1000u;
+  if (stub_radio.TASKS_DISABLE) air_sibling_rx = 0;
+  if (now == follower_beacon + TX_ADDR_US + 4u * (3u + DML_JOIN_LEN_S) + 1u) {
+    if (follower_beacon == follower_revert_at)
+      follower_beacon_interval = follower_steady_interval;
+    follower_beacon += follower_beacon_interval;
+    if (follower_beacon == follower_revert_at)
+      air_sibling[1 + 31] = follower_steady_slot;
+    air_sibling_tx = follower_beacon;
+  }
+  repeater_air();
+}
+
+/* A follower misses the leader's JOIN that announces slot `to`. After shift_beacons JOINs on the changed grid
+   the leader announces `from` again and keeps that phase (0: it stays on `to`). Rank 2 has a lower follower in
+   its table, so its count 2 is a sibling turn. probe: its first probe turn (0: from its base). A pinned
+   repeater relays before the JOIN is missed. Returns 1 when the follower found the leader again without the
+   retry scan or a grid restart. */
+static int follower_restart_resume(uint8_t from, uint8_t to, unsigned shift_beacons, int rank, unsigned probe,
+                                   uint8_t pinned, uint32_t *longest)
+{
+  repeater_main(pinned, pinned, 3);
+  const uint32_t root = 1, lower = 2, reserve = 864u;
+  const uint32_t old_period = 3u * 8u * from + reserve + 700u;
+  const uint32_t new_period = 3u * 8u * to + reserve + 700u;
+  const uint32_t last_beacon = t_c - 700u;
+  uint8_t *join = air_sibling + 1;
+  memset(air_sibling, 0, sizeof air_sibling);
+  air_sibling[0] = DML_JOIN_LEN_S;
+  join[0] = DML_JOIN;
+  memcpy(join + 1, &root, sizeof root);
+  join[30] = DML_SYNC_F_LEAD;
+  join[31] = from; join[32] = 3; join[35] = reserve / 8u;
+
+  net_base = rank == 2 ? lower + 1u : lower;
+  sy_heard(join, DML_JOIN_LEN_S, last_beacon + TX_ADDR_US);
+  if (rank == 2) rank_hear(lower, DML_SYNC_F_FOLLOW);
+  sy_probe_left = (uint8_t)probe;
+  t_c -= old_period; cycle_len = old_period;
+  follower_steady_slot = from;
+  follower_steady_interval = follower_beacon_interval = SYNC_EVERY * old_period;
+  follower_beacon = last_beacon + follower_steady_interval;
+  follower_revert_at = 0;
+  air_sibling_tx = follower_beacon;
+  radio_step = follower_recovery_air;
+  if (pinned) {                                             /* on the old grid until its repeater relays */
+    const uint32_t warm = ms_ticks;
+    while (ms_ticks - warm < 3000u && !(ru_on && sats[0].sreps >= 8u)) link_poll();
+    CHECK(ru_on && sats[0].sreps >= 8u && sy_mode == SY_FOLLOW && !sy_behind,
+          "the follower's repeater relays before the missed JOIN (%u SREPs)", sats[0].sreps);
+  }
+  /* The JOIN that announces the change is lost. The next ones come on the new grid. */
+  join[31] = shift_beacons == 1 ? from : to;
+  follower_beacon_interval = SYNC_EVERY * new_period;
+  follower_beacon += follower_beacon_interval;
+  /* The JOIN that goes back is still sent on the changed grid. Later JOINs keep that phase. */
+  follower_revert_at = shift_beacons ? follower_beacon + (shift_beacons - 1) * follower_beacon_interval : 0;
+  air_sibling_tx = follower_beacon;
+  sy_disc_ms = ms_ticks; sy_behind = sy_lost = 0;
+  const uint32_t start_ms = ms_ticks, heard_before = sy_hits0(), relayed = sats[0].sreps;
+  const uint32_t period = shift_beacons ? old_period : new_period;
+  uint32_t previous_poll = 0, max_gap = 0;
+  while (ms_ticks - start_ms < 700u) {
+    link_poll();
+    uint32_t gap = air_launch - previous_poll;
+    if (previous_poll && gap > max_gap) max_gap = gap;
+    previous_poll = air_launch;
+  }
+  CHECK(sy_mode == SY_FOLLOW && sy_rank == rank && !sy_lost && sy_period() == period && sy_hits0() > heard_before,
+        "changed slot %u -> %u us (revert after %u JOINs, rank %d): follower reacquires the leader and adopts its current tuple",
+        from * 8u, to * 8u, shift_beacons, rank);
+  if (pinned) CHECK(ru_on && sats[0].sreps > relayed, "the repeater keeps relaying while the follower recovers");
+  *longest = max_gap;
+  return !sy_behind && sy_disc_ms == start_ms && max_gap < 2u * period;
+}
+
+static void test_follower_restart_resume(uint8_t from, uint8_t to, unsigned shift_beacons, uint8_t pinned)
+{
+  uint32_t gap;
+  const int found = follower_restart_resume(from, to, shift_beacons, 1, 0, pinned, &gap);
+  CHECK(found, "changed slot %u -> %u us (revert after %u JOINs%s): no discovery or grid restart, longest POLL gap %u us, restarts %u",
+        from * 8u, to * 8u, shift_beacons, pinned ? ", relaying" : "", gap, sy_behind);
+  printf("  changed slot %u -> %u us (revert after %u JOINs%s): longest POLL gap %u us, restarts %u, sync losses %u\n",
+         from * 8u, to * 8u, shift_beacons, pinned ? ", relaying" : "", gap, sy_behind, sy_lost);
+}
+
+/* Once the leader is back on the old slot its JOIN stays at one count and offset of the follower's stale grid.
+   A tail listen takes it from 700 us before a tail until a JOIN no longer ends inside the listen. Every other
+   offset is among the POLL slots, where only the retry scan finds it: those phases are printed, not required.
+   Rank 2 listens at every tail but its own beacon's (count 4). */
+static void test_follower_restart_phases(void)
+{
+  static const struct { uint8_t from, to; uint16_t tails; } sweep[] = {   /* bit k: found after k shifted JOINs */
+    { 91, 97, 1u << 3 | 1u << 6 },                          /* 6: 584 us before count 2's tail, a sibling turn */
+    { 97, 103, 1u << 3 | 1u << 7 | 1u << 8 | 1u << 9 },     /* 7 on: the 7th passes 280 us after count 2's tail */
+    { 97, 91, 1u << 7 },
+    { 103, 97, 1u << 4 | 1u << 7 | 1u << 8 | 1u << 9 },
+  };
+  for (unsigned i = 0; i < sizeof sweep / sizeof *sweep; i++) {
+    char tails[32] = "", scan[32] = "";
+    for (unsigned k = 2; k <= 9; k++) {
+      uint32_t gap;
+      const int found = follower_restart_resume(sweep[i].from, sweep[i].to, k, 2, 0, 0, &gap);
+      if ((sweep[i].tails >> k) & 1)
+        CHECK(found, "rank 2, slot %u -> %u us and back after %u JOINs: no discovery or grid restart, longest POLL gap %u us, restarts %u",
+              sweep[i].from * 8u, sweep[i].to * 8u, k, gap, sy_behind);
+      char *list = found ? tails : scan;
+      sprintf(list + strlen(list), " %u", k);
+    }
+    printf("  rank 2, slot %u -> %u us and back after k JOINs: tail listens find k =%s; the retry scan k =%s\n",
+           sweep[i].from * 8u, sweep[i].to * 8u, tails, scan);
+  }
+
+  /* Rank 1 beacons at count 2 itself. Its probe turns listen there instead, every 5 to 8 beacons, so a JOIN
+     584 us before that tail is found when a probe turn falls in the last 125 ms before the retry scan. */
+  unsigned own = 0;
+  for (unsigned probe = 1; probe <= 8; probe++) {
+    uint32_t gap;
+    own += (unsigned)follower_restart_resume(91, 97, 6, 1, probe, 0, &gap);
+  }
+  printf("  rank 1, leader's JOIN at its own beacon turn: a probe turn finds it for %u of 8 first probe turns\n", own);
+  CHECK(own >= 6, "a probe turn hears the leader at the follower's own beacon turn (%u of 8 probe phases)", own);
+}
+
+/* A sibling turn drops every JOIN but a lower follower's, until the leader's JOINs are missed. */
+static void test_sibling_turn_recovery(void)
+{
+  repeater_main(0, 0, 3);
+  const uint32_t root = 0x01010101u, lower = 0x01010105u;
+  net_base = 0x41010105u;
+  uint8_t lead[DML_JOIN_LEN_S] = { DML_JOIN };
+  memcpy(lead + 1, &root, sizeof root);
+  lead[30] = DML_SYNC_F_LEAD; lead[31] = 91; lead[32] = 3; lead[33] = 37; lead[35] = 108;
+  sy_heard(lead, sizeof lead, t_c);
+  rank_hear(lower, DML_SYNC_F_FOLLOW);
+  sy_decide(3, 0);
+  const uint32_t anchor = sy_anchor, heard = sy_hits0(), ta = t_c + 123456u;
+  sy_anchor_new = 0;
+  CHECK(sy_mode == SY_FOLLOW && sy_rank == 2 && anchor == t_c - TX_ADDR_US - 37u + 700u, "fixture follows at rank 2");
+
+  sy_sibling_rx = 1;
+  sy_root_misses = SYNC_RECOVER_MISSES - 1u;
+  lead[31] = 97;
+  sy_heard(lead, sizeof lead, ta);
+  CHECK(sy_anchor == anchor && sy_hits0() == heard && sy_slot8 == 91 && sy_root_misses == SYNC_RECOVER_MISSES - 1u,
+        "a sibling turn ignores the leader after one missed JOIN");
+  sy_root_misses = SYNC_RECOVER_MISSES;
+  rank_hear(lower, DML_SYNC_F_LEAD);                       /* a follower that claims to lead */
+  rank_hear(1, DML_SYNC_F_LEAD);                           /* a lower leader: left to the count-0 window */
+  rank_hear(lower, DML_SYNC_F_FOLLOW);
+  CHECK(sy_anchor == anchor && sy_hits0() == heard && sy_root == root && sy_root_misses == SYNC_RECOVER_MISSES,
+        "with the leader's JOINs missed a sibling turn still takes no timing from anyone else");
+  sy_heard(lead, sizeof lead, ta);
+  CHECK(sy_anchor == ta - TX_ADDR_US - 37u + 700u && sy_anchor_new && sy_hits0() == heard + 1u && sy_slot8 == 97 &&
+        !sy_root_misses && sy_root == root,
+        "with the leader's JOINs missed a sibling turn re-anchors from its JOIN (address time, its lag)");
+  sy_sibling_rx = 0;
+
+  /* The sibling listen opens 700 us before the tail only late in a run of missed JOINs. */
+  static const struct { uint8_t misses; uint16_t age, lead_us; } open[] = {
+    { 0, 400, 200 }, { SYNC_RECOVER_MISSES, 374, 200 }, { SYNC_RECOVER_MISSES, 375, 700 },
+  };
+  for (unsigned i = 0; i < sizeof open / sizeof *open; i++) {
+    sy_root_misses = open[i].misses; sy_root_ms = ms_ticks - open[i].age;
+    period_us = sy_period();
+    const uint32_t tail = t_c + period_us - 700u;
+    stub_timer3.CC[0] = tail - 1000u;
+    air_sibling_rx = 0; air_sibling_tx = tail + 5000u;     /* (nothing on the air: only the listen's start) */
+    sy_window(0, SY_RX_SIBLING);
+    const uint32_t lead_us = tail - air_sibling_rx;
+    CHECK(air_sibling_rx && lead_us <= open[i].lead_us && lead_us + 20u > open[i].lead_us,
+          "sibling listen with %u missed JOINs, %u ms after the last: opens %u us before the tail (expected %u)",
+          open[i].misses, open[i].age, lead_us, open[i].lead_us);
+  }
+  air_sibling_tx = 0;
+}
+
+/* A spare listen needs room for a whole JOIN. A JOIN that would still fit is taken with 350 us left. */
+static void test_recovery_listen_room(void)
+{
+  static const uint16_t left[] = { 350, 250 };
+  for (unsigned i = 0; i < 2; i++) {
+    repeater_main(0, 0, 3);
+    const uint32_t root = 1;
+    net_base = 2;
+    uint8_t *join = air_sibling + 1;
+    memset(air_sibling, 0, sizeof air_sibling);
+    air_sibling[0] = DML_JOIN_LEN_S;
+    join[0] = DML_JOIN;
+    memcpy(join + 1, &root, sizeof root);
+    join[30] = DML_SYNC_F_LEAD; join[31] = 91; join[32] = 3; join[35] = 108;
+    sy_heard(join, DML_JOIN_LEN_S, t_c);
+    const uint32_t heard = sy_hits0();
+    sy_root_misses = SYNC_RECOVER_MISSES;
+    period_us = sy_period();
+    const uint32_t end = t_c + period_us - 700u + 600u;
+    stub_timer3.CC[0] = end - left[i];                      /* a POLL or NEED ran this late */
+    air_sibling_rx = 0; air_sibling_tx = end - left[i] + 40u;
+    sy_window(0, SY_RX_RECOVER);
+    CHECK(left[i] >= 300u ? air_sibling_rx && sy_hits0() == heard + 1u && !sy_root_misses
+                                         : !air_sibling_rx && sy_hits0() == heard && sy_root_misses == SYNC_RECOVER_MISSES,
+          "spare listen with %u us left: %s", left[i], left[i] >= 300u ? "takes the JOIN" : "not started");
+    air_sibling_tx = 0;
+  }
+}
+
+/* A follower's JOIN gives the group six-slot test a 5.788 ms zero-reserve grid. */
+static void repeater_peer(uint32_t base, uint8_t r8)
+{
+  uint8_t beacon[DML_JOIN_LEN_S] = { DML_JOIN };
+  memcpy(beacon + 1, &base, sizeof base);
+  beacon[28] = 106; beacon[29] = 6; beacon[30] = DML_SYNC_F_FOLLOW; beacon[34] = r8;
+  sy_heard(beacon, sizeof beacon, t_c);
+}
+
+static void repeater_cycle(void)
+{
+  repeater_peer(2, 0);
+  repeater_peer(3, 0);
+  link_poll();
+  ms_ticks = (t_c + cycle_len) / 1000u;
+}
+
+static void test_repeater_controls(uint8_t pinned)
+{
+  repeater_main(pinned, pinned, 6);
+  const uint32_t start = ms_ticks;
+  uint32_t relaying = 0, first_room = 0, first_relay = 0, trace = 2166136261u;
+  uint32_t last_need[DML_SAT_MAX] = { 0 };
+  uint8_t coast[DML_SAT_MAX] = { 0 };
+  unsigned ix = 0, max_gap = 0; int searched = 0;
+  while (ms_ticks - start < 12000u) {
+    repeater_cycle();
+    if (ru_on && !relaying) relaying = t_c / 1000u - start;
+    if (sy_r8 && !first_room) first_room = t_c / 1000u - start;
+    if (!first_relay && (sats[0].acc || sats[1].acc)) first_relay = t_c / 1000u - start;
+    for (int sid = 0; sid < DML_SAT_MAX; sid++) {
+      if (!ru_on || !((pinned >> sid) & 1) || air_needs[sid] != last_need[sid]) {
+        coast[sid] = 0; last_need[sid] = air_needs[sid];
+        continue;
+      }
+      /* Coast a cycle in the actual repeater state machine if this repeater missed its NEED. */
+      const NRF_TIMER_Type timer = stub_timer3;
+      const NRF_RADIO_Type radio = stub_radio;
+      radio_step = NULL;
+      sv_started = 1; sv_isr_ms = sv_heard_ms = ms_ticks; sp_phase = SP_RX;
+      sv_search = 0; sv_coast_run = coast[sid]; sv_tcs = t_c; sv_period = cycle_len;
+      stub_timer3.CC[0] = t_c + cycle_len - 59u;
+      sat_poll();
+      searched |= sv_search; coast[sid] = sv_coast_run;
+      if (coast[sid] > max_gap) max_gap = coast[sid];
+      stub_timer3 = timer; stub_radio = radio;
+      radio_step = repeater_air;
+    }
+    trace = (trace ^ sy_need_r8) * 16777619u;
+    trace = (trace ^ sy_r8) * 16777619u;
+    trace = (trace ^ cycle_len) * 16777619u;
+    trace = (trace ^ ru_on) * 16777619u;
+    ix++;
+  }
+  printf("  control %s: %u cycles, relaying %u ms, reserve %u ms/%u us, first relay %u ms, trace %08x\n",
+         pinned == 3 ? "two healthy" : pinned ? "healthy" : "none", ix, relaying, first_room, sy_r8 * 8u, first_relay, trace);
+  CHECK(pinned ? ru_on && first_room && first_relay && !ru_backoff_s : !ru_on && !sy_r8 && !air_needs[0] && !air_needs[1],
+        "%s control kept its expected relaying and reserve", pinned ? "healthy" : "no repeater");
+  if (pinned) {
+    printf("  healthy repeaters: at most %u cycles without a NEED while relaying starts or is on\n", max_gap);
+    CHECK(max_gap < SV_COAST_MAX && !searched, "healthy repeater never returns to JOIN search while relaying");
+  }
+}
+
+static void test_sync_absent_repeaters(void)
+{
+  repeater_main(1, 0, 6);
+  const uint32_t start = ms_ticks, returned = start + 12000u;
+  const uint32_t end = start + 38500u;
+  satst_t followers[2] = { { .quiet = SAT_ABSENT_N }, { .quiet = SAT_ABSENT_N } };
+  sats[0].quiet = SAT_ABSENT_N;                            /* start in the outage state */
+  uint32_t demand = 0, room = 0, got[3] = { 0 }, backoff = 0;
+  int zero_at_return = 0;
+  while (ms_ticks < end) {
+    if (!air_repeaters && ms_ticks >= returned) {
+      zero_at_return = !ru_on && !sy_r8;
+      air_repeaters = 1;
+    }
+    const uint32_t now = ms_ticks;
+    repeater_cycle();
+    if (ru_backoff_s && !backoff) backoff = now - start;
+    if (air_repeaters && ru_on && !demand) demand = now - start;
+    if (demand && sy_r8 && !room) room = now - start;
+    if (sats[0].sreps && !got[0]) got[0] = now - start;
+    if (ru_on) {
+      const uint32_t after = stub_timer3.CC[0], slots_end = t_c + sy_n * slot_us;
+      const satst_t leader = sats[0];
+      const uint8_t leader_cycle = cycle;
+      for (int i = 0; i < 2; i++) {
+        sats[0] = followers[i];
+        stub_timer3.CC[0] = slots_end - 30u;
+        air_launch = 0;
+        cycle = (uint8_t)(leader_cycle + 5u * (i + 1u));
+        need_round(i == 0 ? 1 : 0, 3, slots_end, slots_end);
+        followers[i] = sats[0];
+        if (sats[0].sreps && !got[i + 1]) got[i + 1] = now - start;
+      }
+      cycle = leader_cycle;
+      sats[0] = leader;
+      stub_timer3.CC[0] = after;
+    }
+  }
+  const uint32_t last = got[0] > got[1] ? got[0] : got[1];
+  const uint32_t all = last > got[2] ? last : got[2];
+  printf("  outage: backoff %u ms, return %u ms, demand %u ms, reserve %u ms, first SREPs %u/%u/%u ms\n",
+         backoff, returned - start, demand, room, got[0], got[1], got[2]);
+  CHECK(zero_at_return && backoff >= RU_USELESS_S * 1000u && demand > returned - start,
+        "real useless/backoff logic returns to zero before the repeaters return");
+  CHECK(room && room - demand <= 2u * SYNC_EVERY * PERIOD_MAX_US / 1000u,
+        "reserve rises from zero within two JOIN intervals (%u to %u ms)", demand, room);
+  CHECK(got[0] && got[1] && got[2] && all - room < 3000 && ru_on && !ru_backoff_s,
+        "all three repeaters recover and relaying survives the next useless window: %u/%u/%u SREPs",
+        sats[0].sreps, followers[0].sreps, followers[1].sreps);
+  CHECK(!air_outside, "absent probes leave the JOIN window clear (%u overlaps)", air_outside);
+}
+
+/* Exercise a full 10-sequence NEED with only repeater 1 back, at the end of the late-POLL budget. */
+static void test_repeater_probe_room(void)
+{
+  repeater_main(3, 0, DML_SLOTS);
+  sats[0].quiet = sats[1].quiet = SAT_ABSENT_N;
+  const uint32_t start = ms_ticks;
+  while (ms_ticks - start < 1500u) repeater_cycle();
+  const uint32_t slots_end = t_c + sy_n * slot_us;
+  const uint16_t wanted = (uint16_t)((1u << DML_SLOTS) - 1u);
+  air_dense = 1; air_repeaters = 2; air_outside = 0;
+  cycle = SAT_ABSENT_EVERY / 2;
+  stub_timer3.CC[0] = slots_end + 560u + 36u;             /* late POLL, then late on the CPU */
+  need_round(wanted, wanted, slots_end + 560u, slots_end);
+  CHECK(sat_absent(0) && !sat_absent(1) && air_cap[1] >= 31 && air_reply[0] >= 31 && !air_outside,
+        "late 10-slot probe fits a 31-byte SREP from repeater 1 (cap %u, %u replies, %u overlaps)",
+        air_cap[1], sats[1].sreps, air_outside);
+  printf("  late 10-slot probe: %u us reserve, cap %u, %u SREPs\n", sy_r8 * 8u, air_cap[1], sats[1].sreps);
+
+  /* With no reserve even the empty NEED would have to use the JOIN window. */
+  sat_on = 1;
+  sat_len = slots_end - t_c + SAT_JOIN_US;
+  cycle = 0; stub_timer3.CC[0] = slots_end; air_outside = 0;
+  need_round(0, wanted, slots_end, slots_end);
+  CHECK(!air_outside, "a zero-reserve absent probe cannot transmit into JOIN (%u overlaps)", air_outside);
+}
+
+/* A dense late probe uses some of the early listen window. The lower sibling still starts at JOIN. */
+static void test_repeater_probe_sibling(void)
+{
+  repeater_main(1, 1, DML_SLOTS);
+  sats[0].quiet = SAT_ABSENT_N;
+  const uint32_t root = 1, lower = 2;
+  net_base = 3;
+  rank_hear(root, DML_SYNC_F_LEAD);
+  rank_hear(lower, DML_SYNC_F_FOLLOW);
+  const uint32_t anchor = sy_anchor;
+  ms_ticks++;
+  sy_slot8 = 106; sy_n = DML_SLOTS; sy_r8 = 144; sy_cnt = 2; sy_in = 1;
+  period_us = sat_len = sy_period();
+  sy_decide(DML_SLOTS, 1);
+  int tx, rx;
+  sy_schedule(&tx, &rx);
+  const uint32_t slots_end = t_c + sy_n * sy_slot8 * 8u;
+  const uint32_t join = t_c + period_us - SAT_JOIN_US;
+  const uint16_t wanted = (uint16_t)((1u << DML_SLOTS) - 1u);
+  air_dense = 1;
+  stub_timer3.CC[0] = slots_end + 596u;
+  need_round(wanted, wanted, slots_end + 560u, slots_end);
+
+  memset(air_sibling, 0, sizeof air_sibling);
+  air_sibling[0] = DML_JOIN_LEN_S; air_sibling[1] = DML_JOIN; air_sibling[31] = DML_SYNC_F_FOLLOW;
+  memcpy(air_sibling + 2, &lower, sizeof lower);
+  air_sibling_tx = join;
+  sy_window(tx, rx);
+  const long margin = (long)(int32_t)(join - air_sibling_rx);
+  printf("  sibling JOIN on probe cycle: SREP ends %u us before JOIN, RX starts %ld us before JOIN\n",
+         join - air_reply_end, margin);
+  CHECK(sats[0].sreps == 1 && !air_outside && rx == SY_RX_SIBLING && margin > 0 && margin < 200 &&
+        sy_peer[1].base == lower && sy_peer[1].ms == ms_ticks && sy_rank == 2 && sy_anchor == anchor,
+        "a late dense probe leaves time for a sibling JOIN and rank refresh");
+}
+
+/* Repeater 1 supplies the reserve and still has a NEED after the returning repeater's dense probe. */
+static void test_repeater_mixed_probe(unsigned late, int fits)
+{
+  repeater_main(3, 3, DML_SLOTS);
+  sats[0].quiet = SAT_ABSENT_N;
+  max_resp = 100;                                            /* one healthy ID requests 864 us in step */
+  const uint32_t reserve = (sat_reserve() + SAT_JOIN_US - SAT_TAIL_US + 7u) & ~7u;
+  const uint32_t slots_end = t_c + 848u * DML_SLOTS;
+  const uint16_t wanted = (uint16_t)((1u << DML_SLOTS) - 1u);
+  sy_in = 1; sat_len = slots_end - t_c + reserve + SAT_JOIN_US;
+  air_dense = 1; cycle = 0;
+  stub_timer3.CC[0] = slots_end + 80u;
+  need_round(wanted, wanted, slots_end + late, slots_end);
+  printf("  mixed probe at +%u us: %u us reserve, ID 0 cap %u, %u SREPs, NEEDs %u/%u, %u overlaps\n",
+         late, reserve, air_cap[0], sats[0].sreps, air_needs[0], air_needs[1], air_outside);
+  CHECK(reserve == 864u && air_needs[0] == 1 && air_needs[1] == 1 && !sat_absent(1) && !air_outside,
+        "mixed round schedules both NEEDs with the healthy repeater's reserve");
+  CHECK(fits ? air_cap[0] == 31 && sats[0].sreps == 1 && !sat_absent(0) : air_cap[0] == 0 && sat_absent(0),
+        "mixed 10-slot probe %s at +%u us", fits ? "recovers" : "waits for room", late);
+}
+
+/* With one short adaptive slot, a lost maximum-size answer can delay the NEED past its budget.
+   A probe must have a chance on a different cycle even when the same tracker always loses on even cycles. */
+static void test_repeater_probe_phase(void)
+{
+  repeater_main(1, 0, 1);
+  sats[0].quiet = SAT_ABSENT_N;
+  const uint32_t start = ms_ticks, back = start + 1500u;
+  uint32_t recovered = 0;
+  while (ms_ticks - start < 3000u) {
+    const uint32_t now = ms_ticks;
+    air_repeaters = now >= back;
+    repeater_peer(2, 0);
+    sy_peer[0].slot8 = 1; sy_peer[0].n = 1;
+    ex_budget = 550;                                    /* a short measured slot, with a 250-byte answer limit */
+    link_poll();
+    ms_ticks = (t_c + cycle_len) / 1000u;
+    if (sats[0].sreps && !recovered) recovered = now - back;
+  }
+  CHECK(recovered && recovered < 500u && !air_outside,
+        "short adaptive slot: a phase with room for a probe recovers in under 500 ms (saw %u ms)", recovered);
+  printf("  short-slot probe: %u ms after return, %u us slot, %u overlaps\n", recovered, slot_us, air_outside);
+}
+
+/* The command arrives after the leader has already announced its reserve for this cycle. */
+static void test_repeater_late_command(void)
+{
+  repeater_main(1, 0, 1);
+  sats[0].quiet = SAT_ABSENT_N;                              /* pinned but off phase on cycle 2 */
+  cycle = 1;
+  ex_budget = 624;                                          /* 744 us adaptive slot with a 250-byte cap */
+  repeater_peer(2, 108);
+  sy_peer[0].slot8 = 93; sy_peer[0].n = 1;
+  sy_mode = SY_LEAD; sy_cnt = 1; sy_slot8 = 93; sy_n = 1; sy_r8 = 108;
+  cycle_len = sy_period();
+  stub_timer3.CC[0] = t_c + cycle_len - 100u;
+
+  const uint8_t cmd[64] = { 0x43, 1, 1, 2, 0x01, 0x80 };
+  uint8_t out[61] = { 0 }, status = 0;
+  CHECK(link_cmd(cmd, out, &status) && !status && out[0] == 1 && !sats[1].quiet,
+        "manager queues a command for disabled repeater 1 with fresh quiet state");
+  link_poll();
+  const uint32_t slots_end = t_c + slot_us;
+  const uint32_t late = sl[0].poll_t + 4u * (9u + DML_POLL_HDR + sl[0].down_sent) +
+                        400u + 4u * (9u + max_resp) - slots_end;
+  CHECK(sy_in && sy_r8 * 8u == 864 && slot_us == 744 && max_resp == 250 && !sl[0].down_sent && late == 760,
+        "late command fixture uses the announced 864 us reserve and a 760 us late-POLL guard (got %u us)", late);
+  const long overrun = air_need_end ? (long)(int32_t)(air_need_end - sy_tail) : 0;
+  printf("  late command to disabled ID 1: %u NEEDs, %ld us into JOIN\n", air_needs[1], overrun);
+  CHECK(rc_state == 1 && !air_needs[0] && !air_needs[1] && !air_outside,
+        "late command waits for the next cycle (%u NEEDs, %ld us into JOIN)", air_needs[1], overrun);
+}
+
+static void test_repeater_cold_command(void)
+{
+  repeater_main(1, 1, 6);
+  repeater_cycle();
+  const uint32_t start = ms_ticks;
+  uint8_t cmd[64] = { 0x43, 1, 0, 2, 0x01, 0x80 }, out[61] = { 0 }, status = 0;
+  CHECK(sy_mode == SY_LEAD && !sy_r8 && link_cmd(cmd, out, &status) && !status && out[0] == 1,
+        "manager queues a repeater info query on a leader at reserve zero");
+  const uint8_t seq = out[1];
+  uint8_t info[64] = { 0x01, 0x80, 0, 'O', 'H', 'D', 'G' }, request[64];
+  int length = 0;
+  cmd[2] = 0xFF; cmd[3] = 0;
+  do {
+    repeater_cycle();
+    if (link_remote_take(request) == 2 && request[0] == 0x01 && request[1] == 0x80)
+      link_remote_reply(info, sizeof info);
+    link_cmd(cmd, out, &status);
+    if (out[0] == 2 && out[1] == seq) length = out[2];
+  } while (!length && ms_ticks - start < 3000u);
+  CHECK(length == sizeof info && !memcmp(out + 3, info, 58) && ms_ticks - start < 3000u,
+        "manager gets the repeater info reply in under 3000 ms (%u ms, %d bytes)", ms_ticks - start, length);
+  cmd[3] = 58;
+  CHECK(link_cmd(cmd, out, &status) && !memcmp(out + 3, info + 58, 6), "manager can read the rest of that reply");
+  printf("  cold manager info: %u ms, %d bytes\n", ms_ticks - start, length);
+}
+
+static void test_repeater_restart(void)
+{
+  repeater_main(1, 1, 6);
+  const uint8_t healthy = (uint8_t)((sat_reserve() + SAT_JOIN_US - SAT_TAIL_US + 7u) / 8u);
+  CHECK(!sy_r8, "restarted leader starts at zero reserve");
+  repeater_peer(2, healthy);
+  link_poll();
+  CHECK(sy_mode == SY_LEAD && sy_r8 == healthy,
+        "restarted leader takes its healthy follower's full reserve on the first cycle");
+
+  /* The follower's local demand goes into its JOIN even if the leader still announces zero. */
+  repeater_main(1, 0, 6);
+  net_base = 2; sats[0].quiet = SAT_ABSENT_N;
+  uint8_t lead[DML_JOIN_LEN_S] = { DML_JOIN, 1 };
+  lead[28] = lead[31] = 106; lead[29] = lead[32] = 6; lead[30] = DML_SYNC_F_LEAD;
+  const uint32_t start = ms_ticks;
+  for (unsigned i = 0; ms_ticks - start < 1500u; i++) {
+    if (i % SYNC_EVERY == 0) sy_heard(lead, sizeof lead, t_c + cycle_len - SAT_JOIN_US + TX_ADDR_US);
+    link_poll();
+    ms_ticks = (t_c + cycle_len) / 1000u;
+  }
+  uint8_t follow[DML_JOIN_LEN_S];
+  memcpy(follow, pkt_tx + 1, sizeof follow);
+  CHECK(sy_mode == SY_FOLLOW && !sy_r8 && follow[30] == DML_SYNC_F_FOLLOW && follow[34] > 0,
+        "absent follower requests probe reserve even at shared zero (advertises %u us)", follow[34] * 8u);
+
+  repeater_main(1, 0, 6);
+  sy_heard(follow, sizeof follow, t_c);
+  link_poll();
+  CHECK(sy_mode == SY_LEAD && sy_r8 && sy_r8 == follow[34],
+        "restarted leader takes the absent follower's entire probe reserve on its first cycle (got %u us)", sy_r8 * 8u);
+  printf("  leader restart: first cycle reserve %u us (healthy), %u us (absent follower)\n",
+         healthy * 8u, sy_r8 * 8u);
+}
+
+/* Tracker receive clock: anchor at POLL ADDRESS, then round elapsed time using the
+ * quantized advertised period. Advance even when the POLL is on a different channel. */
+static struct coast_rx {
+  uint64_t anchor;
+  uint16_t mask, period;
+  uint8_t tag, have;
+} coast[DML_SLOTS];
+static struct coast_poll {
+  uint32_t time;
+  uint8_t tag, tx, rx, normal, heard, direct;
+} coast_log[DML_SLOTS][32];
+static unsigned coast_n[DML_SLOTS];
+static uint32_t coast_epoch;
+static int coast_ppm, coast_drop;
+static int coast_air_poll(uint32_t start, uint8_t ch, const uint8_t *p)
+{
+  const unsigned slot = p[1];
+  struct coast_rx *rx = &coast[slot];
+  const uint32_t elapsed = start + TX_ADDR_US - coast_epoch;
+  const uint64_t now = (uint64_t)((int64_t)elapsed + (int64_t)elapsed * coast_ppm / 1000000);
+  uint8_t listen = ch;                                      /* the first POLL starts a joined fixture */
+  if (rx->have) {
+    const uint32_t dt = (uint32_t)(now - rx->anchor);
+    uint32_t hops = (dt + rx->period / 2u) / rx->period;
+    if (!hops) hops = 1;                                    /* RX goes straight to tag + 1 on a valid POLL */
+    listen = dt > 1000000u ? DML_JOIN_CHANNEL : dml_channel((uint8_t)(rx->tag + hops), rx->mask);
+  }
+  const int heard = ch == listen;
+  if (heard) {
+    rx->anchor = now; rx->tag = p[3]; rx->mask = (uint16_t)(p[4] | p[5] << 8);
+    rx->period = (uint16_t)(50u * p[6]); rx->have = 1;
+  }
+  const int direct = heard && !(coast_drop & (1u << slot));
+  if (coast_n[slot] < 32)
+    coast_log[slot][coast_n[slot]] = (struct coast_poll){ start, p[3], ch, listen, cur_ch, heard, direct };
+  coast_n[slot]++;
+  return direct;
+}
+
+enum { COAST_PERIOD = 3748, COAST_OLD_MASK = 0x0417, COAST_NEW_MASK = 0x0BA8 };
+static void coast_follower(uint8_t tag, int ppm, uint8_t pinned)
+{
+  repeater_main(pinned, pinned, 3);
+  if (pinned) { ru_on = 1; ru_ms = ms_ticks; }
+  ghost = 1;
+  sy_disc_ms = ms_ticks; sy_behind = sy_lost = 0;
+  sy_my_beacon = sy_d = sy_rank = sy_root_misses = 0;
+  net_base = 2;
+  uint8_t beacon[DML_JOIN_LEN_S] = { DML_JOIN, 1 };
+  beacon[30] = DML_SYNC_F_LEAD;
+  beacon[31] = 91;                                          /* 728 us slots */
+  beacon[32] = 3;
+  beacon[35] = 108;                                         /* 864 us reserve */
+  t_c += 1000;
+  sy_heard(beacon, sizeof beacon, t_c - 700u + TX_ADDR_US);
+  CHECK(sy_mode == SY_FOLLOW && sy_period() == COAST_PERIOD, "coast fixture is a follower at 3748 us");
+  t_c -= COAST_PERIOD;
+  cycle_len = COAST_PERIOD;
+  cycle = (uint8_t)(tag - 1);
+  home = 0x0FFF; mask = next_mask = COAST_OLD_MASK; ch_eval_ms = ms_ticks;
+  memset(coast, 0, sizeof coast);
+  memset(coast_n, 0, sizeof coast_n);
+  coast_epoch = stub_timer3.CC[0]; coast_ppm = ppm; coast_drop = 0;
+  air_tracker_poll = coast_air_poll;
+}
+static void coast_cycle(void)
+{
+  ms_ticks = stub_timer3.CC[0] / 1000u;
+  link_poll();
+}
+static void coast_gap(unsigned periods)
+{
+  stub_timer3.CC[0] = coast_log[0][coast_n[0] - 1].time + periods * COAST_PERIOD;
+}
+
+static void test_coast_rebase(uint8_t tag, int ppm, int change_mask)
+{
+  coast_follower(tag, ppm, 0);
+
+  coast_cycle();
+  coast_gap(8);
+  if (change_mask) next_mask = COAST_NEW_MASK;
+  for (int n = 0; n < 4; n++) coast_cycle();
+  CHECK(sy_mode == SY_FOLLOW && sy_behind == 1 && !sy_lost, "one follower rebase in coast fixture");
+  for (unsigned i = 0; i < 3; i++) {
+    const struct coast_poll *p = coast_log[i];
+    CHECK(coast_n[i] == 5 && p[0].direct && p[0].tag == tag, "slot %u acquired its anchor", i);
+    CHECK(p[1].tag == (uint8_t)(tag + 1) && p[1].normal != p[1].rx &&
+          p[1].tx == p[1].rx && p[1].direct,
+          "slot %u first after rebase: tag %u, TX %u, nominal %u, RX %u, direct %u",
+          i, p[1].tag, p[1].tx, p[1].normal, p[1].rx, p[1].direct);
+    CHECK(p[2].tag == (uint8_t)(tag + 2) && p[2].direct &&
+          p[2].tx == p[2].normal && p[3].direct && p[3].tx == p[3].normal &&
+          p[4].direct && p[4].tx == p[4].normal,
+          "slot %u direct on attempts 2 and 3, back to nominal after recovery", i);
+
+  }
+  printf("  coast rebase tag %u: gap %u us, TX/RX %u/%u, next TX/RX %u/%u\n",
+         tag, coast_log[0][1].time - coast_log[0][0].time,
+         coast_log[0][1].tx, coast_log[0][1].rx, coast_log[0][2].tx, coast_log[0][2].rx);
+  air_tracker_poll = NULL;
+}
+
+static void test_coast_skipped_slot(void)
+{
+  coast_follower(100, 0, 0);
+
+  coast_cycle();
+  test_skip = 1u << 2;                                      /* leave slot 2 out of three plans */
+  for (int n = 0; n < 3; n++) coast_cycle();
+  test_skip = 0;
+  next_mask = COAST_NEW_MASK;
+  for (int n = 0; n < 4; n++) coast_cycle();
+  const struct coast_poll *p = coast_log[2];
+  CHECK(!sy_behind && coast_n[2] == 5 && p[1].time - p[0].time >= 4u * 3700u,
+        "slot 2 resumes after four periods, with no main rebase");
+  CHECK(p[1].tx == p[1].rx && p[1].tx != p[1].normal && p[1].direct &&
+        p[2].tx == p[2].normal && p[2].direct && p[3].direct && p[4].direct,
+        "skipped slot uses the old mask once and adopts the next mask");
+
+  air_tracker_poll = NULL;
+}
+
+static void test_coast_home_change(void)
+{
+  coast_follower(100, 0, 0);
+
+  coast_cycle();
+  coast_gap(8);
+  CHECK(!cmd_home(COAST_NEW_MASK, NULL, NULL), "accept a new, disjoint home");
+  coast_cycle();
+  const struct coast_poll *p = &coast_log[0][1];
+  CHECK(sy_behind == 1 && p->tx == p->normal && p->tx != p->rx && !p->direct,
+        "extra recovery respects a new, disjoint home");
+  air_tracker_poll = NULL;
+}
+
+static void test_coast_lost_resp(void)
+{
+  coast_follower(100, 0, 0);
+
+  coast_cycle();
+  coast_drop = 1;
+  /* Both masks use the same channel for tag 101. The tracker hears the POLL and learns the
+     new mask, while the main still holds the old mask because the RESP was lost. */
+  const uint16_t new_mask = 0x0017;
+  next_mask = new_mask;
+  coast_cycle();
+  CHECK(coast_log[0][1].heard && !coast_log[0][1].direct && sl[0].g_miss == 1,
+        "lost RESP does not prevent a valid POLL from re-anchoring the receiver");
+  coast_drop = 0;
+  coast_gap(8);
+  coast_cycle();
+  const struct coast_poll *p = &coast_log[0][2];
+  CHECK(sy_behind == 1 && p->tx == dml_channel(109, COAST_OLD_MASK) &&
+        p->rx == dml_channel(109, new_mask) && !p->direct,
+        "a lost RESP preserves the normal ghost rotation and can leave a stale anchor");
+  air_tracker_poll = NULL;
+}
+
+static void test_coast_steady(void)
+{
+  coast_follower(254, 100, 0);
+
+  for (int n = 0; n < 16; n++) coast_cycle();
+  for (unsigned i = 0; i < 3; i++) {
+    CHECK(coast_n[i] == 16 && !sy_behind && !sy_lost, "steady follower slot %u", i);
+    for (unsigned n = 0; n < coast_n[i]; n++) {
+      const struct coast_poll *p = &coast_log[i][n];
+      CHECK(p->tag == (uint8_t)(254u + n) && p->tx == p->normal && p->direct,
+            "slot %u steady through 8-bit rollover, attempt %u", i, n);
+    }
+  }
+  air_tracker_poll = NULL;
+}
+
+static uint32_t timed_join_launch;
+static uint8_t timed_join_frame[1 + DML_JOIN_LEN_S];
+
+static void capture_timed_join(uint32_t now, const uint8_t *frame)
+{
+  timed_join_launch = now;
+  memcpy(timed_join_frame, frame, sizeof timed_join_frame);
+}
+
+static void test_current_join_lag(void)
+{
+  repeater_main(0, 0, 3);
+  sy_mode = SY_LEAD;
+  sy_next_slot8 = 140; sy_next_n = 3; sy_next_r8 = 0;
+  sy_d = 77;                                                /* must not leak into the first JOIN */
+  period_us = 4060; slot_us = 1120;
+  observe_air_join = capture_timed_join;
+  const uint32_t tails[] = { UINT32_MAX - 16u, 3000000u, 3100000u, 3200000u };
+  const int delays[] = { 32, 220, -120, 650 };
+  const uint32_t expected[] = { 54, 242, 0, 672 };
+  const unsigned previous = air_join_compares;
+  for (unsigned i = 0; i < sizeof tails / sizeof tails[0]; i++) {
+    t_c = tails[i] + 700u - period_us;
+    stub_timer3.CC[0] = tails[i] + delays[i];
+    assign_left = 1; assign_slot = 0;
+    sy_window(1, SY_RX_NONE);
+    const uint32_t actual = timed_join_launch - tails[i];
+    const uint8_t lag = timed_join_frame[1 + 33];
+    const uint32_t since = timed_join_frame[1 + 19] | (uint32_t)timed_join_frame[1 + 20] << 8;
+    CHECK(timed_join_frame[0] == DML_JOIN_LEN_S && air_join_compares == previous + i + 1 &&
+          (delays[i] < 0 ? actual == 0 : actual >= (uint32_t)delays[i] + 20 && actual <= expected[i] + 5) &&
+          lag == (actual > UINT8_MAX ? UINT8_MAX : actual) && since == timed_join_launch - t_c,
+          "timed JOIN %u: lag %u, actual %u, assignment age %u", i, lag, actual, since);
+  }
+  observe_air_join = NULL;
+  radio_step = NULL; run_radio_clock = 0;
+}
+
 int main(void)
 {
   test_master_equal(0, 20000);
@@ -690,13 +1978,49 @@ int main(void)
   test_home_random(0x001F, 3000);   /* the three-dongle split: 5 + 5 + 6 */
   test_home_random(0x03E0, 3000);
   test_home_random(0xFC00, 3000);
+  test_home_random(0x000F, 3000);   /* the four-dongle split: 4 each */
+  test_home_random(0xF000, 3000);
   test_fixed();
+  test_wifi_band();
+  test_pair_import();
+  test_pair_list();
   test_tuning();
   test_repeater_mode();
   test_repeater_target();
   test_sync_cycle();
   test_sync_missed_period();
   test_sync_follower_rank();
+  test_sync_eight();
+  test_neko_repeater_default();
+  test_repeater_controls(0);
+  test_repeater_controls(1);
+  test_repeater_controls(3);
+  test_sync_absent_repeaters();
+  test_repeater_probe_room();
+  test_repeater_probe_sibling();
+  test_repeater_mixed_probe(112, 1);
+  test_repeater_mixed_probe(120, 0);
+  test_repeater_probe_phase();
+  test_repeater_late_command();
+  test_repeater_cold_command();
+  test_repeater_restart();
+  test_follower_restart_resume(91, 97, 0, 0);
+  test_follower_restart_resume(97, 91, 0, 0);
+  /* After three shifted JOIN intervals, the root stays 292/436 us ahead of a spare tail. */
+  test_follower_restart_resume(91, 97, 3, 0);
+  test_follower_restart_resume(97, 103, 3, 0);
+  test_follower_restart_resume(91, 97, 3, 1);
+  test_follower_restart_phases();
+  test_sibling_turn_recovery();
+  test_recovery_listen_room();
+  test_coast_rebase(100, 0, 0);
+  test_coast_rebase(250, -100, 1);
+  test_coast_skipped_slot();
+  test_coast_home_change();
+  test_coast_lost_resp();
+  test_coast_steady();
+  radio_step = NULL; run_radio_clock = 0;
+  test_current_join_lag();
   printf("hop_test: %d checks, %d failed\n", checks, fails);
   return fails != 0;
 }

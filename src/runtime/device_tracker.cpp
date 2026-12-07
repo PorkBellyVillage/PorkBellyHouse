@@ -888,6 +888,25 @@ void DeviceTracker::CheckHealth() {
     std::snprintf(details, sizeof details, "discarding rejected IMU calibration (gravity=%.6g alignment=%.3f deg updates=%llu)",
                   f.x[18], alignment * 57.29577951308232, static_cast<unsigned long long>(f.updateCount));
     Log(details);
+    // The light and the IMU 10+ deg apart, again and again on the same base: that base's pose in the room is
+    // the likely culprit (one learned from little light, placed half a metre and ~16 deg off, sent every device
+    // that leaned on it flying off once it lost the light). Refining loosens it for the room solver; a base
+    // that was right is solved back where it was.
+    constexpr double kMisalignRad = 10 * 0.017453292519943295, kMisalignWindow = 60;
+    constexpr int kMisalignStrikes = 3;
+    const uint32_t primary = filter_->BaseSerial(0);
+    const RoomBase* b = primary ? room_->Base(primary) : nullptr;
+    if (b && !b->origin && alignment > kMisalignRad) {
+      if (primary != misalignBase_ || Now() - misalignSince_ > kMisalignWindow) {
+        misalignBase_ = primary; misalignStrikes_ = 0; misalignSince_ = Now();
+      }
+      if (++misalignStrikes_ >= kMisalignStrikes) {
+        char why[96];
+        std::snprintf(why, sizeof why, "%s's IMU disagrees with its light by %.0f deg", id_.c_str(), alignment * 57.29577951308232);
+        room_->Refine(primary, why);
+        misalignStrikes_ = 0; misalignSince_ = Now();
+      }
+    }
   }
   ResetFilter();
 }

@@ -405,14 +405,14 @@ if(LH_BUILD_VIEWER)
                      apps/openhouse-overlay/openvr_runtime.cpp apps/openhouse-overlay/update_check.cpp
                      apps/openhouse-overlay/driver_check.cpp
                      apps/openhouse-overlay/telemetry_client.cpp apps/openhouse-overlay/log_view.cpp
-                     apps/openhouse-overlay/views.cpp)
+                     apps/openhouse-overlay/views.cpp src/common/nordic_dfu.cpp)
       target_include_directories(openhouse-overlay PRIVATE src ${OPENVR_INCLUDE_DIR})
       if(LIGHTHOUSE_INCLUDE_DIR)
         target_compile_definitions(openhouse-overlay PRIVATE LH_CHECK_LIGHTHOUSE_ABI)
       endif()
       target_link_libraries(openhouse-overlay PRIVATE lh_ui_fonts lh_common lh_report nlohmann_json::nlohmann_json ${CMAKE_DL_LIBS})
       if(WIN32)
-        target_link_libraries(openhouse-overlay PRIVATE winhttp shell32 winmm)
+        target_link_libraries(openhouse-overlay PRIVATE winhttp shell32 winmm setupapi cfgmgr32)
       endif()
       if(MSVC)
         target_link_options(openhouse-overlay PRIVATE /ENTRY:mainCRTStartup)  # a GUI app with main()
@@ -426,7 +426,7 @@ if(LH_BUILD_VIEWER)
                    apps/openhouse-installer/system.cpp apps/openhouse-installer/driver_install.cpp
                    apps/openhouse-installer/drives.cpp apps/openhouse-installer/radio.cpp
                    apps/openhouse-installer/device_type.cpp apps/openhouse-installer/self_update.cpp apps/openhouse-installer/shortcuts.cpp
-                   src/common/nordic_dfu.cpp)
+                   src/common/nordic_dfu.cpp src/common/valve_radio.cpp)
     target_include_directories(openhouse-installer PRIVATE include src apps/openhouse-overlay)
     # The udev rule it installs (Linux), from the one file the Nix package installs too.
     file(READ "${CMAKE_SOURCE_DIR}/cmake/linux/60-openhouse.rules" LH_UDEV_RULES)
@@ -462,7 +462,8 @@ if(LH_BUILD_VIEWER)
       # openhouse-updater: Doorman firmware updates (dongles, device radios, repeaters); a narrow window the
       # driver also starts (--auto) when a device's radio is too old to track with.
       add_executable(openhouse-updater WIN32 apps/openhouse-updater/main.cpp apps/openhouse-updater/ui.cpp
-                     apps/doorman-dongle-manager/dongle.cpp apps/openhouse-overlay/telemetry_client.cpp src/common/nordic_dfu.cpp)
+                     apps/doorman-dongle-manager/dongle.cpp apps/openhouse-overlay/telemetry_client.cpp src/common/nordic_dfu.cpp
+                     src/common/valve_radio.cpp)
       target_include_directories(openhouse-updater PRIVATE src src/transport/usb apps/openhouse-overlay apps/doorman-dongle-manager)
       target_link_libraries(openhouse-updater PRIVATE lh_ui_fonts lh_usb lh_common nlohmann_json::nlohmann_json)
       if(WIN32)

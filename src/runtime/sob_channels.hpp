@@ -15,6 +15,7 @@ struct SessionBase {
   BaseDynamicState dynamic;
   bool seen = false;
   double channelObservedAt = -1;
+  double heardAt = -1;   // its OOTX last decoded (a base turned off stops it)
 
   bool HasDirectChannel(int channel) const {
     return seen && !dynamic.cached && dynamic.sobChannel == channel;

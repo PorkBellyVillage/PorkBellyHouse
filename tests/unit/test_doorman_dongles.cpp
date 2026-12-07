@@ -255,7 +255,7 @@ using Access = lh::usb::UsbTransportTestAccess;
 namespace fs = std::filesystem;
 
 // Made-up devices: LHR-0000A001 ... (a config for each in the fake Steam folder).
-constexpr uint32_t kA1 = 0xA001, kA2 = 0xA002, kB1 = 0xB001;
+constexpr uint32_t kA1 = 0xA001, kA2 = 0xA002, kB1 = 0xB001, kB2 = 0xB002;
 std::string Serial(uint32_t id) {
   char s[16];
   std::snprintf(s, sizeof s, "LHR-%08X", unsigned(id));
@@ -355,7 +355,7 @@ class Doorman : public testing::Test {
     lh::usb::g_doormanNoOpenThread = false;
     fake::Reset();
     configs = fs::temp_directory_path() / ("lh-doorman-dongles-test-" + std::to_string(uint64_t(Now() * 1e6)));
-    for (uint32_t id : {kA1, kA2, kB1}) {   // the fake Steam config cache: no config is read over the radio
+    for (uint32_t id : {kA1, kA2, kB1, kB2}) {   // the fake Steam config cache: no config is read over the radio
       std::string lower = Serial(id);
       std::transform(lower.begin(), lower.end(), lower.begin(), [](unsigned char c) { return char(std::tolower(c)); });
       fs::create_directories(configs / lower);
@@ -685,17 +685,20 @@ TEST(DoormanHomesPlan, OneDongleFarAwayLosingEverywhereIsNotShortOfChannels) {
 }
 
 TEST(DoormanHomesPlan, OneTwoThreeAndMoreDongles) {
-  EXPECT_EQ(lh::usb::DoormanHomes(0), (std::vector<uint16_t>{}));
-  EXPECT_EQ(lh::usb::DoormanHomes(1), (std::vector<uint16_t>{0xFFFF}));
-  EXPECT_EQ(lh::usb::DoormanHomes(2), (std::vector<uint16_t>{0x00FF, 0xFF00}));
-  EXPECT_EQ(lh::usb::DoormanHomes(3), (std::vector<uint16_t>{0x001F, 0x03E0, 0xFC00}));
-  EXPECT_EQ(lh::usb::DoormanHomes(4), (std::vector<uint16_t>{0x001F, 0x03E0, 0xFC00, 0x001F}));
-  for (int n = 2; n <= 3; ++n) {   // every channel used, none twice, at least 5 each
+  EXPECT_EQ(lh::usb::DoormanHomes(0, false), (std::vector<uint16_t>{}));
+  EXPECT_EQ(lh::usb::DoormanHomes(1, false), (std::vector<uint16_t>{0xFFFF}));
+  EXPECT_EQ(lh::usb::DoormanHomes(2, false), (std::vector<uint16_t>{0x00FF, 0xFF00}));
+  EXPECT_EQ(lh::usb::DoormanHomes(3, false), (std::vector<uint16_t>{0x001F, 0x03E0, 0xFC00}));
+  EXPECT_EQ(lh::usb::DoormanHomes(4, false), (std::vector<uint16_t>{0x001F, 0x03E0, 0xFC00, 0x001F}));
+  EXPECT_EQ(lh::usb::DoormanHomes(3, true), (std::vector<uint16_t>{0x001F, 0x03E0, 0xFC00}));
+  EXPECT_EQ(lh::usb::DoormanHomes(4, true), (std::vector<uint16_t>{0x000F, 0x00F0, 0x0F00, 0xF000}));
+  EXPECT_EQ(lh::usb::DoormanHomes(5, true), (std::vector<uint16_t>{0x000F, 0x00F0, 0x0F00, 0xF000, 0x000F}));
+  for (int n = 2; n <= 4; ++n) {   // every channel used, none twice, at least 4 each
     uint16_t all = 0;
-    for (uint16_t h : lh::usb::DoormanHomes(n)) {
+    for (uint16_t h : lh::usb::DoormanHomes(n, n == 4)) {
       EXPECT_EQ(all & h, 0);
       all |= h;
-      EXPECT_GE(__builtin_popcount(h), 5);
+      EXPECT_GE(__builtin_popcount(h), 4);
     }
     EXPECT_EQ(all, 0xFFFF);
   }
@@ -757,6 +760,33 @@ TEST_F(Doorman, ADongleTooOldForItsShareKeepsAllChannelsAndIsReported) {
   EXPECT_EQ(sink.CountContaining("Doorman Dongle OHDG-TESTB: its firmware can't take its share"), 1u);
 }
 
+TEST_F(Doorman, FourDonglesGetFourChannelsEachOnlyFrom003A) {
+  lh::DoormanChannelPolicy policy;
+  policy.fourWaySplit = true;   // opt-in
+  transport->SetDoormanChannelPolicy(policy);
+  Plug("A", L"TESTA");
+  Plug("B", L"TESTB");
+  Plug("C", L"TESTC");
+  Plug("D", L"TESTD");
+  Step();
+  Queue("A0", Info(0x003A));
+  Queue("B0", Info(0x003A));
+  Queue("C0", Info(0x0039));   // takes homes of 5 or more, not 4
+  Queue("D0", Info(0x003A));
+  Step();
+  Connect("A", 0, kA1, 0b1);
+  Connect("B", 0, kB1, 0b1);
+  Connect("C", 0, kA2, 0b1);
+  Connect("D", 0, kB2, 0b1);
+  Step();
+  EXPECT_EQ(LastHome("A0"), 0x000F);
+  EXPECT_EQ(LastHome("B0"), 0x00F0);
+  EXPECT_EQ(LastHome("C0"), 0xFFFF);
+  EXPECT_EQ(LastHome("D0"), 0xF000);
+  EXPECT_EQ(sink.CountContaining("Doorman Dongle OHDG-TESTC: its firmware can't take its share"), 1u);
+  EXPECT_EQ(sink.CountContaining("more than"), 0u);
+}
+
 TEST(DoormanHomesPlan, GlobalBlacklistAppliesToSingleAndMultiDongles) {
   lh::usb::DoormanHomePlanner planner;
   lh::DoormanChannelPolicy policy;
@@ -785,6 +815,20 @@ TEST(DoormanHomesPlan, GlobalBlacklistAppliesToSingleAndMultiDongles) {
     EXPECT_EQ(h & 0x000F, 0);
     EXPECT_GE(lh::usb::DoormanPopcount(h), 5);
   }
+
+  // With the four-way split they get 4 + 4 + 4, disjoint, outside the blacklist.
+  policy.fourWaySplit = true;
+  planner.SetPolicy(policy);
+  const auto four = planner.Homes({"A", "B", "C"}, 3);
+  ASSERT_EQ(four.size(), 3u);
+  uint16_t all = 0;
+  for (uint16_t h : four) {
+    EXPECT_EQ(h & 0x000F, 0);
+    EXPECT_EQ(all & h, 0);
+    EXPECT_EQ(lh::usb::DoormanPopcount(h), 4);
+    all |= h;
+  }
+  EXPECT_EQ(all, 0xFFF0);
 }
 
 TEST(DoormanHomesPlan, PerDongleWhitelistPinsAndLeavesRemainingForAuto) {
@@ -2040,20 +2084,33 @@ TEST_F(DoormanRadioUpdate, AnIncompatibleRadioIsUpdatedOnItsOwnAndRestarts) {
   EXPECT_FALSE(radio.poweredOff);
 }
 
-TEST_F(DoormanRadioUpdate, AnOldButCompatibleRadioWaitsToBeAsked) {
-  radio.version = DML_RADIO_MIN_HTC;   // older than the driver's own only if MIN < current
+// Any radio that isn't this openhouse's gets this one on its own, older or newer: a dongle and its radios always
+// match the package. One that can still talk to the dongles is tracked meanwhile.
+TEST_F(DoormanRadioUpdate, AnOldButCompatibleRadioIsUpdatedOnItsOwnAndTrackedMeanwhile) {
+  radio.version = DML_RADIO_MIN_HTC;   // compatible; differs from the driver's own only if MIN != current
+  ASSERT_NE(radio.version, DML_VERSION_HTC);
   Restart(true);
   Plug("A", L"TESTA");
   Step();
   Connect("A", 1, kA1, 0b10);
   StepUntil([&] { return Slot1().radio != 0; });
-  for (int i = 0; i < 20; ++i) Step();
-  EXPECT_FALSE(radio.open);   // not on its own
+  EXPECT_FALSE(Slot1().radioIncompatible);
   for (int k = 0; k < 5; ++k) { Queue("A1", Imu(1, uint8_t(k))); Step(); }
   EXPECT_GT(sink.imuSamples, 0);   // a compatible radio's data is taken
-  ASSERT_TRUE(transport->StartRadioUpdate("OHDG-TESTA/1"));
   StepUntil([&] { return radio.committed; });
   EXPECT_TRUE(radio.committed);
+  EXPECT_EQ(radio.staged.substr(0, 0x480), TestRadioImage(DML_VERSION_HTC));
+}
+
+TEST_F(DoormanRadioUpdate, ANewerRadioIsPutBackToThisOpenhousesOwn) {
+  radio.version = DML_VERSION_HTC + 1;   // a test build newer than the package
+  Restart(true);
+  Plug("A", L"TESTA");
+  Step();
+  Connect("A", 1, kA1, 0b10);
+  StepUntil([&] { return radio.committed; });
+  EXPECT_TRUE(radio.committed);
+  EXPECT_EQ(radio.staged.substr(0, 0x480), TestRadioImage(DML_VERSION_HTC));
 }
 
 TEST_F(DoormanRadioUpdate, ARadioWithoutRestartIsTurnedOffToInstall) {

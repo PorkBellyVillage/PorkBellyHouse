@@ -163,6 +163,11 @@ class DeviceTracker {
   static constexpr double kLevelAfter = 20.0;                                   // s
   static constexpr double kTiltFloor = 0.25 * 0.25 * 3.046174197867086e-4;      // (0.25 deg)^2
   int carryStrikes_ = 0;
+  // Calibrations rejected for a large IMU misalignment while one base (not the origin) was the primary: a base
+  // placed wrong in the room does that to every device that leans on it. A few in a row and it's refined.
+  uint32_t misalignBase_ = 0;
+  int misalignStrikes_ = 0;
+  double misalignSince_ = 0;
   static constexpr int kCarryStrikes = 3;
   bool hadTrack_ = false;
   bool calibratedLogged_ = false;

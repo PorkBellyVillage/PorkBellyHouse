@@ -56,3 +56,23 @@ CDisambiguatorTDM (anonymous namespace).
 Each vtable: [0,1] dtors, [2] Evaluate with Jacobians (Jet<double,N>), [3] Evaluate
 residuals only (double), [4] NumResiduals (1, or 3 if component index < 0), [5] ParameterBlockSize.
 See measurement_models.md.
+
+## SteamVR warnings from the lighthouse driver (vendor events)
+The driver raises SteamVR's status-window warnings with `IVRServerDriverHost::VendorSpecificEvent(device, type, data, 0)`;
+vrmonitor (FUN_003cb850, SteamVR 2026-12) checks per device which ones arrived. Stock maps its disambiguator events
+(FUN_003de630, from the 0x38 callback above) to them:
+
+| Stock event | VR event | vrmonitor | Data |
+|---|---|---|---|
+| 8 | 0x2712 `Lighthouse_Disambiguator_TooManyBasestations` | | |
+| 9 | 0x2713 `Lighthouse_Disambiguator_TdmConfigurationError` | | |
+| 10 | 0x2717 `Lighthouse_Disambiguator_TdmMasterBaseInSlaveMode` | | |
+| 0xc | 0x2720 `Lighthouse_RecommendControllerUpgradeOverUsb` | | |
+| 0xe (SOB channel conflict) | 0x2721 | warning 0x400000 "Base Station Conflict", channel = data + 1 | first 4 bytes: channel, 0-based |
+| 0xf | 0x2722 | | |
+| | 0x2714 `Lighthouse_Optical_Basestation_Sync_Warning` | warning 0x0004 "Base Station Warning" | |
+| | 0x2715 `Lighthouse_BasestationSingleBaseModeHint` | tip 0x0008 | |
+| | 0x2716 `Lighthouse_BasestationSingleLaserFailed` | logs "[PROBLEM] Basestation %#.8X sending strong signals from one laser and not the other." | |
+
+openhouse sends 0x2721 from a base station's own device when it shares its channel (LH2 channel, lhbs multi slot, or
+1.0 mode; BaseStationState::conflict).
