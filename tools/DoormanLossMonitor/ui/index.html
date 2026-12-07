@@ -1,0 +1,1734 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-theme="obsidian" data-accent="cobalt">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>PorkBellyHouse 日志记录器</title>
+<style>
+  /* ---- Obsidian Prism Optical Theme System (4 Themes x 4 Accents) ---- */
+  :root {
+    --font-sans: "Microsoft YaHei UI", "Segoe UI Variable", "Segoe UI", system-ui, sans-serif;
+    --font-mono: "Cascadia Code", "JetBrains Mono", Consolas, monospace;
+
+    /* Default: Obsidian Dark */
+    --bg-canvas: #080a0f;
+    --bg-ambient-1: rgba(59, 130, 246, 0.08);
+    --bg-ambient-2: rgba(139, 92, 246, 0.06);
+    --surface-card: linear-gradient(160deg, rgba(19, 23, 35, 0.94), rgba(11, 13, 20, 0.97));
+    --surface-well: rgba(8, 10, 16, 0.72);
+    --surface-chip: linear-gradient(180deg, rgba(30, 36, 52, 0.86), rgba(20, 24, 36, 0.92));
+    --surface-chip-hover: linear-gradient(180deg, rgba(40, 48, 70, 0.92), rgba(26, 32, 48, 0.96));
+    --surface-plot: rgba(9, 12, 19, 0.88);
+    --surface-row-alt: rgba(255, 255, 255, 0.022);
+    --surface-row-hover: rgba(255, 255, 255, 0.05);
+    --surface-popover: rgba(14, 17, 27, 0.94);
+
+    --border-hairline: rgba(148, 163, 184, 0.14);
+    --border-strong: rgba(148, 163, 184, 0.24);
+    --sheen-top: linear-gradient(90deg, transparent 8%, rgba(255, 255, 255, 0.16) 50%, transparent 92%);
+    --shadow-card: 0 10px 30px -12px rgba(0, 0, 0, 0.65), inset 0 1px 0 rgba(255, 255, 255, 0.05);
+    --shadow-chip: 0 2px 6px rgba(0, 0, 0, 0.35), inset 0 1px 0 rgba(255, 255, 255, 0.07);
+
+    --ink: #f1f5f9;
+    --ink-soft: #cbd5e1;
+    --subtle: #94a3b8;
+    --muted: #64748b;
+    --grid-line: rgba(148, 163, 184, 0.10);
+
+    --green: #10b981;
+    --green-soft: rgba(16, 185, 129, 0.14);
+    --amber: #f59e0b;
+    --amber-soft: rgba(245, 158, 11, 0.15);
+    --red: #f43f5e;
+    --red-soft: rgba(244, 63, 94, 0.15);
+    --sky: #38bdf8;
+    --sky-soft: rgba(56, 189, 248, 0.15);
+
+    /* Accent default: Cobalt */
+    --accent: #3b82f6;
+    --accent-bright: #60a5fa;
+    --accent-soft: rgba(59, 130, 246, 0.18);
+    --accent-border: rgba(96, 165, 250, 0.45);
+    --accent-glow: 0 0 18px rgba(59, 130, 246, 0.28);
+  }
+
+  [data-theme="charcoal"] {
+    --bg-canvas: #100f0e;
+    --bg-ambient-1: rgba(245, 158, 11, 0.07);
+    --bg-ambient-2: rgba(217, 119, 6, 0.04);
+    --surface-card: linear-gradient(160deg, rgba(28, 25, 23, 0.95), rgba(18, 16, 15, 0.98));
+    --surface-well: rgba(13, 12, 11, 0.78);
+    --surface-chip: linear-gradient(180deg, rgba(44, 40, 36, 0.88), rgba(31, 28, 25, 0.94));
+    --surface-chip-hover: linear-gradient(180deg, rgba(58, 52, 47, 0.94), rgba(40, 36, 33, 0.96));
+    --surface-plot: rgba(16, 15, 14, 0.90);
+    --surface-popover: rgba(24, 22, 20, 0.96);
+    --border-hairline: rgba(214, 203, 190, 0.13);
+    --border-strong: rgba(214, 203, 190, 0.24);
+    --ink: #f5f3ef;
+    --ink-soft: #d6d0c8;
+    --subtle: #a39b91;
+    --muted: #78716c;
+    --grid-line: rgba(214, 203, 190, 0.09);
+  }
+
+  [data-theme="crystal"] {
+    --bg-canvas: #eef2f8;
+    --bg-ambient-1: rgba(59, 130, 246, 0.10);
+    --bg-ambient-2: rgba(139, 92, 246, 0.08);
+    --surface-card: linear-gradient(160deg, rgba(255, 255, 255, 0.94), rgba(244, 247, 252, 0.92));
+    --surface-well: rgba(226, 232, 243, 0.78);
+    --surface-chip: linear-gradient(180deg, #ffffff, #f1f5fb);
+    --surface-chip-hover: linear-gradient(180deg, #ffffff, #e5ecf7);
+    --surface-plot: rgba(248, 250, 253, 0.96);
+    --surface-row-alt: rgba(15, 23, 42, 0.025);
+    --surface-row-hover: rgba(59, 130, 246, 0.06);
+    --surface-popover: rgba(255, 255, 255, 0.96);
+    --border-hairline: rgba(15, 23, 42, 0.10);
+    --border-strong: rgba(15, 23, 42, 0.18);
+    --sheen-top: linear-gradient(90deg, transparent 8%, rgba(255, 255, 255, 0.9) 50%, transparent 92%);
+    --shadow-card: 0 8px 24px -10px rgba(15, 23, 42, 0.12), inset 0 1px 0 rgba(255, 255, 255, 0.95);
+    --shadow-chip: 0 1px 3px rgba(15, 23, 42, 0.08), inset 0 1px 0 #ffffff;
+    --ink: #0f172a;
+    --ink-soft: #334155;
+    --subtle: #475569;
+    --muted: #64748b;
+    --grid-line: rgba(15, 23, 42, 0.08);
+  }
+
+  [data-theme="alabaster"] {
+    --bg-canvas: #f5f1e9;
+    --bg-ambient-1: rgba(245, 158, 11, 0.09);
+    --bg-ambient-2: rgba(180, 83, 9, 0.05);
+    --surface-card: linear-gradient(160deg, rgba(254, 252, 248, 0.96), rgba(247, 242, 233, 0.94));
+    --surface-well: rgba(232, 224, 210, 0.72);
+    --surface-chip: linear-gradient(180deg, #fffdf9, #f3ece0);
+    --surface-chip-hover: linear-gradient(180deg, #ffffff, #eae0d0);
+    --surface-plot: rgba(252, 250, 246, 0.96);
+    --surface-row-alt: rgba(41, 37, 36, 0.025);
+    --surface-row-hover: rgba(180, 83, 9, 0.05);
+    --surface-popover: rgba(254, 252, 248, 0.97);
+    --border-hairline: rgba(68, 64, 60, 0.12);
+    --border-strong: rgba(68, 64, 60, 0.22);
+    --sheen-top: linear-gradient(90deg, transparent 8%, rgba(255, 255, 255, 0.95) 50%, transparent 92%);
+    --shadow-card: 0 8px 22px -10px rgba(68, 64, 60, 0.12), inset 0 1px 0 rgba(255, 255, 255, 0.95);
+    --shadow-chip: 0 1px 3px rgba(68, 64, 60, 0.08), inset 0 1px 0 #ffffff;
+    --ink: #1c1917;
+    --ink-soft: #44403c;
+    --subtle: #57534e;
+    --muted: #78716c;
+    --grid-line: rgba(68, 64, 60, 0.08);
+  }
+
+  [data-accent="cobalt"] {
+    --accent: #3b82f6; --accent-bright: #60a5fa;
+    --accent-soft: rgba(59, 130, 246, 0.18); --accent-border: rgba(96, 165, 250, 0.48);
+    --accent-glow: 0 0 18px rgba(59, 130, 246, 0.28);
+  }
+  [data-accent="iris"] {
+    --accent: #8b5cf6; --accent-bright: #a78bfa;
+    --accent-soft: rgba(139, 92, 246, 0.18); --accent-border: rgba(167, 139, 250, 0.48);
+    --accent-glow: 0 0 18px rgba(139, 92, 246, 0.30);
+  }
+  [data-accent="amber"] {
+    --accent: #f59e0b; --accent-bright: #fbbf24;
+    --accent-soft: rgba(245, 158, 11, 0.18); --accent-border: rgba(251, 191, 36, 0.48);
+    --accent-glow: 0 0 18px rgba(245, 158, 11, 0.26);
+  }
+  [data-accent="mono"] {
+    --accent: #64748b; --accent-bright: #94a3b8;
+    --accent-soft: rgba(148, 163, 184, 0.18); --accent-border: rgba(148, 163, 184, 0.42);
+    --accent-glow: 0 0 14px rgba(148, 163, 184, 0.20);
+  }
+
+  * { box-sizing: border-box; user-select: none; }
+  html, body {
+    margin: 0; padding: 0; height: 100%; overflow: hidden;
+    font-family: var(--font-sans);
+    background: var(--bg-canvas);
+    color: var(--ink);
+    -webkit-font-smoothing: subpixel-antialiased;
+    text-rendering: optimizeLegibility;
+    transition: background-color 0.25s ease, color 0.2s ease;
+  }
+
+  body::before {
+    content: "";
+    position: fixed; inset: 0; pointer-events: none; z-index: 0;
+    background:
+      radial-gradient(620px 320px at 14% -4%, var(--bg-ambient-1), transparent 70%),
+      radial-gradient(540px 300px at 88% 0%, var(--bg-ambient-2), transparent 70%);
+  }
+
+  .app {
+    position: relative; z-index: 1;
+    display: flex; flex-direction: column;
+    height: 100vh; padding: 14px 20px 16px; gap: 12px;
+  }
+
+  /* ---- Header Bar ---- */
+  .header-wrap {
+    display: flex; flex-direction: column; gap: 6px; flex-shrink: 0;
+  }
+  .header {
+    display: flex; align-items: center; justify-content: space-between;
+    gap: 12px; flex-wrap: nowrap;
+  }
+  .header-sub {
+    display: flex; align-items: center; justify-content: space-between;
+    gap: 16px; padding: 0 2px;
+  }
+  .brand { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+  .brand-row { display: flex; align-items: center; gap: 9px; }
+  .live-dot {
+    width: 10px; height: 10px; border-radius: 50%;
+    background: var(--muted); flex-shrink: 0;
+    transition: background 0.2s, box-shadow 0.2s;
+  }
+  .live-dot.recording {
+    background: var(--green);
+    box-shadow: 0 0 10px var(--green);
+    animation: pulse 1.3s infinite ease-in-out;
+  }
+  @keyframes pulse {
+    0%, 100% { opacity: 1; transform: scale(1); }
+    50% { opacity: 0.45; transform: scale(0.86); }
+  }
+  .brand-title {
+    font-size: 18px; font-weight: 700; letter-spacing: 0.2px;
+    white-space: nowrap;
+  }
+  .brand-sub {
+    font-size: 13px; color: var(--subtle);
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+    flex: 1; min-width: 0;
+  }
+  .interval-hint {
+    font-size: 12px; color: var(--muted);
+    white-space: nowrap; flex-shrink: 0;
+  }
+
+  /* Segmented Navigation Well (Obsidian Prism Style) */
+  .nav-well {
+    display: flex; align-items: center; gap: 3px;
+    padding: 4px; border-radius: 11px;
+    background: var(--surface-well);
+    border: 1px solid var(--border-hairline);
+    box-shadow: inset 0 1px 3px rgba(0, 0, 0, 0.28);
+  }
+  .nav-btn {
+    border: 1px solid transparent; background: transparent;
+    color: var(--subtle); font-family: var(--font-sans);
+    font-size: 14px; font-weight: 600;
+    padding: 7px 14px; border-radius: 8px; cursor: pointer;
+    transition: all 0.18s ease; white-space: nowrap;
+  }
+  .nav-btn:hover { color: var(--ink); background: rgba(255, 255, 255, 0.04); }
+  .nav-btn.active {
+    color: #ffffff;
+    background: linear-gradient(180deg, var(--accent-bright), var(--accent));
+    border-color: var(--accent-border);
+    box-shadow: var(--accent-glow), inset 0 1px 0 rgba(255, 255, 255, 0.25);
+  }
+
+  /* Controls */
+  .controls { display: flex; align-items: center; gap: 6px; position: relative; }
+  .keycap-group {
+    display: flex; align-items: center; gap: 2px;
+    padding: 3px; border-radius: 9px;
+    background: var(--surface-well);
+    border: 1px solid var(--border-hairline);
+  }
+  .keycap {
+    border: 1px solid transparent; background: transparent;
+    color: var(--subtle); font-family: var(--font-mono);
+    font-size: 13px; font-weight: 600;
+    padding: 5px 9px; border-radius: 6px; cursor: pointer;
+    transition: all 0.15s ease;
+  }
+  .keycap:hover:not(:disabled) { color: var(--ink); }
+  .keycap.active {
+    background: var(--surface-chip);
+    color: var(--ink);
+    border-color: var(--border-strong);
+    box-shadow: var(--shadow-chip);
+  }
+  .keycap:disabled { opacity: 0.45; cursor: not-allowed; }
+
+  .btn {
+    border: 1px solid var(--border-hairline);
+    background: var(--surface-chip);
+    color: var(--ink); font-family: var(--font-sans);
+    font-size: 13.5px; font-weight: 600;
+    padding: 7px 14px; border-radius: 9px; cursor: pointer;
+    box-shadow: var(--shadow-chip);
+    transition: all 0.16s ease; white-space: nowrap;
+    display: inline-flex; align-items: center; gap: 5px;
+  }
+  .btn:hover:not(:disabled) {
+    background: var(--surface-chip-hover);
+    border-color: var(--border-strong);
+    transform: translateY(-0.5px);
+  }
+  .btn:disabled { opacity: 0.4; cursor: not-allowed; transform: none; }
+  .btn-primary {
+    color: #ffffff;
+    background: linear-gradient(180deg, var(--accent-bright), var(--accent));
+    border-color: var(--accent-border);
+    box-shadow: var(--accent-glow), inset 0 1px 0 rgba(255, 255, 255, 0.25);
+  }
+  .btn-primary:hover:not(:disabled) { filter: brightness(1.08); }
+  .btn-danger {
+    color: #fda4af;
+    background: linear-gradient(180deg, rgba(159, 18, 57, 0.36), rgba(91, 20, 42, 0.55));
+    border-color: rgba(244, 63, 94, 0.38);
+  }
+  .btn-danger:hover:not(:disabled) {
+    background: linear-gradient(180deg, #f43f5e, #e11d48);
+    color: #ffffff; border-color: #fb7185;
+  }
+  .btn-sm { padding: 5px 11px; font-size: 12.5px; border-radius: 7px; }
+
+  /* Theme Popover */
+  .theme-popover {
+    position: absolute; top: 44px; right: 0; z-index: 40;
+    width: 248px; padding: 12px; border-radius: 12px;
+    background: var(--surface-popover);
+    border: 1px solid var(--border-strong);
+    box-shadow: 0 18px 40px rgba(0, 0, 0, 0.45);
+    backdrop-filter: blur(18px);
+    display: none; flex-direction: column; gap: 10px;
+  }
+  .theme-popover.open { display: flex; }
+  .pop-title { font-size: 11px; font-weight: 700; color: var(--muted); letter-spacing: 0.5px; text-transform: uppercase; }
+  .theme-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+  .theme-opt {
+    padding: 7px 8px; border-radius: 8px; cursor: pointer;
+    border: 1px solid var(--border-hairline); background: var(--surface-well);
+    color: var(--ink-soft); font-size: 12px; font-weight: 600;
+    display: flex; align-items: center; gap: 7px; transition: all 0.15s;
+  }
+  .theme-opt:hover { border-color: var(--border-strong); color: var(--ink); }
+  .theme-opt.active { border-color: var(--accent-border); background: var(--accent-soft); color: var(--ink); }
+  .swatch { width: 12px; height: 12px; border-radius: 50%; border: 1px solid rgba(148,163,184,0.4); flex-shrink: 0; }
+  .accent-row { display: flex; gap: 8px; }
+  .accent-dot {
+    width: 24px; height: 24px; border-radius: 50%; cursor: pointer;
+    border: 2px solid transparent; transition: transform 0.15s, border-color 0.15s;
+  }
+  .accent-dot:hover { transform: scale(1.1); }
+  .accent-dot.active { border-color: var(--ink); transform: scale(1.12); }
+
+  /* ---- Faceted Prism Card ---- */
+  .card {
+    position: relative; border-radius: 13px;
+    background: var(--surface-card);
+    border: 1px solid var(--border-hairline);
+    box-shadow: var(--shadow-card);
+    overflow: hidden;
+  }
+  .card::before {
+    content: ""; position: absolute; top: 0; left: 0; right: 0; height: 1px;
+    background: var(--sheen-top); pointer-events: none;
+  }
+
+  /* ---- Pages ---- */
+  .page { display: none; flex: 1; min-height: 0; flex-direction: column; gap: 12px; }
+  .page.active { display: flex; }
+
+  /* KPI Grid */
+  .kpi-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; flex-shrink: 0; }
+  .kpi-card { padding: 12px 15px 11px; display: flex; flex-direction: column; gap: 4px; }
+  .kpi-card::after {
+    content: ""; position: absolute; top: 0; left: 16px; right: 16px; height: 2px;
+    border-radius: 0 0 2px 2px;
+    background: var(--kpi-accent, var(--accent));
+    opacity: 0.85;
+  }
+  .kpi-top { display: flex; align-items: center; justify-content: space-between; }
+  .kpi-label { font-size: 13px; color: var(--subtle); font-weight: 600; }
+  .kpi-badge {
+    font-size: 11.5px; font-weight: 700; padding: 2px 8px; border-radius: 99px;
+    background: var(--surface-well); color: var(--subtle);
+  }
+  .kpi-val { font-size: 27px; font-weight: 700; letter-spacing: -0.4px; line-height: 1.2; font-variant-numeric: tabular-nums; }
+  .kpi-sub { font-size: 12.5px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+  /* Chart Card */
+  .chart-card { flex: 3; min-height: 220px; display: flex; flex-direction: column; padding: 10px 14px 10px; gap: 6px; }
+  .card-hdr { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-shrink: 0; }
+  .card-title { font-size: 15px; font-weight: 700; white-space: nowrap; }
+  .card-hint { font-size: 12.5px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+  .picker {
+    flex: 1; max-width: 480px;
+    background: var(--surface-well); color: var(--ink);
+    border: 1px solid var(--border-hairline); border-radius: 8px;
+    padding: 6px 11px; font-family: var(--font-sans); font-size: 13.5px; font-weight: 600;
+    outline: none; cursor: pointer;
+  }
+  .win-picker {
+    flex: 0 0 auto; width: 158px;
+    background: var(--surface-well); color: var(--ink-soft);
+    border: 1px solid var(--border-hairline); border-radius: 8px;
+    padding: 5px 9px; font-family: var(--font-sans); font-size: 12.5px; font-weight: 600;
+    outline: none; cursor: pointer;
+  }
+  .win-picker:focus { border-color: var(--accent-border); color: var(--ink); }
+  .win-picker option { background: #111520; color: #f1f5f9; }
+  [data-theme="crystal"] .win-picker option, [data-theme="alabaster"] .win-picker option { background: #ffffff; color: #0f172a; }
+  .picker:focus { border-color: var(--accent-border); }
+  .picker option { background: #111520; color: #f1f5f9; }
+  [data-theme="crystal"] .picker option, [data-theme="alabaster"] .picker option { background: #ffffff; color: #0f172a; }
+
+  .plot-wrap { position: relative; flex: 1; min-height: 120px; }
+  canvas.plot { width: 100%; height: 100%; display: block; border-radius: 9px; cursor: crosshair; }
+  .scrubber-wrap { height: 34px; flex-shrink: 0; position: relative; }
+  canvas.scrubber { width: 100%; height: 100%; display: block; border-radius: 8px; cursor: grab; }
+
+  /* Table Card */
+  .table-card { flex: 2; min-height: 155px; display: flex; flex-direction: column; padding: 10px 14px 10px; gap: 8px; }
+  .table-scroll {
+    flex: 1; min-height: 0; overflow: auto; border-radius: 9px;
+    border: 1px solid var(--border-hairline); background: var(--surface-plot);
+  }
+  .table-scroll::-webkit-scrollbar { width: 7px; height: 7px; }
+  .table-scroll::-webkit-scrollbar-track { background: transparent; }
+  .table-scroll::-webkit-scrollbar-thumb { background: var(--border-strong); border-radius: 99px; }
+
+  table { width: 100%; border-collapse: collapse; font-size: 13.5px; font-variant-numeric: tabular-nums; }
+  thead th {
+    position: sticky; top: 0; z-index: 2;
+    background: var(--surface-well); color: var(--subtle);
+    font-weight: 700; font-size: 13px; text-align: center;
+    padding: 9px 11px; border-bottom: 1px solid var(--border-hairline);
+    backdrop-filter: blur(8px); white-space: nowrap;
+  }
+  thead th:first-child { text-align: left; }
+  tbody td {
+    padding: 8px 11px; text-align: center;
+    border-bottom: 1px solid var(--grid-line); white-space: nowrap;
+  }
+  tbody td:first-child { text-align: left; font-weight: 600; }
+  tbody tr:nth-child(even) { background: var(--surface-row-alt); }
+  tbody tr { cursor: pointer; transition: background 0.12s; }
+  tbody tr:hover { background: var(--surface-row-hover); }
+  tbody tr.selected { background: var(--accent-soft) !important; }
+  tbody tr.receiver-row { font-weight: 700; background: rgba(59, 130, 246, 0.06); }
+
+  .pill {
+    display: inline-block; padding: 2px 9px; border-radius: 99px;
+    font-size: 12px; font-weight: 700;
+  }
+  .pill-good { background: var(--green-soft); color: var(--green); }
+  .pill-warn { background: var(--amber-soft); color: var(--amber); }
+  .pill-bad { background: var(--red-soft); color: var(--red); }
+  .pill-sky { background: var(--sky-soft); color: var(--sky); }
+  .pill-idle { background: var(--surface-well); color: var(--subtle); }
+
+  /* Floating Frosted Tooltip */
+  .tooltip {
+    position: fixed; z-index: 50; pointer-events: none; display: none;
+    padding: 10px 13px; border-radius: 10px; min-width: 230px; max-width: 390px;
+    background: var(--surface-popover);
+    border: 1px solid var(--border-strong);
+    box-shadow: 0 14px 32px rgba(0, 0, 0, 0.45);
+    backdrop-filter: blur(14px);
+    font-size: 13px; line-height: 1.6;
+  }
+  .tip-head { font-weight: 700; color: var(--ink); margin-bottom: 4px; border-bottom: 1px solid var(--grid-line); padding-bottom: 3px; }
+  .tip-row { display: flex; align-items: center; gap: 6px; color: var(--ink-soft); }
+  .tip-dot { width: 7px; height: 7px; border-radius: 50%; flex-shrink: 0; }
+
+  /* Toast */
+  .toast {
+    position: fixed; bottom: 20px; right: 24px; z-index: 60;
+    padding: 10px 16px; border-radius: 10px;
+    background: var(--surface-popover); border: 1px solid var(--accent-border);
+    color: var(--ink); font-size: 13.5px; font-weight: 600;
+    box-shadow: 0 12px 28px rgba(0, 0, 0, 0.4);
+    backdrop-filter: blur(14px);
+    opacity: 0; transform: translateY(8px); pointer-events: none;
+    transition: all 0.22s ease;
+  }
+  .toast.show { opacity: 1; transform: translateY(0); }
+
+  .empty-state {
+    padding: 36px; text-align: center; color: var(--muted); font-size: 14px;
+  }
+</style>
+</head>
+<body>
+<div class="app">
+  <!-- Header -->
+  <div class="header-wrap">
+    <header class="header">
+      <div class="brand">
+        <div class="brand-row">
+          <span class="live-dot" id="liveDot"></span>
+          <span class="brand-title">PorkBellyHouse 监控中心</span>
+        </div>
+      </div>
+
+      <nav class="nav-well">
+        <button class="nav-btn active" data-tab="loss" onclick="switchTab('loss')">丢包监控</button>
+        <button class="nav-btn" data-tab="battery" onclick="switchTab('battery')">追踪器电量</button>
+        <button class="nav-btn" data-tab="tracking" onclick="switchTab('tracking')">追踪状态</button>
+        <button class="nav-btn" data-tab="history" onclick="switchTab('history')">历史记录</button>
+      </nav>
+
+      <div class="controls">
+        <div class="keycap-group" id="intervalGroup" title="采样频率：每隔几秒记录一次数据">
+          <button class="keycap" data-sec="1" onclick="setIntervalSec(1)">1s</button>
+          <button class="keycap" data-sec="2" onclick="setIntervalSec(2)">2s</button>
+          <button class="keycap active" data-sec="5" onclick="setIntervalSec(5)">5s</button>
+        </div>
+        <button class="btn btn-primary" id="btnStart" onclick="startRec()">▶ 开始记录</button>
+        <button class="btn btn-danger" id="btnStop" onclick="stopRec()" disabled>■ 停止</button>
+        <button class="btn" id="btnExport" onclick="exportCsv()" disabled>导出 CSV</button>
+        <button class="btn" id="btnClear" onclick="clearRec()" disabled>清空</button>
+        <button class="btn" id="btnTheme" onclick="toggleThemeMenu(event)" title="Obsidian Prism 主题外观">◐ 主题</button>
+
+        <div class="theme-popover" id="themePopover">
+          <div class="pop-title">表面主题 · Obsidian Prism</div>
+          <div class="theme-grid">
+            <div class="theme-opt active" data-set-theme="obsidian" onclick="setTheme('obsidian', true)">
+              <span class="swatch" style="background:#0d111a"></span>黑曜石深色
+            </div>
+            <div class="theme-opt" data-set-theme="charcoal" onclick="setTheme('charcoal', true)">
+              <span class="swatch" style="background:#1c1917"></span>暖炭黑
+            </div>
+            <div class="theme-opt" data-set-theme="crystal" onclick="setTheme('crystal', true)">
+              <span class="swatch" style="background:#eef2f8"></span>日光水晶
+            </div>
+            <div class="theme-opt" data-set-theme="alabaster" onclick="setTheme('alabaster', true)">
+              <span class="swatch" style="background:#f5f1e9"></span>暖雪花石膏
+            </div>
+          </div>
+          <div class="pop-title">棱镜强调色</div>
+          <div class="accent-row">
+            <div class="accent-dot active" data-set-accent="cobalt" style="background:#3b82f6" title="钴蓝 Cobalt" onclick="setAccent('cobalt', true)"></div>
+            <div class="accent-dot" data-set-accent="iris" style="background:#8b5cf6" title="鸢尾紫 Iris" onclick="setAccent('iris', true)"></div>
+            <div class="accent-dot" data-set-accent="amber" style="background:#f59e0b" title="琥珀 Amber" onclick="setAccent('amber', true)"></div>
+            <div class="accent-dot" data-set-accent="mono" style="background:#64748b" title="石墨单色 Mono" onclick="setAccent('mono', true)"></div>
+          </div>
+        </div>
+      </div>
+    </header>
+    <div class="header-sub">
+      <div class="brand-sub" id="statusText">就绪 · 5 秒采样 · 点击“开始记录”监测丢包、电量与追踪状态</div>
+      <div class="interval-hint">1s / 2s / 5s 为采样间隔：每隔几秒记录一次数据（1s 最精细，5s 挂机最省资源 · 所有设置自动记住）</div>
+    </div>
+  </div>
+
+  <!-- Page 1: Packet Loss -->
+  <section class="page active" id="page-loss">
+    <div class="kpi-grid">
+      <div class="card kpi-card" id="kpiLossLive" style="--kpi-accent:var(--sky)">
+        <div class="kpi-top"><span class="kpi-label">当前实时丢包</span><span class="kpi-badge"></span></div>
+        <div class="kpi-val">—</div><div class="kpi-sub">等待采样</div>
+      </div>
+      <div class="card kpi-card" id="kpiLossMean" style="--kpi-accent:var(--accent)">
+        <div class="kpi-top"><span class="kpi-label">累计平均丢包</span><span class="kpi-badge"></span></div>
+        <div class="kpi-val">—</div><div class="kpi-sub">累计 0 样本</div>
+      </div>
+      <div class="card kpi-card" id="kpiLossHigh" style="--kpi-accent:var(--red)">
+        <div class="kpi-top"><span class="kpi-label">最高峰值丢包</span><span class="kpi-badge">峰值</span></div>
+        <div class="kpi-val">—</div><div class="kpi-sub">暂无峰值</div>
+      </div>
+      <div class="card kpi-card" id="kpiLossLow" style="--kpi-accent:var(--green)">
+        <div class="kpi-top"><span class="kpi-label">最低丢包 / 信号</span><span class="kpi-badge">最低</span></div>
+        <div class="kpi-val">—</div><div class="kpi-sub">暂无信号读数</div>
+      </div>
+    </div>
+
+    <div class="card chart-card">
+      <div class="card-hdr">
+        <span class="card-title">丢包趋势曲线</span>
+        <select class="picker" id="lossPicker" onchange="onLossPickChange()"></select>
+        <select class="win-picker" data-win-picker onchange="setRenderWindow(this.value)" title="实时录制时的图表滚动绘制窗口（停止后自动显示完整全程）">
+          <option value="15">绘制 15 分钟</option>
+          <option value="30">绘制 30 分钟</option>
+          <option value="60">绘制 60 分钟</option>
+          <option value="0">永久（长时间运行可能导致性能开支增加）</option>
+        </select>
+        <button class="btn btn-sm" onclick="resetZoom('loss')">全览 100%</button>
+      </div>
+      <div class="plot-wrap"><canvas class="plot" id="lossCanvas"></canvas></div>
+      <div class="scrubber-wrap"><canvas class="scrubber" id="lossScrubber"></canvas></div>
+    </div>
+
+    <div class="card table-card">
+      <div class="card-hdr">
+        <span class="card-title">接收器与设备汇总</span>
+        <span class="card-hint">滚轮缩放时间轴 · 拖下方滑块局部放大 · 结束自动切换多接收器分色对比</span>
+      </div>
+      <div class="table-scroll">
+        <table>
+          <thead><tr>
+            <th>设备 / 接收器</th><th>实时</th><th>平均</th><th>最高</th><th>最高时间</th><th>最低</th><th>最低时间</th><th>信号(dBm)</th><th>样本</th>
+          </tr></thead>
+          <tbody id="lossTableBody"></tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+
+  <!-- Page 2: Battery -->
+  <section class="page" id="page-battery">
+    <div class="kpi-grid">
+      <div class="card kpi-card" id="kpiBatCount" style="--kpi-accent:var(--sky)">
+        <div class="kpi-top"><span class="kpi-label">已监测设备</span><span class="kpi-badge"></span></div>
+        <div class="kpi-val">0 台</div><div class="kpi-sub">需开启 SteamVR / PorkBellyHouse</div>
+      </div>
+      <div class="card kpi-card" id="kpiBatAvg" style="--kpi-accent:var(--green)">
+        <div class="kpi-top"><span class="kpi-label">平均剩余电量</span><span class="kpi-badge"></span></div>
+        <div class="kpi-val">—</div><div class="kpi-sub">等待电量样本</div>
+      </div>
+      <div class="card kpi-card" id="kpiBatMin" style="--kpi-accent:var(--amber)">
+        <div class="kpi-top"><span class="kpi-label">最低电量设备</span><span class="kpi-badge">最低</span></div>
+        <div class="kpi-val">—</div><div class="kpi-sub">暂无设备</div>
+      </div>
+      <div class="card kpi-card" id="kpiBatDrop" style="--kpi-accent:var(--red)">
+        <div class="kpi-top"><span class="kpi-label">最大电量变化</span><span class="kpi-badge">变化</span></div>
+        <div class="kpi-val">—</div><div class="kpi-sub">暂无变化</div>
+      </div>
+    </div>
+
+    <div class="card chart-card">
+      <div class="card-hdr">
+        <span class="card-title">追踪器电量曲线</span>
+        <select class="picker" id="batPicker" onchange="drawBattery()"></select>
+        <select class="win-picker" data-win-picker onchange="setRenderWindow(this.value)" title="实时录制时的图表滚动绘制窗口（停止后自动显示完整全程）">
+          <option value="15">绘制 15 分钟</option>
+          <option value="30">绘制 30 分钟</option>
+          <option value="60">绘制 60 分钟</option>
+          <option value="0">永久（长时间运行可能导致性能开支增加）</option>
+        </select>
+        <button class="btn btn-sm" onclick="resetZoom('battery')">全览 100%</button>
+      </div>
+      <div class="plot-wrap"><canvas class="plot" id="batCanvas"></canvas></div>
+      <div class="scrubber-wrap"><canvas class="scrubber" id="batScrubber"></canvas></div>
+    </div>
+
+    <div class="card table-card">
+      <div class="card-hdr">
+        <span class="card-title">设备电量汇总</span>
+        <span class="card-hint" id="telStatusHint">通过本地遥测 (127.0.0.1:36840) 读取电量</span>
+      </div>
+      <div class="table-scroll">
+        <table>
+          <thead><tr>
+            <th>设备名称</th><th>型号</th><th>当前电量</th><th>起始电量</th><th>变化</th><th>状态</th><th>样本</th>
+          </tr></thead>
+          <tbody id="batTableBody"></tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+
+  <!-- Page 3: Tracking Status -->
+  <section class="page" id="page-tracking">
+    <div class="kpi-grid">
+      <div class="card kpi-card" id="kpiTrkRate" style="--kpi-accent:var(--green)">
+        <div class="kpi-top"><span class="kpi-label">综合正常追踪率</span><span class="kpi-badge"></span></div>
+        <div class="kpi-val">—</div><div class="kpi-sub">需开启 SteamVR / PorkBellyHouse</div>
+      </div>
+      <div class="card kpi-card" id="kpiTrkLost" style="--kpi-accent:var(--red)">
+        <div class="kpi-top"><span class="kpi-label">累计丢追次数</span><span class="kpi-badge"></span></div>
+        <div class="kpi-val">—</div><div class="kpi-sub">进入丢追(lost)状态累计次数</div>
+      </div>
+      <div class="card kpi-card" id="kpiTrkIssue" style="--kpi-accent:var(--amber)">
+        <div class="kpi-top"><span class="kpi-label">异常 / 丢追设备</span><span class="kpi-badge"></span></div>
+        <div class="kpi-val">—</div><div class="kpi-sub">曾发生丢追或惯性推算设备数</div>
+      </div>
+      <div class="card kpi-card" id="kpiTrkLive" style="--kpi-accent:var(--sky)">
+        <div class="kpi-top"><span class="kpi-label">当前在线状态</span><span class="kpi-badge"></span></div>
+        <div class="kpi-val">0 台</div><div class="kpi-sub">等待遥测连接</div>
+      </div>
+    </div>
+
+    <div class="card chart-card">
+      <div class="card-hdr">
+        <span class="card-title">追踪状态泳道时间线</span>
+        <select class="picker" id="trkPicker" onchange="drawTracking()"></select>
+        <select class="win-picker" data-win-picker onchange="setRenderWindow(this.value)" title="实时录制时的图表滚动绘制窗口（停止后自动显示完整全程）">
+          <option value="15">绘制 15 分钟</option>
+          <option value="30">绘制 30 分钟</option>
+          <option value="60">绘制 60 分钟</option>
+          <option value="0">永久（长时间运行可能导致性能开支增加）</option>
+        </select>
+        <button class="btn btn-sm" onclick="resetZoom('tracking')">全览 100%</button>
+      </div>
+      <div class="plot-wrap"><canvas class="plot" id="trkCanvas"></canvas></div>
+      <div class="scrubber-wrap"><canvas class="scrubber" id="trkScrubber"></canvas></div>
+    </div>
+
+    <div class="card table-card">
+      <div class="card-hdr">
+        <span class="card-title">设备追踪状态汇总</span>
+        <span class="card-hint">绿=追踪中 · 黄=惯性推算 · 红=丢追 · 蓝=获取中（区间内短暂丢追实时捕捉）</span>
+      </div>
+      <div class="table-scroll">
+        <table>
+          <thead><tr>
+            <th>设备名称</th><th>当前状态</th><th>正常追踪率</th><th>丢追次数</th><th>丢追区间</th><th>惯性推算</th><th>可见基站</th><th>样本</th>
+          </tr></thead>
+          <tbody id="trkTableBody"></tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+
+  <!-- Page 4: History -->
+  <section class="page" id="page-history">
+    <div class="card" style="flex:1; display:flex; flex-direction:column; padding:14px 16px; gap:10px; min-height:0;">
+      <div class="card-hdr">
+        <div>
+          <div class="card-title" style="font-size:15px;">本地历史记录</div>
+          <div class="card-hint" id="histInfo">每次停止记录自动保存到本地</div>
+        </div>
+        <div style="display:flex; gap:6px;">
+          <button class="btn btn-primary btn-sm" onclick="loadHistorySelected('loss')">查看丢包</button>
+          <button class="btn btn-sm" onclick="loadHistorySelected('battery')">查看电量</button>
+          <button class="btn btn-sm" onclick="loadHistorySelected('tracking')">查看追踪状态</button>
+          <button class="btn btn-sm" onclick="openHistoryDir()">打开目录</button>
+          <button class="btn btn-sm" onclick="refreshHistory()">刷新</button>
+          <button class="btn btn-danger btn-sm" onclick="deleteHistorySelected()">删除选中</button>
+        </div>
+      </div>
+      <div class="table-scroll">
+        <table>
+          <thead><tr>
+            <th>记录时间</th><th>持续时长</th><th>采样</th><th>平均丢包</th><th>最高峰值</th><th>正常追踪率</th><th>丢追次数</th><th>接收器/设备</th>
+          </tr></thead>
+          <tbody id="histTableBody"></tbody>
+        </table>
+      </div>
+      <div class="card-hint">提示：双击任意历史记录即可同步加载该场次的丢包、电量、追踪状态完整交互图表。</div>
+    </div>
+  </section>
+</div>
+
+<div class="tooltip" id="tooltip"></div>
+<div class="toast" id="toast"></div>
+
+<script>
+const SERIES_COLORS = ['#38bdf8', '#a78bfa', '#34d399', '#fb923c', '#f472b6', '#facc15', '#2dd4bf', '#f87171'];
+const STATE_META = {
+  tracking:      { label: '追踪中',   color: '#10b981', pill: 'pill-good' },
+  coasting:      { label: '惯性推算', color: '#f59e0b', pill: 'pill-warn' },
+  lost:          { label: '丢追',     color: '#f43f5e', pill: 'pill-bad'  },
+  acquiring:     { label: '获取中',   color: '#38bdf8', pill: 'pill-sky'  },
+  disconnected:  { label: '已断开',   color: '#64748b', pill: 'pill-idle' },
+  uninitialized: { label: '未初始化', color: '#64748b', pill: 'pill-idle' }
+};
+
+let activeTab = 'loss';
+let appState = null;
+let historyList = [];
+let selectedHistFile = null;
+let pollTimer = null;
+
+const views = {
+  loss:     { s: 0, e: 1, hoverX: null, meta: null, drag: null, panX: null, minimap: [] },
+  battery:  { s: 0, e: 1, hoverX: null, meta: null, drag: null, panX: null, minimap: [] },
+  tracking: { s: 0, e: 1, hoverX: null, meta: null, drag: null, panX: null, minimap: [] }
+};
+
+/* ---- Theme & Accent Persistence ---- */
+function setTheme(t, persist) {
+  document.documentElement.setAttribute('data-theme', t);
+  document.querySelectorAll('[data-set-theme]').forEach(el => el.classList.toggle('active', el.dataset.setTheme === t));
+  if (persist && api()) api().set_ui_prefs(t, null);
+  redrawActive();
+}
+function setAccent(a, persist) {
+  document.documentElement.setAttribute('data-accent', a);
+  document.querySelectorAll('[data-set-accent]').forEach(el => el.classList.toggle('active', el.dataset.setAccent === a));
+  if (persist && api()) api().set_ui_prefs(null, a);
+  redrawActive();
+}
+function toggleThemeMenu(e) {
+  e.stopPropagation();
+  document.getElementById('themePopover').classList.toggle('open');
+}
+document.addEventListener('click', (e) => {
+  const pop = document.getElementById('themePopover');
+  if (pop && !pop.contains(e.target) && e.target.id !== 'btnTheme') pop.classList.remove('open');
+});
+
+function cssVar(name) {
+  return getComputedStyle(document.documentElement).getPropertyValue(name).trim();
+}
+function showToast(msg) {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  clearTimeout(showToast._tid);
+  showToast._tid = setTimeout(() => t.classList.remove('show'), 2600);
+}
+
+/* ---- Tab Switching ---- */
+function switchTab(tab) {
+  activeTab = tab;
+  document.querySelectorAll('.nav-btn').forEach(b => b.classList.toggle('active', b.dataset.tab === tab));
+  document.querySelectorAll('.page').forEach(p => p.classList.toggle('active', p.id === 'page-' + tab));
+  hideTooltip();
+  if (tab === 'history') refreshHistory();
+  else requestAnimationFrame(redrawActive);
+}
+function redrawActive() {
+  if (activeTab === 'loss') drawLoss();
+  else if (activeTab === 'battery') drawBattery();
+  else if (activeTab === 'tracking') drawTracking();
+}
+
+/* ---- Bridge Calls ---- */
+function api() { return window.pywebview && window.pywebview.api; }
+
+async function setIntervalSec(sec) {
+  if (!api()) return;
+  const st = await api().set_interval(sec);
+  applyState(st);
+}
+async function setRenderWindow(mins) {
+  const val = String(mins);
+  localStorage.setItem('pbh_win_min', val);
+  document.querySelectorAll('[data-win-picker]').forEach(el => { el.value = val; });
+  if (!api()) return;
+  const st = await api().set_render_window(Number(val));
+  applyState(st);
+  if (val === '0') showToast('已切换为永久绘制（长时间运行可能增加性能开支）');
+  else showToast(`已切换为滚动绘制最近 ${val} 分钟（停止后仍完整保存全程）`);
+}
+async function startRec() {
+  if (!api()) return;
+  Object.values(views).forEach(v => { v.s = 0; v.e = 1; });
+  if (activeTab === 'history') switchTab('loss');
+  const st = await api().start();
+  applyState(st);
+  schedulePoll(450);
+}
+async function stopRec() {
+  if (!api()) return;
+  const st = await api().stop();
+  applyState(st);
+  if (st && st.last_saved) showToast('已自动保存到本地历史记录');
+  if (activeTab === 'history') refreshHistory();
+}
+async function clearRec() {
+  if (!api()) return;
+  Object.values(views).forEach(v => { v.s = 0; v.e = 1; });
+  const st = await api().clear();
+  applyState(st);
+}
+async function exportCsv() {
+  if (!api()) return;
+  const res = await api().export_csv(activeTab);
+  if (res && res.saved) showToast('CSV 已导出：' + res.saved);
+  else if (res && res.error) showToast('导出失败：' + res.error);
+}
+async function refreshHistory() {
+  if (!api()) return;
+  const res = await api().list_history();
+  historyList = res.items || [];
+  document.getElementById('histInfo').textContent = `共 ${historyList.length} 条历史记录 · 目录：${res.dir || ''}`;
+  renderHistoryTable();
+}
+async function loadHistorySelected(targetTab) {
+  if (!api()) return;
+  if (!selectedHistFile) { showToast('请先在列表中选中一条历史记录'); return; }
+  const st = await api().load_history(selectedHistFile);
+  if (st && st.error) { showToast(st.error); return; }
+  Object.values(views).forEach(v => { v.s = 0; v.e = 1; });
+  applyState(st, true);
+  switchTab(targetTab || 'loss');
+  showToast('已加载历史记录');
+}
+async function deleteHistorySelected() {
+  if (!api() || !selectedHistFile) return;
+  const res = await api().delete_history(selectedHistFile);
+  if (res && res.ok) {
+    selectedHistFile = null;
+    refreshHistory();
+    showToast('已删除该条历史记录');
+  }
+}
+async function openHistoryDir() {
+  if (api()) await api().open_history_folder();
+}
+
+function schedulePoll(ms) {
+  clearTimeout(pollTimer);
+  pollTimer = setTimeout(async () => {
+    if (!api()) return;
+    if (document.hidden) {
+      schedulePoll(1500);
+      return;
+    }
+    try {
+      const st = await api().get_state();
+      applyState(st);
+      schedulePoll(st.recording ? 500 : 2000);
+    } catch (_) {
+      schedulePoll(1500);
+    }
+  }, ms);
+}
+document.addEventListener('visibilitychange', () => {
+  if (!document.hidden && api()) schedulePoll(100);
+});
+
+/* ---- State Rendering ---- */
+function setKpi(id, val, sub, color, badge, accent) {
+  const el = document.getElementById(id);
+  if (!el) return;
+  if (accent) el.style.setProperty('--kpi-accent', accent);
+  const v = el.querySelector('.kpi-val');
+  v.textContent = val;
+  v.style.color = color || cssVar('--ink');
+  el.querySelector('.kpi-sub').textContent = sub || '';
+  const b = el.querySelector('.kpi-badge');
+  b.textContent = badge || '';
+  b.style.color = color || cssVar('--subtle');
+  b.style.display = badge ? 'inline-block' : 'none';
+}
+
+function lossCol(pct) { return pct < 3 ? cssVar('--green') : pct < 10 ? cssVar('--amber') : cssVar('--red'); }
+function lossBadge(pct) { return pct < 3 ? '优秀' : pct < 8 ? '偏高' : '高丢包'; }
+function batCol(pct) { return pct >= 50 ? cssVar('--green') : pct >= 20 ? cssVar('--amber') : cssVar('--red'); }
+function trkRateCol(pct) { return pct >= 98 ? cssVar('--green') : pct >= 90 ? cssVar('--amber') : cssVar('--red'); }
+
+function applyState(st, forceAllReceivers) {
+  if (!st) return;
+  const wasRec = appState && appState.recording;
+  appState = st;
+
+  document.getElementById('liveDot').classList.toggle('recording', !!st.recording);
+  document.getElementById('statusText').textContent = st.status_text || '就绪';
+  document.getElementById('btnStart').disabled = !!st.recording;
+  document.getElementById('btnStop').disabled = !st.recording;
+  document.getElementById('btnExport').disabled = !!st.recording || !st.has_data;
+  document.getElementById('btnClear').disabled = !!st.recording || !st.has_data;
+
+  document.querySelectorAll('#intervalGroup .keycap').forEach(k => {
+    k.classList.toggle('active', Number(k.dataset.sec) === Math.round(st.interval_sec));
+    k.disabled = !!st.recording;
+  });
+  if (st.render_window_min !== undefined) {
+    document.querySelectorAll('[data-win-picker]').forEach(el => {
+      el.value = String(st.render_window_min);
+    });
+  }
+
+  if (wasRec && !st.recording && st.last_saved) {
+    showToast('录制已停止，已自动存入历史记录');
+  }
+
+  renderLossSection(st, forceAllReceivers || (wasRec && !st.recording));
+  renderBatterySection(st);
+  renderTrackingSection(st);
+  redrawActive();
+}
+
+function renderLossSection(st, preferAll) {
+  const picker = document.getElementById('lossPicker');
+  const prev = picker.value;
+  const items = st.loss_picker || [];
+  picker.innerHTML = items.map(it => `<option value="${escHtml(it.key)}">${escHtml(it.label)}</option>`).join('');
+  if (items.length) {
+    if (preferAll && items[0].key === '__ALL__') picker.value = '__ALL__';
+    else if (prev && items.some(it => it.key === prev)) picker.value = prev;
+    else picker.value = (st.recording && items.length > 1) ? items[1].key : items[0].key;
+  }
+
+  updateLossKpis();
+
+  const tbody = document.getElementById('lossTableBody');
+  const rows = st.loss_rows || [];
+  if (!rows.length) {
+    tbody.innerHTML = '<tr><td colspan="9" class="empty-state">等待接收器数据…</td></tr>';
+    return;
+  }
+  const selKey = picker.value;
+  tbody.innerHTML = rows.map(r => {
+    const cls = (r.is_receiver ? 'receiver-row ' : '') + (r.key === selKey ? 'selected' : '');
+    const pCls = r.mean == null ? 'pill-idle' : r.mean < 3 ? 'pill-good' : r.mean < 10 ? 'pill-warn' : 'pill-bad';
+    return `<tr class="${cls}" onclick="pickLossKey('${escJs(r.key)}')">
+      <td>${escHtml(r.label)}</td>
+      <td>${r.live != null ? r.live.toFixed(2) + '%' : '—'}</td>
+      <td><span class="pill ${pCls}">${r.mean != null ? r.mean.toFixed(2) + '%' : '—'}</span></td>
+      <td>${r.high != null ? r.high.toFixed(2) + '%' : '—'}</td>
+      <td>${r.high_time || '—'}</td>
+      <td>${r.low != null ? r.low.toFixed(2) + '%' : '—'}</td>
+      <td>${r.low_time || '—'}</td>
+      <td>${r.rssi || '—'}</td>
+      <td>${r.count}</td>
+    </tr>`;
+  }).join('');
+}
+
+function pickLossKey(key) {
+  const picker = document.getElementById('lossPicker');
+  picker.value = key;
+  onLossPickChange();
+}
+function onLossPickChange() {
+  updateLossKpis();
+  if (appState) renderLossTableSelection();
+  drawLoss();
+}
+function renderLossTableSelection() {
+  const sel = document.getElementById('lossPicker').value;
+  document.querySelectorAll('#lossTableBody tr').forEach((tr, idx) => {
+    const r = (appState.loss_rows || [])[idx];
+    if (r) tr.classList.toggle('selected', r.key === sel);
+  });
+}
+
+function updateLossKpis() {
+  if (!appState) return;
+  const sel = document.getElementById('lossPicker').value;
+  if (sel === '__ALL__') {
+    const s = appState.loss_all_kpi;
+    if (!s) {
+      setKpi('kpiLossLive', '—', '等待接收器样本', null, '', cssVar('--sky'));
+      setKpi('kpiLossMean', '—', '累计 0 样本', null, '', cssVar('--accent'));
+      setKpi('kpiLossHigh', '—', '暂无峰值', null, '', cssVar('--red'));
+      setKpi('kpiLossLow', '—', '暂无对比数据', null, '', cssVar('--green'));
+      return;
+    }
+    const mc = lossCol(s.mean);
+    setKpi('kpiLossLive', `${s.receivers} 台接收器`, '多接收器分色对比模式', cssVar('--sky'), '总览', cssVar('--sky'));
+    setKpi('kpiLossMean', `${s.mean.toFixed(2)}%`, `全部接收器综合均值 · ${s.points} 点`, mc, lossBadge(s.mean), mc);
+    setKpi('kpiLossHigh', `${s.high.toFixed(2)}%`, `最高峰发生于 ${s.high_time}`, s.high >= 3 ? cssVar('--red') : null, '峰值', cssVar('--red'));
+    setKpi('kpiLossLow', `${s.low.toFixed(2)}%`, `最低谷发生于 ${s.low_time}`, cssVar('--green'), '最低', cssVar('--green'));
+    return;
+  }
+  const row = (appState.loss_rows || []).find(r => r.key === sel);
+  if (!row || row.mean == null) {
+    setKpi('kpiLossLive', '—', '等待首个有效区间', null, '', cssVar('--sky'));
+    setKpi('kpiLossMean', '—', '累计 0 样本', null, '', cssVar('--accent'));
+    setKpi('kpiLossHigh', '—', '暂无峰值', null, '', cssVar('--red'));
+    setKpi('kpiLossLow', '—', '暂无信号读数', null, '', cssVar('--green'));
+    return;
+  }
+  const lc = lossCol(row.live);
+  const mc = lossCol(row.mean);
+  setKpi('kpiLossLive', `${row.live.toFixed(2)}%`, `最近 ${row.live_time} · 丢 ${row.live_lost}/${row.live_polls} 包`, lc, lossBadge(row.live), lc);
+  setKpi('kpiLossMean', `${row.mean.toFixed(2)}%`, `${row.count} 样本 · 累计丢 ${row.total_lost}/${row.total_polls} 包`, mc, '', mc);
+  setKpi('kpiLossHigh', `${row.high.toFixed(2)}%`, `发生于 ${row.high_time}`, row.high >= 3 ? cssVar('--red') : null, '峰值', cssVar('--red'));
+  setKpi('kpiLossLow', `${row.low.toFixed(2)}%`, row.rssi && row.rssi !== '—' ? `信号 ${row.rssi} dBm` : `发生于 ${row.low_time}`, cssVar('--green'), '最低', cssVar('--green'));
+}
+
+function renderBatterySection(st) {
+  const hint = document.getElementById('telStatusHint');
+  hint.textContent = st.telemetry_connected
+    ? '● 已连接 PorkBellyHouse 本地遥测 (127.0.0.1:36840)'
+    : '○ 未检测到运行中的 SteamVR / PorkBellyHouse（端口 36840）';
+  hint.style.color = st.telemetry_connected ? cssVar('--green') : cssVar('--muted');
+
+  const picker = document.getElementById('batPicker');
+  const prev = picker.value;
+  const rows = st.bat_rows || [];
+  if (rows.length) {
+    const opts = [{ key: '__ALL__', label: '★ 全部设备电量对比' }, ...rows.map(r => ({ key: r.serial, label: r.name }))];
+    picker.innerHTML = opts.map(o => `<option value="${escHtml(o.key)}">${escHtml(o.label)}</option>`).join('');
+    if (prev && opts.some(o => o.key === prev)) picker.value = prev;
+  } else {
+    picker.innerHTML = '';
+  }
+
+  const k = st.bat_kpi;
+  if (k && k.count > 0) {
+    setKpi('kpiBatCount', `${k.count} 台`, '本地遥测实时同步', cssVar('--sky'), '在线', cssVar('--sky'));
+    const ac = batCol(k.avg);
+    setKpi('kpiBatAvg', `${Math.round(k.avg)}%`, '全部已记录设备均值', ac, '', ac);
+    const mc = batCol(k.min_val);
+    setKpi('kpiBatMin', `${k.min_val}%`, k.min_name, mc, '最低', mc);
+    const dc = k.max_drop <= -10 ? cssVar('--red') : k.max_drop < 0 ? cssVar('--amber') : cssVar('--green');
+    setKpi('kpiBatDrop', `${k.max_drop > 0 ? '+' : ''}${k.max_drop}%`, k.drop_name, dc, '变化', dc);
+  } else {
+    setKpi('kpiBatCount', '0 台', '需开启 SteamVR / PorkBellyHouse', cssVar('--subtle'), '', cssVar('--sky'));
+    setKpi('kpiBatAvg', '—', '等待电量样本', null, '', cssVar('--green'));
+    setKpi('kpiBatMin', '—', '暂无设备', null, '', cssVar('--amber'));
+    setKpi('kpiBatDrop', '—', '暂无变化', null, '', cssVar('--red'));
+  }
+
+  const tbody = document.getElementById('batTableBody');
+  if (!rows.length) {
+    tbody.innerHTML = '<tr><td colspan="7" class="empty-state">启动 SteamVR 后点击“开始记录”自动同步电量</td></tr>';
+    return;
+  }
+  tbody.innerHTML = rows.map(r => {
+    const pCls = r.charging ? 'pill-sky' : r.cur >= 50 ? 'pill-good' : r.cur >= 20 ? 'pill-warn' : 'pill-bad';
+    return `<tr onclick="document.getElementById('batPicker').value='${escJs(r.serial)}'; drawBattery();">
+      <td>${escHtml(r.name)}</td>
+      <td>${escHtml(r.model)}</td>
+      <td><span class="pill ${pCls}">${r.cur}%</span></td>
+      <td>${r.start != null ? r.start + '%' : '—'}</td>
+      <td>${r.delta_str}</td>
+      <td>${escHtml(r.state_str)}</td>
+      <td>${r.count}</td>
+    </tr>`;
+  }).join('');
+}
+
+function renderTrackingSection(st) {
+  const picker = document.getElementById('trkPicker');
+  const prev = picker.value;
+  const rows = st.trk_rows || [];
+  if (rows.length) {
+    const opts = [{ key: '__ALL__', label: '★ 全部设备追踪状态总览' }, ...rows.map(r => ({ key: r.serial, label: r.name }))];
+    picker.innerHTML = opts.map(o => `<option value="${escHtml(o.key)}">${escHtml(o.label)}</option>`).join('');
+    if (prev && opts.some(o => o.key === prev)) picker.value = prev;
+  } else {
+    picker.innerHTML = '';
+  }
+
+  const k = st.trk_kpi;
+  if (k && k.count > 0) {
+    const rc = trkRateCol(k.avg_rate);
+    const rb = k.avg_rate >= 98 ? '稳定' : k.avg_rate >= 90 ? '偶发异常' : '频繁丢追';
+    setKpi('kpiTrkRate', `${k.avg_rate.toFixed(1)}%`, `共 ${k.count} 台设备均值`, rc, rb, rc);
+    const lc = k.total_lost === 0 ? cssVar('--green') : k.total_lost <= 3 ? cssVar('--amber') : cssVar('--red');
+    setKpi('kpiTrkLost', `${k.total_lost} 次`, '进入丢追(lost)状态累计次数', lc, k.total_lost === 0 ? '无丢追' : '需关注', lc);
+    const ic = k.issue_devs === 0 ? cssVar('--green') : k.issue_devs <= 1 ? cssVar('--amber') : cssVar('--red');
+    setKpi('kpiTrkIssue', `${k.issue_devs} / ${k.count}`, '曾发生丢追或惯性推算设备数', ic, '', ic);
+    const liveC = k.live_tracking === k.count ? cssVar('--green') : k.live_tracking > 0 ? cssVar('--amber') : cssVar('--red');
+    setKpi('kpiTrkLive', `${k.live_tracking} / ${k.count} 追踪中`, '本地遥测实时追踪状态', liveC, st.telemetry_connected ? '在线' : '历史', liveC);
+  } else {
+    setKpi('kpiTrkRate', '—', '需开启 SteamVR / PorkBellyHouse', null, '', cssVar('--green'));
+    setKpi('kpiTrkLost', '—', '等待追踪状态样本', null, '', cssVar('--red'));
+    setKpi('kpiTrkIssue', '—', '暂无设备', null, '', cssVar('--amber'));
+    setKpi('kpiTrkLive', '0 台', '等待遥测连接', cssVar('--subtle'), '', cssVar('--sky'));
+  }
+
+  const tbody = document.getElementById('trkTableBody');
+  if (!rows.length) {
+    tbody.innerHTML = '<tr><td colspan="8" class="empty-state">启动 SteamVR 后点击“开始记录”自动统计追踪中 / 惯性推算 / 丢追</td></tr>';
+    return;
+  }
+  tbody.innerHTML = rows.map(r => {
+    const sm = STATE_META[r.cur_state] || STATE_META.uninitialized;
+    const rCls = r.avg_rate == null ? 'pill-idle' : r.avg_rate >= 98 ? 'pill-good' : r.avg_rate >= 90 ? 'pill-warn' : 'pill-bad';
+    return `<tr onclick="document.getElementById('trkPicker').value='${escJs(r.serial)}'; drawTracking();">
+      <td>${escHtml(r.name)}</td>
+      <td><span class="pill ${sm.pill}">${sm.label}</span></td>
+      <td><span class="pill ${rCls}">${r.avg_rate != null ? r.avg_rate.toFixed(1) + '%' : '—'}</span></td>
+      <td>${r.lost_ev} 次</td>
+      <td>${escHtml(r.lost_dur)}</td>
+      <td>${r.coast_cnt} 次</td>
+      <td>${r.bases} 基站</td>
+      <td>${r.count}</td>
+    </tr>`;
+  }).join('');
+}
+
+function renderHistoryTable() {
+  const tbody = document.getElementById('histTableBody');
+  if (!historyList.length) {
+    tbody.innerHTML = '<tr><td colspan="8" class="empty-state">暂无历史记录 · 停止录制后将自动保存在这里</td></tr>';
+    return;
+  }
+  tbody.innerHTML = historyList.map(h => {
+    const sel = h.file === selectedHistFile ? 'selected' : '';
+    const lCls = h.avg_loss == null ? 'pill-idle' : h.avg_loss < 3 ? 'pill-good' : h.avg_loss < 10 ? 'pill-warn' : 'pill-bad';
+    const tCls = h.avg_track == null ? 'pill-idle' : h.avg_track >= 98 ? 'pill-good' : h.avg_track >= 90 ? 'pill-warn' : 'pill-bad';
+    return `<tr class="${sel}" onclick="selectHistRow('${escJs(h.file)}')" ondblclick="selectHistRow('${escJs(h.file)}'); loadHistorySelected('loss');">
+      <td>${escHtml(h.time)}</td>
+      <td>${escHtml(h.duration)}</td>
+      <td>${escHtml(h.interval)}</td>
+      <td><span class="pill ${lCls}">${h.avg_loss != null ? h.avg_loss.toFixed(2) + '%' : '—'}</span></td>
+      <td>${h.peak_loss != null ? h.peak_loss.toFixed(2) + '%' : '—'}</td>
+      <td><span class="pill ${tCls}">${h.avg_track != null ? h.avg_track.toFixed(1) + '%' : '—'}</span></td>
+      <td>${h.lost_events != null ? h.lost_events + ' 次' : '—'}</td>
+      <td>${escHtml(h.devices)}</td>
+    </tr>`;
+  }).join('');
+}
+function selectHistRow(fname) {
+  selectedHistFile = fname;
+  renderHistoryTable();
+}
+
+/* ---- HiDPI Canvas Helpers ---- */
+function prepCanvas(canvas) {
+  const rect = canvas.getBoundingClientRect();
+  const dpr = window.devicePixelRatio || 1;
+  const w = Math.max(100, Math.floor(rect.width));
+  const h = Math.max(24, Math.floor(rect.height));
+  if (canvas.width !== w * dpr || canvas.height !== h * dpr) {
+    canvas.width = w * dpr;
+    canvas.height = h * dpr;
+  }
+  const ctx = canvas.getContext('2d');
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  ctx.clearRect(0, 0, w, h);
+  return { ctx, w, h };
+}
+function roundRectPath(ctx, x, y, w, h, r) {
+  r = Math.min(r, w / 2, h / 2);
+  ctx.beginPath();
+  ctx.moveTo(x + r, y);
+  ctx.arcTo(x + w, y, x + w, y + h, r);
+  ctx.arcTo(x + w, y + h, x, y + h, r);
+  ctx.arcTo(x, y + h, x, y, r);
+  ctx.arcTo(x, y, x + w, y, r);
+  ctx.closePath();
+}
+
+/* ---- PR-Style Timeline Scrubber ---- */
+function drawScrubber(kind, canvasId) {
+  const v = views[kind];
+  const { ctx, w, h } = prepCanvas(document.getElementById(canvasId));
+  const pad = 8, x1 = pad, y1 = 3, x2 = w - pad, y2 = h - 3;
+  const tw = x2 - x1, th = y2 - y1;
+
+  roundRectPath(ctx, x1, y1, tw, th, 7);
+  ctx.fillStyle = cssVar('--surface-plot');
+  ctx.fill();
+  ctx.strokeStyle = cssVar('--border-hairline');
+  ctx.lineWidth = 1;
+  ctx.stroke();
+
+  // Minimap curves
+  for (const [col, pts] of v.minimap) {
+    if (pts.length < 2) continue;
+    ctx.beginPath();
+    pts.forEach(([nx, ny], i) => {
+      const px = x1 + 4 + nx * (tw - 8);
+      const py = y2 - 4 - ny * (th - 8);
+      if (i === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+    });
+    ctx.strokeStyle = col;
+    ctx.globalAlpha = 0.72;
+    ctx.lineWidth = 1.25;
+    ctx.stroke();
+    ctx.globalAlpha = 1;
+  }
+
+  const sx = x1 + v.s * tw, ex = x1 + v.e * tw;
+  // Dim outside
+  ctx.fillStyle = 'rgba(0, 0, 0, 0.36)';
+  if (sx > x1 + 2) { roundRectPath(ctx, x1 + 1, y1 + 1, sx - x1 - 1, th - 2, 5); ctx.fill(); }
+  if (ex < x2 - 2) { roundRectPath(ctx, ex, y1 + 1, x2 - ex - 1, th - 2, 5); ctx.fill(); }
+
+  // Active window
+  roundRectPath(ctx, sx, y1 + 1, Math.max(8, ex - sx), th - 2, 6);
+  ctx.fillStyle = cssVar('--accent-soft');
+  ctx.fill();
+  ctx.strokeStyle = cssVar('--accent-bright');
+  ctx.lineWidth = 1.5;
+  ctx.stroke();
+
+  // Left & Right pill handles
+  for (const hx of [sx, ex]) {
+    roundRectPath(ctx, hx - 3.5, y1 + 5, 7, th - 10, 3);
+    ctx.fillStyle = cssVar('--accent-bright');
+    ctx.fill();
+  }
+}
+
+function resetZoom(kind) {
+  views[kind].s = 0; views[kind].e = 1;
+  redrawActive();
+}
+
+function bindChartInteractions(kind, plotId, scrubId, drawFn) {
+  const plot = document.getElementById(plotId);
+  const scrub = document.getElementById(scrubId);
+  const v = views[kind];
+
+  plot.addEventListener('mousemove', (e) => {
+    const r = plot.getBoundingClientRect();
+    v.hoverX = e.clientX - r.left;
+    v.hoverClientX = e.clientX;
+    v.hoverClientY = e.clientY;
+    if (v.panX !== null && v.meta) {
+      const dx = e.clientX - v.panX;
+      v.panX = e.clientX;
+      const pw = Math.max(1, v.meta.right - v.meta.left);
+      const span = v.e - v.s;
+      const ns = Math.max(0, Math.min(1 - span, v.s - (dx / pw) * span));
+      v.s = ns; v.e = ns + span;
+    }
+    drawFn();
+  });
+  plot.addEventListener('mouseleave', () => { v.hoverX = null; v.panX = null; hideTooltip(); drawFn(); });
+  plot.addEventListener('mousedown', (e) => { v.panX = e.clientX; });
+  window.addEventListener('mouseup', () => { v.panX = null; v.drag = null; });
+  plot.addEventListener('dblclick', () => resetZoom(kind));
+  plot.addEventListener('wheel', (e) => {
+    e.preventDefault();
+    if (!v.meta) return;
+    const r = plot.getBoundingClientRect();
+    const norm = Math.max(0, Math.min(1, (e.clientX - r.left - v.meta.left) / Math.max(1, v.meta.right - v.meta.left)));
+    const factor = e.deltaY < 0 ? 0.8 : 1.25;
+    const span = v.e - v.s;
+    const nspan = Math.max(0.04, Math.min(1, span * factor));
+    const anchor = v.s + norm * span;
+    let ns = anchor - norm * nspan, ne = ns + nspan;
+    if (ns < 0) { ne -= ns; ns = 0; }
+    if (ne > 1) { ns -= (ne - 1); ne = 1; }
+    v.s = Math.max(0, ns); v.e = Math.min(1, ne);
+    drawFn();
+  }, { passive: false });
+
+  scrub.addEventListener('mousedown', (e) => {
+    const r = scrub.getBoundingClientRect();
+    const x1 = 8, tw = Math.max(1, r.width - 16);
+    const mx = e.clientX - r.left;
+    const sx = x1 + v.s * tw, ex = x1 + v.e * tw;
+    const mode = Math.abs(mx - sx) <= 9 ? 'left' : Math.abs(mx - ex) <= 9 ? 'right' : (mx >= sx && mx <= ex) ? 'move' : 'jump';
+    if (mode === 'jump') {
+      const cn = (mx - x1) / tw, span = v.e - v.s;
+      v.s = Math.max(0, Math.min(1 - span, cn - span / 2));
+      v.e = v.s + span;
+      drawFn();
+    }
+    v.drag = { mode: mode === 'jump' ? 'move' : mode, x0: mx, s0: v.s, e0: v.e };
+  });
+  window.addEventListener('mousemove', (e) => {
+    if (!v.drag) return;
+    const r = scrub.getBoundingClientRect();
+    const tw = Math.max(1, r.width - 16);
+    const dx = (e.clientX - r.left - v.drag.x0) / tw;
+    const minSpan = 0.04;
+    if (v.drag.mode === 'left') v.s = Math.max(0, Math.min(v.drag.e0 - minSpan, v.drag.s0 + dx));
+    else if (v.drag.mode === 'right') v.e = Math.min(1, Math.max(v.drag.s0 + minSpan, v.drag.e0 + dx));
+    else {
+      const span = v.drag.e0 - v.drag.s0;
+      v.s = Math.max(0, Math.min(1 - span, v.drag.s0 + dx));
+      v.e = v.s + span;
+    }
+    drawFn();
+  });
+  scrub.addEventListener('dblclick', () => resetZoom(kind));
+}
+
+function showTooltip(clientX, clientY, html) {
+  const tip = document.getElementById('tooltip');
+  tip.innerHTML = html;
+  tip.style.display = 'block';
+  const tw = tip.offsetWidth, th = tip.offsetHeight;
+  const x = (clientX + 16 + tw < window.innerWidth - 10) ? clientX + 16 : Math.max(10, clientX - 16 - tw);
+  const y = Math.min(window.innerHeight - th - 10, Math.max(10, clientY - 12));
+  tip.style.left = x + 'px';
+  tip.style.top = y + 'px';
+}
+function hideTooltip() { document.getElementById('tooltip').style.display = 'none'; }
+
+/* ---- Draw Chart 1: Packet Loss ---- */
+function drawLoss() {
+  const v = views.loss;
+  const { ctx, w, h } = prepCanvas(document.getElementById('lossCanvas'));
+  v.meta = null;
+  const tl = appState && appState.timeline;
+  const sel = document.getElementById('lossPicker').value;
+
+  if (!tl || !tl.length || !sel) {
+    drawEmptyPlot(ctx, w, h, appState && appState.recording ? '正在采样，等待首个有效丢包区间…' : '点击右上角“开始记录”监测无线丢包、电量与追踪状态');
+    v.minimap = []; drawScrubber('loss', 'lossScrubber'); return;
+  }
+
+  let seriesList = [];
+  if (sel === '__ALL__') {
+    seriesList = (appState.loss_receiver_series || []);
+  } else {
+    const s = (appState.loss_series_map || {})[sel];
+    if (s) seriesList = [s];
+  }
+  if (!seriesList.length) {
+    drawEmptyPlot(ctx, w, h, '等待有效丢包样本…');
+    v.minimap = []; drawScrubber('loss', 'lossScrubber'); return;
+  }
+
+  const fullStart = tl[0][0], fullEnd = tl[tl.length - 1][0];
+  const fullSpan = Math.max(1, fullEnd - fullStart);
+  const vStart = fullStart + v.s * fullSpan, vEnd = fullStart + v.e * fullSpan;
+  const vSpan = Math.max(0.2, vEnd - vStart);
+
+  let maxLoss = 0;
+  seriesList.forEach(s => s.pts.forEach(p => { if (p.loss > maxLoss) maxLoss = p.loss; }));
+  const ceiling = Math.min(100, Math.max(5, 5 * (Math.floor(maxLoss / 5) + 1)));
+
+  v.minimap = seriesList.map(s => [s.color, s.pts.map(p => [(p.r - fullStart) / fullSpan, Math.min(1, p.loss / ceiling)])]);
+  drawScrubber('loss', 'lossScrubber');
+
+  const left = 52, top = 28, right = w - 16, bottom = h - 26;
+  const posX = r => left + (right - left) * (r - vStart) / vSpan;
+  const posY = val => bottom - (bottom - top) * Math.min(val / ceiling, 1);
+
+  drawPlotFrame(ctx, left, top, right, bottom);
+
+  // Legend
+  let lx = left + 4;
+  ctx.font = '600 12.5px ' + cssVar('--font-sans');
+  for (const s of seriesList.slice(0, 6)) {
+    ctx.fillStyle = s.color;
+    ctx.beginPath(); ctx.arc(lx + 4, 14, 4, 0, Math.PI * 2); ctx.fill();
+    const txt = `${s.label} ${s.mean.toFixed(2)}%`;
+    ctx.fillStyle = cssVar('--ink');
+    ctx.fillText(txt, lx + 12, 18);
+    lx += ctx.measureText(txt).width + 26;
+  }
+
+  // Y Grid
+  ctx.font = '12px ' + cssVar('--font-mono');
+  ctx.textAlign = 'right';
+  for (let i = 0; i <= 4; i++) {
+    const y = top + (bottom - top) * i / 4;
+    const val = ceiling * (4 - i) / 4;
+    ctx.strokeStyle = cssVar('--grid-line');
+    ctx.setLineDash(i === 0 || i === 4 ? [] : [3, 4]);
+    ctx.beginPath(); ctx.moveTo(left + 2, y); ctx.lineTo(right - 2, y); ctx.stroke();
+    ctx.fillStyle = cssVar('--muted');
+    ctx.fillText(val + '%', left - 8, y + 4);
+  }
+  ctx.setLineDash([]);
+  drawTimeTicks(ctx, tl, vStart, vEnd, posX, left, right, bottom);
+
+  // Series lines
+  ctx.save();
+  roundRectPath(ctx, left + 1, top + 1, right - left - 2, bottom - top - 2, 7);
+  ctx.clip();
+  const single = seriesList.length === 1;
+  for (const s of seriesList) {
+    const pts = s.pts.filter(p => p.r >= vStart - 1 && p.r <= vEnd + 1);
+    if (!pts.length) continue;
+    if (single && pts.length >= 2) {
+      const grad = ctx.createLinearGradient(0, top, 0, bottom);
+      grad.addColorStop(0, hexAlpha(s.color, 0.28));
+      grad.addColorStop(1, hexAlpha(s.color, 0.01));
+      ctx.beginPath();
+      ctx.moveTo(posX(pts[0].r), bottom);
+      pts.forEach(p => ctx.lineTo(posX(p.r), posY(p.loss)));
+      ctx.lineTo(posX(pts[pts.length - 1].r), bottom);
+      ctx.closePath();
+      ctx.fillStyle = grad;
+      ctx.fill();
+    }
+    ctx.beginPath();
+    pts.forEach((p, idx) => {
+      const x = posX(p.r), y = posY(p.loss);
+      if (idx === 0 || p.r !== pts[idx - 1].r + 1) ctx.moveTo(x, y);
+      else ctx.lineTo(x, y);
+    });
+    ctx.strokeStyle = s.color;
+    ctx.lineWidth = 2.2;
+    ctx.lineJoin = 'round';
+    ctx.lineCap = 'round';
+    ctx.stroke();
+
+    if (single) {
+      const my = posY(s.mean);
+      ctx.strokeStyle = cssVar('--muted');
+      ctx.setLineDash([5, 5]); ctx.lineWidth = 1;
+      ctx.beginPath(); ctx.moveTo(left + 4, my); ctx.lineTo(right - 4, my); ctx.stroke();
+      ctx.setLineDash([]);
+    }
+  }
+  ctx.restore();
+
+  v.meta = { left, top, right, bottom };
+
+  // Hover crosshair
+  if (v.hoverX !== null && v.hoverX >= left && v.hoverX <= right) {
+    const vis = tl.filter(([r]) => r >= vStart - 0.5 && r <= vEnd + 0.5);
+    if (vis.length) {
+      const near = vis.reduce((a, b) => Math.abs(posX(b[0]) - v.hoverX) < Math.abs(posX(a[0]) - v.hoverX) ? b : a);
+      const nx = posX(near[0]);
+      ctx.strokeStyle = cssVar('--subtle'); ctx.setLineDash([3, 3]); ctx.lineWidth = 1;
+      ctx.beginPath(); ctx.moveTo(nx, top + 2); ctx.lineTo(nx, bottom - 2); ctx.stroke();
+      ctx.setLineDash([]);
+
+      let html = `<div class="tip-head">时间 ${near[1]} · 第 ${near[0]} 轮</div>`;
+      for (const s of seriesList) {
+        const pt = s.pts.find(p => p.r === near[0]);
+        if (pt) {
+          const ny = posY(pt.loss);
+          ctx.fillStyle = s.color; ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 1.8;
+          ctx.beginPath(); ctx.arc(nx, ny, 4.2, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+          const rssi = (pt.rd || pt.rt) ? ` · ${pt.rd}/${pt.rt}dBm` : '';
+          html += `<div class="tip-row"><span class="tip-dot" style="background:${s.color}"></span><span>${escHtml(s.label)}: <b>${pt.loss.toFixed(2)}%</b> (${pt.lost}/${pt.polls})${rssi}</span></div>`;
+        }
+      }
+      showTooltip(v.hoverClientX, v.hoverClientY, html);
+    }
+  }
+}
+
+/* ---- Draw Chart 2: Battery ---- */
+function drawBattery() {
+  const v = views.battery;
+  const { ctx, w, h } = prepCanvas(document.getElementById('batCanvas'));
+  v.meta = null;
+  const tl = appState && appState.timeline;
+  const allSeries = (appState && appState.bat_series) || [];
+  if (!tl || !tl.length || !allSeries.length) {
+    drawEmptyPlot(ctx, w, h, appState && appState.recording ? '正在等待 SteamVR / PorkBellyHouse 电量数据…' : '启动 SteamVR 后点击“开始记录”，将自动同步记录电量');
+    v.minimap = []; drawScrubber('battery', 'batScrubber'); return;
+  }
+
+  const sel = document.getElementById('batPicker').value;
+  const seriesList = (!sel || sel === '__ALL__') ? allSeries : allSeries.filter(s => s.serial === sel);
+  if (!seriesList.length) return;
+
+  const fullStart = tl[0][0], fullEnd = tl[tl.length - 1][0];
+  const fullSpan = Math.max(1, fullEnd - fullStart);
+  const vStart = fullStart + v.s * fullSpan, vEnd = fullStart + v.e * fullSpan;
+  const vSpan = Math.max(0.2, vEnd - vStart);
+
+  v.minimap = seriesList.map(s => [s.color, s.pts.map(p => [(p.r - fullStart) / fullSpan, p.bat / 100])]);
+  drawScrubber('battery', 'batScrubber');
+
+  const left = 52, top = 28, right = w - 16, bottom = h - 26;
+  const posX = r => left + (right - left) * (r - vStart) / vSpan;
+  const posY = val => bottom - (bottom - top) * Math.max(0, Math.min(1, val / 100));
+
+  drawPlotFrame(ctx, left, top, right, bottom);
+
+  let lx = left + 4;
+  ctx.font = '600 12.5px ' + cssVar('--font-sans');
+  for (const s of seriesList.slice(0, 6)) {
+    const last = s.pts[s.pts.length - 1];
+    ctx.fillStyle = s.color;
+    ctx.beginPath(); ctx.arc(lx + 4, 14, 4, 0, Math.PI * 2); ctx.fill();
+    const txt = `${s.label} ${last.bat}%`;
+    ctx.fillStyle = cssVar('--ink');
+    ctx.fillText(txt, lx + 12, 18);
+    lx += ctx.measureText(txt).width + 22;
+  }
+
+  ctx.font = '12px ' + cssVar('--font-mono');
+  ctx.textAlign = 'right';
+  for (let i = 0; i <= 4; i++) {
+    const y = top + (bottom - top) * i / 4;
+    ctx.strokeStyle = cssVar('--grid-line');
+    ctx.setLineDash(i === 0 || i === 4 ? [] : [3, 4]);
+    ctx.beginPath(); ctx.moveTo(left + 2, y); ctx.lineTo(right - 2, y); ctx.stroke();
+    ctx.fillStyle = cssVar('--muted');
+    ctx.fillText((100 - i * 25) + '%', left - 8, y + 4);
+  }
+  // 20% low warning
+  const y20 = posY(20);
+  ctx.strokeStyle = 'rgba(244,63,94,0.45)'; ctx.setLineDash([4, 4]);
+  ctx.beginPath(); ctx.moveTo(left + 2, y20); ctx.lineTo(right - 2, y20); ctx.stroke();
+  ctx.setLineDash([]);
+  drawTimeTicks(ctx, tl, vStart, vEnd, posX, left, right, bottom);
+
+  ctx.save();
+  roundRectPath(ctx, left + 1, top + 1, right - left - 2, bottom - top - 2, 7);
+  ctx.clip();
+  for (const s of seriesList) {
+    const pts = s.pts.filter(p => p.r >= vStart - 1 && p.r <= vEnd + 1);
+    if (!pts.length) continue;
+    ctx.beginPath();
+    pts.forEach((p, idx) => {
+      const x = posX(p.r), y = posY(p.bat);
+      if (idx === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+    });
+    ctx.strokeStyle = s.color; ctx.lineWidth = 2.2; ctx.lineJoin = 'round'; ctx.stroke();
+  }
+  ctx.restore();
+
+  v.meta = { left, top, right, bottom };
+
+  if (v.hoverX !== null && v.hoverX >= left && v.hoverX <= right) {
+    const vis = tl.filter(([r]) => r >= vStart - 0.5 && r <= vEnd + 0.5);
+    if (vis.length) {
+      const near = vis.reduce((a, b) => Math.abs(posX(b[0]) - v.hoverX) < Math.abs(posX(a[0]) - v.hoverX) ? b : a);
+      const nx = posX(near[0]);
+      ctx.strokeStyle = cssVar('--subtle'); ctx.setLineDash([3, 3]); ctx.lineWidth = 1;
+      ctx.beginPath(); ctx.moveTo(nx, top + 2); ctx.lineTo(nx, bottom - 2); ctx.stroke();
+      ctx.setLineDash([]);
+      let html = `<div class="tip-head">时间 ${near[1]} · 第 ${near[0]} 轮</div>`;
+      for (const s of seriesList) {
+        const pt = s.pts.find(p => p.r === near[0]);
+        if (pt) {
+          const ny = posY(pt.bat);
+          ctx.fillStyle = s.color; ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 1.8;
+          ctx.beginPath(); ctx.arc(nx, ny, 4.2, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+          html += `<div class="tip-row"><span class="tip-dot" style="background:${s.color}"></span><span>${escHtml(s.label)}: <b>${pt.bat}%</b>${pt.chg ? ' ⚡' : ''}</span></div>`;
+        }
+      }
+      showTooltip(v.hoverClientX, v.hoverClientY, html);
+    }
+  }
+}
+
+/* ---- Draw Chart 3: Tracking Swimlane Timeline ---- */
+function drawTracking() {
+  const v = views.tracking;
+  const { ctx, w, h } = prepCanvas(document.getElementById('trkCanvas'));
+  v.meta = null;
+  const tl = appState && appState.timeline;
+  const allSeries = (appState && appState.trk_series) || [];
+  if (!tl || !tl.length || !allSeries.length) {
+    drawEmptyPlot(ctx, w, h, appState && appState.recording ? '正在等待 SteamVR / PorkBellyHouse 追踪状态…' : '启动 SteamVR 后点击“开始记录”，将自动统计追踪中 / 惯性推算 / 丢追');
+    v.minimap = []; drawScrubber('tracking', 'trkScrubber'); return;
+  }
+
+  const sel = document.getElementById('trkPicker').value;
+  const seriesList = (!sel || sel === '__ALL__') ? allSeries : allSeries.filter(s => s.serial === sel);
+  if (!seriesList.length) return;
+
+  const fullStart = tl[0][0], fullEnd = tl[tl.length - 1][0];
+  const fullSpan = Math.max(1, fullEnd - fullStart);
+  const vStart = fullStart + v.s * fullSpan, vEnd = fullStart + v.e * fullSpan;
+  const vSpan = Math.max(0.2, vEnd - vStart);
+
+  v.minimap = seriesList.map((s, i) => [SERIES_COLORS[i % SERIES_COLORS.length], s.pts.map(p => [(p.r - fullStart) / fullSpan, p.pct / 100])]);
+  drawScrubber('tracking', 'trkScrubber');
+
+  const left = 168, top = 28, right = w - 16, bottom = h - 26;
+  const posX = r => left + (right - left) * (r - vStart) / vSpan;
+
+  drawPlotFrame(ctx, left, top, right, bottom);
+
+  // Status Legend
+  let lx = left + 4;
+  ctx.font = '600 12.5px ' + cssVar('--font-sans');
+  ctx.textAlign = 'left';
+  for (const key of ['tracking', 'coasting', 'lost', 'acquiring', 'disconnected']) {
+    const sm = STATE_META[key];
+    ctx.fillStyle = sm.color;
+    roundRectPath(ctx, lx, 9, 10, 10, 2); ctx.fill();
+    ctx.fillStyle = cssVar('--subtle');
+    ctx.fillText(sm.label, lx + 14, 18);
+    lx += ctx.measureText(sm.label).width + 28;
+  }
+
+  drawTimeTicks(ctx, tl, vStart, vEnd, posX, left, right, bottom);
+
+  const n = seriesList.length;
+  const plotH = Math.max(40, bottom - top - 10);
+  const laneStep = plotH / n;
+  const barH = Math.max(11, Math.min(30, laneStep * 0.58));
+  const slotW = Math.max(3, (right - left) / Math.max(1, vSpan));
+
+  seriesList.forEach((s, i) => {
+    const cy = top + 5 + (i + 0.5) * laneStep;
+    const y1 = cy - barH / 2;
+    if (i > 0) {
+      const dy = top + 5 + i * laneStep;
+      ctx.strokeStyle = cssVar('--grid-line'); ctx.lineWidth = 1;
+      ctx.beginPath(); ctx.moveTo(left + 4, dy); ctx.lineTo(right - 4, dy); ctx.stroke();
+    }
+
+    const shortLbl = s.label.length > 16 ? s.label.slice(0, 15) + '…' : s.label;
+    ctx.textAlign = 'right';
+    ctx.font = '600 13px ' + cssVar('--font-sans');
+    ctx.fillStyle = cssVar('--ink');
+    ctx.fillText(shortLbl, left - 10, cy - 1);
+    ctx.font = '11.5px ' + cssVar('--font-mono');
+    ctx.fillStyle = trkRateCol(s.avg_rate);
+    ctx.fillText(s.avg_rate.toFixed(1) + '%', left - 10, cy + 12);
+
+    const visPts = s.pts.filter(p => p.r >= vStart - 1 && p.r <= vEnd + 1);
+    for (const p of visPts) {
+      const cx = posX(p.r);
+      const bx1 = Math.max(left + 2, cx - slotW * 0.46);
+      const bx2 = Math.min(right - 2, cx + slotW * 0.46);
+      if (bx2 <= bx1) continue;
+      const sm = STATE_META[p.st] || STATE_META.uninitialized;
+      ctx.fillStyle = sm.color;
+      roundRectPath(ctx, bx1, y1, bx2 - bx1, barH, Math.min(3, (bx2 - bx1) / 2));
+      ctx.fill();
+      if (p.ev > 0) {
+        ctx.fillStyle = '#ffffff';
+        ctx.fillRect(bx1, y1 - 2.5, bx2 - bx1, 2);
+      }
+    }
+  });
+
+  v.meta = { left, top, right, bottom };
+
+  if (v.hoverX !== null && v.hoverX >= left && v.hoverX <= right) {
+    const vis = tl.filter(([r]) => r >= vStart - 0.5 && r <= vEnd + 0.5);
+    if (vis.length) {
+      const near = vis.reduce((a, b) => Math.abs(posX(b[0]) - v.hoverX) < Math.abs(posX(a[0]) - v.hoverX) ? b : a);
+      const nx = posX(near[0]);
+      ctx.strokeStyle = cssVar('--ink-soft'); ctx.setLineDash([3, 3]); ctx.lineWidth = 1;
+      ctx.beginPath(); ctx.moveTo(nx, top + 2); ctx.lineTo(nx, bottom - 2); ctx.stroke();
+      ctx.setLineDash([]);
+      let html = `<div class="tip-head">时间 ${near[1]} · 第 ${near[0]} 轮</div>`;
+      for (const s of seriesList) {
+        const pt = s.pts.find(p => p.r === near[0]);
+        if (pt) {
+          const sm = STATE_META[pt.st] || STATE_META.uninitialized;
+          const ev = pt.ev > 0 ? ` · <b>丢追 ${pt.ev}次</b>` : '';
+          html += `<div class="tip-row"><span class="tip-dot" style="background:${sm.color}"></span><span>${escHtml(s.label)}: <b>${sm.label}</b> (${Math.round(pt.pct)}% · ${pt.bs}基站)${ev}</span></div>`;
+        }
+      }
+      showTooltip(v.hoverClientX, v.hoverClientY, html);
+    }
+  }
+}
+
+function drawPlotFrame(ctx, left, top, right, bottom) {
+  roundRectPath(ctx, left, top, right - left, bottom - top, 8);
+  ctx.fillStyle = cssVar('--surface-plot');
+  ctx.fill();
+  ctx.strokeStyle = cssVar('--border-hairline');
+  ctx.lineWidth = 1;
+  ctx.stroke();
+}
+function drawEmptyPlot(ctx, w, h, msg) {
+  roundRectPath(ctx, 4, 4, w - 8, h - 8, 8);
+  ctx.fillStyle = cssVar('--surface-plot');
+  ctx.fill();
+  ctx.strokeStyle = cssVar('--border-hairline');
+  ctx.setLineDash([4, 4]); ctx.stroke(); ctx.setLineDash([]);
+  ctx.fillStyle = cssVar('--muted');
+  ctx.font = '14.5px ' + cssVar('--font-sans');
+  ctx.textAlign = 'center';
+  ctx.fillText(msg, w / 2, h / 2 + 4);
+}
+function drawTimeTicks(ctx, tl, vStart, vEnd, posX, left, right, bottom) {
+  const vis = tl.filter(([r]) => r >= vStart - 0.5 && r <= vEnd + 0.5);
+  if (!vis.length) return;
+  const step = Math.max(1, Math.floor(vis.length / 5));
+  const ticks = [];
+  for (let i = 0; i < vis.length; i += step) ticks.push(vis[i]);
+  if (ticks[ticks.length - 1] !== vis[vis.length - 1]) ticks.push(vis[vis.length - 1]);
+  ctx.font = '12px ' + cssVar('--font-mono');
+  ctx.textAlign = 'center';
+  ctx.fillStyle = cssVar('--muted');
+  for (const [r, ts] of ticks) {
+    const tx = posX(r);
+    if (tx >= left + 16 && tx <= right - 16) {
+      ctx.fillText(ts, tx, bottom + 15);
+    }
+  }
+}
+function hexAlpha(hex, a) {
+  const n = parseInt(hex.slice(1), 16);
+  return `rgba(${(n >> 16) & 255}, ${(n >> 8) & 255}, ${n & 255}, ${a})`;
+}
+function escHtml(s) {
+  return String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+}
+function escJs(s) { return String(s == null ? '' : s).replace(/\\/g, '\\\\').replace(/'/g, "\\'"); }
+
+/* ---- Init ---- */
+bindChartInteractions('loss', 'lossCanvas', 'lossScrubber', drawLoss);
+bindChartInteractions('battery', 'batCanvas', 'batScrubber', drawBattery);
+bindChartInteractions('tracking', 'trkCanvas', 'trkScrubber', drawTracking);
+window.addEventListener('resize', () => requestAnimationFrame(redrawActive));
+
+window.addEventListener('pywebviewready', async () => {
+  try {
+    const st = await api().get_state();
+    if (st.theme) setTheme(st.theme, false);
+    if (st.accent) setAccent(st.accent, false);
+    applyState(st);
+    schedulePoll(1500);
+  } catch (e) {
+    console.error(e);
+  }
+});
+</script>
+</body>
+</html>
