@@ -50,20 +50,20 @@ msgstr "UF2 驱动器已停止接收固件数据块"
 
 #: apps/openhouse-installer/radio.cpp:364
 msgid "couldn't open the Doorman Dongle (close SteamVR and doorman-dongle-manager)"
-msgstr "无法打开 Doorman 接收器（请关闭 SteamVR 和 doorman-dongle-manager）"
+msgstr "打不开 Doorman 接收器（请先关掉 SteamVR 和接收器管理器）"
 
 #: apps/openhouse-installer/radio.cpp:368
 msgid "the device didn't answer (is it on and connected?)"
-msgstr "设备没有响应（它是否已开机并连接？）"
+msgstr "设备没反应（请确认已开机并连好）"
 
 #: apps/openhouse-installer/radio.cpp:380
 #, c-format
 msgid "sending the firmware failed at byte %zu (the device's signal may be weak)"
-msgstr "固件发送在第 %zu 字节处失败（设备信号可能较弱）"
+msgstr "固件传到第 %zu 字节时失败（可能是设备信号太弱）"
 
 #: apps/openhouse-installer/radio.cpp:385
 msgid "the device's check of the firmware failed; its current radio firmware stays"
-msgstr "设备校验固件失败，当前射频固件保持不变"
+msgstr "设备校验新固件没通过，原来的无线固件保持不变"
 
 #: apps/openhouse-installer/radio.cpp:401
 msgid "couldn't open the dongle (close SteamVR first)"
@@ -71,7 +71,7 @@ msgstr "无法打开接收器（请先关闭 SteamVR）"
 
 #: apps/openhouse-installer/radio.cpp:430
 msgid "the device didn't confirm the firmware; its current radio firmware stays"
-msgstr "设备未确认固件，当前射频固件保持不变"
+msgstr "设备没有确认新固件，原来的无线固件保持不变"
 
 #: apps/openhouse-installer/radio.cpp:574
 #, c-format
@@ -81,7 +81,7 @@ msgstr "缺少固件文件（%s）"
 #: apps/openhouse-installer/radio.cpp:589
 #, c-format
 msgid "%s isn't a radio firmware image"
-msgstr "%s 不是射频固件映像"
+msgstr "%s 不是有效的无线固件文件"
 
 #: apps/openhouse-installer/radio.cpp:641
 #, c-format
@@ -90,11 +90,11 @@ msgstr "找不到 SteamVR 的固件更新程序（%s）"
 
 #: apps/openhouse-installer/radio.cpp:659
 msgid "the controller didn't restart into its bootloader; unplug it, plug it back in and try again"
-msgstr "控制器没有重启进入 bootloader，请拔下后重新插入，然后重试"
+msgstr "手柄没有重启进入刷机模式，请拔掉重插后再试"
 
 #: apps/openhouse-installer/radio.cpp:670
 msgid "this device's radio can't be flashed here"
-msgstr "无法在此刷写该设备的射频模块"
+msgstr "这个设备的无线模块不能在这里刷写"
 
 #: apps/openhouse-installer/radio.cpp:688
 msgid "couldn't start SteamVR's firmware updater"
@@ -214,11 +214,11 @@ msgstr "刷写后的接收器没有出现，请重新插拔后重试"
 
 #: apps/openhouse-installer/ui.cpp:787
 msgid "A NekoVR Receiver's radios are on their own page: Restore Firmware > NekoVR Receiver"
-msgstr "NekoVR Receiver 的射频模块在单独的页面：恢复固件 > NekoVR Receiver"
+msgstr "NekoVR 接收器的无线模块在单独页面：恢复固件 > NekoVR 接收器"
 
 #: apps/openhouse-installer/ui.cpp:788
 msgid "A NekoVR Receiver's radios are on their own page: Install or Update Firmware > Doorman > NekoVR Receiver"
-msgstr "NekoVR Receiver 的射频模块在单独的页面：安装或更新固件 > Doorman > NekoVR Receiver"
+msgstr "NekoVR 接收器的无线模块在单独页面：安装或更新固件 > Doorman > NekoVR 接收器"
 
 #: apps/openhouse-installer/ui.cpp:794
 msgid "NekoVR's firmware"
@@ -230,7 +230,7 @@ msgstr "Valve 的 Index 固件"
 
 #: apps/openhouse-installer/ui.cpp:796
 msgid "In its bootloader"
-msgstr "处于 bootloader"
+msgstr "停在刷机模式"
 
 #: apps/openhouse-installer/ui.cpp:797
 #, c-format
@@ -244,12 +244,12 @@ msgstr "Doorman"
 
 #: apps/openhouse-installer/ui.cpp:844
 msgid "it isn't answering on Doorman: close SteamVR and the dongle manager, or unplug the receiver, plug it back in and try again"
-msgstr "它在 Doorman 上没有响应，请关闭 SteamVR 和接收器管理器，或拔下接收器后重新插入，然后重试"
+msgstr "Doorman 固件没反应：请关掉 SteamVR 和接收器管理器，或者拔插一次接收器再试"
 
 #: apps/openhouse-installer/ui.cpp:909
 #, c-format
 msgid "Radio %d is on Doorman but isn't answering: close SteamVR and the dongle manager"
-msgstr "射频模块 %d 已刷入 Doorman，但没有响应：请关闭 SteamVR 和接收器管理器"
+msgstr "无线模块 %d 已是 Doorman 固件但没反应：请先关掉 SteamVR 和接收器管理器"
 
 #: apps/openhouse-installer/ui.cpp:910
 msgid "Then press Flash all again to do the rest."
@@ -261,7 +261,7 @@ msgstr "没有按预期重新上线，请拔下接收器后重新插入，再刷
 
 #: apps/openhouse-installer/ui.cpp:918
 msgid "The radios after it weren't touched."
-msgstr "之后的射频模块未被改动。"
+msgstr "后面的无线模块没有动。"
 
 #: apps/openhouse-installer/ui.cpp:1113
 #: apps/openhouse-installer/ui.cpp:1957
@@ -484,7 +484,7 @@ msgstr "恢复固件"
 
 #: apps/openhouse-installer/ui.cpp:1405
 msgid "Replaces openhouse's firmware with Valve's"
-msgstr "将 openhouse 的固件替换为 Valve 的固件"
+msgstr "把 PorkBellyHouse 固件换回 Valve 官方固件"
 
 #: apps/openhouse-installer/ui.cpp:1406
 #: apps/openhouse-installer/ui.cpp:2840
@@ -755,7 +755,7 @@ msgstr "警告"
 
 #: apps/openhouse-installer/ui.cpp:1761
 msgid "You need to flash both your devices and your dongles! If you do not flash your devices after flashing your dongles, THEY WILL NOT PAIR."
-msgstr "设备和接收器都需要刷写！刷写接收器后如果不刷写设备，它们将无法配对。"
+msgstr "追踪器/手柄和接收器两边都得刷！只刷接收器不刷设备的话，两边配对不上。"
 
 #: apps/openhouse-installer/ui.cpp:1765
 msgid "Flashes the Doorman firmware to your dongle"
@@ -782,7 +782,7 @@ msgstr "将 Valve Index 用作 Doorman 接收器"
 
 #: apps/openhouse-installer/ui.cpp:1768
 msgid "Use NekoVR Receiver as a Doorman Dongle"
-msgstr "将 NekoVR Receiver 用作 Doorman 接收器"
+msgstr "将 NekoVR 接收器刷为 Doorman 接收器"
 
 #: apps/openhouse-installer/ui.cpp:1780
 #: apps/openhouse-installer/ui.cpp:1792
@@ -1147,7 +1147,7 @@ msgstr "“恢复固件”会写入 SteamVR 的固件"
 
 #: apps/openhouse-installer/ui.cpp:2362
 msgid "the radio didn't come back: unplug it (or power cycle the headset) and plug it back in"
-msgstr "射频模块没有重新上线，请拔下后重新插入（或给头显断电重启）"
+msgstr "无线模块没有重新上线：请拔掉重插（或给头显断电重启）"
 
 #: apps/openhouse-installer/ui.cpp:2375
 msgid "Restore SteamVR's radio firmware"
@@ -1260,12 +1260,12 @@ msgstr "全部刷写"
 
 #: apps/openhouse-installer/ui.cpp:2566
 msgid "Restore all leaves out radios in their bootloader. Unplug the receiver and plug it back in; a radio that stays in its bootloader has no firmware left: use its own Restore button."
-msgstr "“全部恢复”不包括处于引导程序中的射频模块。请拔下接收器后重新插入；仍停留在引导程序中的射频模块已没有固件，请使用它自己的“恢复”按钮。"
+msgstr "「全部恢复」会跳过停在刷机模式的无线模块。请先拔插一次接收器；如果还有模块停在刷机模式（里面已无固件），请点它旁边单独的「恢复」按钮。"
 
 #: apps/openhouse-installer/ui.cpp:2574
 #: apps/openhouse-installer/ui.cpp:2576
 msgid "Flash the NekoVR Receiver?"
-msgstr "刷写 NekoVR Receiver？"
+msgstr "确定刷写 NekoVR 接收器？"
 
 #: apps/openhouse-installer/ui.cpp:2578
 #, c-format
@@ -1397,11 +1397,11 @@ msgstr "它没有以新固件重新上线"
 
 #: apps/openhouse-installer/ui.cpp:2969
 msgid "Failed. Unplug the receiver, plug it back in and try again from Install or Update Firmware > Doorman > NekoVR Receiver"
-msgstr "失败。拔下接收器后重新插入，再从 安装或更新固件 > Doorman > NekoVR Receiver 重试"
+msgstr "刷写失败。请拔插一次接收器，再从「安装或更新固件 > Doorman > NekoVR 接收器」重试"
 
 #: apps/openhouse-installer/ui.cpp:2970
 msgid "Failed. Unplug the radio (or power cycle the headset), plug it back in and try again from Install or Update Firmware > Doorman > Valve Index"
-msgstr "失败了，请拔下射频模块后重新插入（或给头显断电重启），然后从“安装或更新固件 > Doorman > Valve Index”重试"
+msgstr "刷写失败。请拔插无线模块（或给头显断电重启），再从「安装或更新固件 > Doorman > Valve Index」重试"
 
 #: apps/openhouse-installer/ui.cpp:2971
 msgid "the radio wasn't updated"

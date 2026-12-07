@@ -635,7 +635,7 @@ class MonitorBridge:
                     d["serial_number"]: d for d in hid_backend.enumerate(0x6767, 0x0727)
                     if d.get("interface_number") == 0
                     and d.get("serial_number")
-                    and (d.get("product_string") or "").startswith("Doorman Dongle")
+                    and (d.get("product_string") or "").startswith("Doorman ")
                 }
                 for serial in receivers.keys() - enumeration.keys():
                     receivers.pop(serial)[0].close()

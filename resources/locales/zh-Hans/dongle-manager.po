@@ -471,7 +471,7 @@ msgstr "按回车保存"
 #: apps/doorman-dongle-manager/ui.cpp:946
 #, c-format
 msgid "Pair a new device into slot %d? %s stays paired as a spare."
-msgstr "将新设备配对到槽位 %d？%s 将作为备用保持配对。"
+msgstr "把新设备配对到槽位 %d？原来的 %s 不会删，会转为备用配对。"
 
 #: apps/doorman-dongle-manager/ui.cpp:947
 #, c-format
@@ -518,7 +518,7 @@ msgstr "备用"
 #: apps/doorman-dongle-manager/ui.cpp:1240
 #, c-format
 msgid "Unpair %s? It can't connect until it's paired again."
-msgstr "取消 %s 的配对？重新配对之前它将无法连接。"
+msgstr "确定解除 %s 的配对？解除后要重新配对才能连上。"
 
 #: apps/doorman-dongle-manager/ui.cpp:1166
 msgid "Radios in step"
@@ -531,7 +531,7 @@ msgstr "%d / %d 开启"
 
 #: apps/doorman-dongle-manager/ui.cpp:1194
 msgid "Leading"
-msgstr "主导"
+msgstr "主控中"
 
 #: apps/doorman-dongle-manager/ui.cpp:1194
 #, c-format
@@ -540,7 +540,7 @@ msgstr "同步中，%d"
 
 #: apps/doorman-dongle-manager/ui.cpp:1195
 msgid "On its own"
-msgstr "独立"
+msgstr "独立运行"
 
 #: apps/doorman-dongle-manager/ui.cpp:1199
 #, c-format
@@ -1094,7 +1094,7 @@ msgstr "多个接收器并排使用"
 
 #: apps/doorman-dongle-manager/ui.cpp:1986
 msgid "Split channels four ways (4 channels each instead of 3 shared blocks)"
-msgstr "信道四分（每个 4 个信道，而不是 3 个共享块）"
+msgstr "信道四等分（每个模块独占 4 个信道，不再 3 组共享）"
 
 #: apps/doorman-dongle-manager/ui.cpp:1987
 msgid "Four-way channel split on"
@@ -1106,16 +1106,16 @@ msgstr "已恢复信道三分"
 
 #: apps/doorman-dongle-manager/ui.cpp:1989
 msgid "For a receiver with 4 or more radios carrying devices (NekoVR and similar). Each radio gets 4 channels of its own, but has no spare to drop when Wi-Fi hits one. Needs dongle firmware 0x003A; older dongles keep all 16 channels until updated."
-msgstr "适用于有 4 个或以上射频模块连接设备的接收器（NekoVR 等）。每个射频模块独占 4 个信道，但 Wi-Fi 干扰其中一个时没有备用信道可换。需要接收器固件 0x003A；旧接收器在更新前继续使用全部 16 个信道。"
+msgstr "适合带 4 个及以上无线模块的接收器（如 NekoVR）。每个模块独占 4 个信道，不过遇到 Wi-Fi 干扰时没有备用信道可切换。需要 0x003A 及以上固件，旧固件在更新前仍使用全部 16 个信道。"
 
 #: apps/doorman-dongle-manager/ui.cpp:1993
 #, c-format
 msgid "Firmware 0x%04X can't take a 4-channel share: update it in the openhouse installer"
-msgstr "固件 0x%04X 不支持 4 信道分配：请在 openhouse 安装程序中更新"
+msgstr "固件 0x%04X 太旧，不支持 4 信道分配：请先在 PorkBellyHouse 安装程序里更新固件"
 
 #: apps/doorman-dongle-manager/ui.cpp:2001
 msgid "Blocked channels make the radios share again"
-msgstr "屏蔽信道会让射频模块重新共享信道"
+msgstr "屏蔽信道后，无线模块会重新共用信道"
 
 #: apps/doorman-dongle-manager/ui.cpp:2004
 msgid "Allow all channels on every dongle"
@@ -1243,7 +1243,7 @@ msgstr "已从射频扫描中选出 %d 个最干净的信道（屏蔽 %d 个）"
 
 #: apps/doorman-dongle-manager/ui.cpp:2108
 msgid "Off while 'Split channels four ways' is on: blocking channels makes the radios share again"
-msgstr "“信道四分”开启时不可用：屏蔽信道会让射频模块重新共享信道"
+msgstr "开启「信道四等分」时不可用：屏蔽信道会让无线模块重新共用信道"
 
 #: apps/doorman-dongle-manager/ui.cpp:2112
 #, c-format

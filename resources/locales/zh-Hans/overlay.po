@@ -1002,7 +1002,7 @@ msgstr "%s\n%d / %d 个设备开启\n固件 %04X"
 
 #: apps/openhouse-overlay/ui.cpp:1564
 msgid "Pairing on the NekoVR Receiver"
-msgstr "正在 NekoVR Receiver 上配对"
+msgstr "正在 NekoVR 接收器上配对"
 
 #: apps/openhouse-overlay/ui.cpp:1567
 msgid "Firmware needs an update"
@@ -1169,11 +1169,11 @@ msgstr "退出"
 
 #: apps/openhouse-overlay/views.cpp:409
 msgid "Top"
-msgstr "顶部"
+msgstr "俯视"
 
 #: apps/openhouse-overlay/views.cpp:411
 msgid "Side"
-msgstr "侧面"
+msgstr "侧视"
 
 #: apps/openhouse-overlay/views.cpp:414
 msgid "Drag: orbit   Right-drag: pan   Scroll: zoom   Double-click: fit   (1 m grid)"
@@ -1181,4 +1181,4 @@ msgstr "左键拖动：旋转   右键拖动：平移   滚轮：缩放   双击
 
 #: apps/openhouse-overlay/views.cpp:415
 msgid "Floor estimated: calibrate the floor for accurate coverage"
-msgstr "地面为估算值：校准地面以获得准确的覆盖范围"
+msgstr "当前地面高度为估算值：先校准地面，覆盖热力图会更准"

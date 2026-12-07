@@ -171,7 +171,7 @@ msgstr "每台设备刷完都会自动重启"
 
 #: apps/openhouse-updater/ui.cpp:811
 msgid "Getting it from openhouse..."
-msgstr "正在从 openhouse 获取..."
+msgstr "正在从 PorkBellyHouse 获取..."
 
 #: apps/openhouse-updater/ui.cpp:812
 #, c-format

@@ -10,17 +10,17 @@ msgstr ""
 #: apps/doorman-dongle-manager/dongle.cpp:997
 #: apps/doorman-dongle-manager/dongle.cpp:1021
 msgid "the dongle didn't answer"
-msgstr "接收器未响应"
+msgstr "接收器没反应"
 
 #: apps/doorman-dongle-manager/dongle.cpp:1332
 #: apps/openhouse-installer/radio.cpp:834
 msgid "the dongle didn't start the update"
-msgstr "接收器未开始更新"
+msgstr "接收器没有开始更新"
 
 #: apps/doorman-dongle-manager/dongle.cpp:1339
 #: apps/openhouse-installer/radio.cpp:841
 msgid "the new firmware didn't check out"
-msgstr "新固件校验失败"
+msgstr "新固件校验没通过"
 
 #: apps/doorman-dongle-manager/ui.cpp:115
 #: apps/openhouse-overlay/ui.cpp:170
@@ -55,7 +55,7 @@ msgstr "Doorman 接收器"
 #: apps/doorman-dongle-manager/ui.cpp:665
 #, c-format
 msgid "Radio %d"
-msgstr "射频模块 %d"
+msgstr "无线模块 %d"
 
 #: apps/doorman-dongle-manager/ui.cpp:548
 #: apps/doorman-dongle-manager/ui.cpp:567
@@ -79,7 +79,7 @@ msgstr "概览"
 #: apps/doorman-dongle-manager/ui.cpp:1209
 #: apps/doorman-dongle-manager/ui.cpp:1209
 msgid "Radio"
-msgstr "射频"
+msgstr "无线模块"
 
 #: apps/doorman-dongle-manager/ui.cpp:594
 #: apps/doorman-dongle-manager/ui.cpp:2755
@@ -189,7 +189,7 @@ msgstr "状态"
 #: apps/openhouse-installer/ui.cpp:1808
 #: apps/openhouse-installer/ui.cpp:2857
 msgid "NekoVR Receiver"
-msgstr "NekoVR Receiver"
+msgstr "NekoVR 接收器"
 
 #: apps/doorman-dongle-manager/ui.cpp:1176
 #: apps/openhouse-updater/ui.cpp:804
@@ -292,7 +292,7 @@ msgstr "Valve Index 接收器"
 #: apps/openhouse-installer/ui.cpp:832
 #: apps/openhouse-updater/ui.cpp:483
 msgid "the radio didn't come up in its bootloader: unplug the receiver, plug it back in and try again"
-msgstr "射频模块没有进入 bootloader，请拔下接收器后重新插入，然后重试"
+msgstr "无线模块没进入刷机模式：请拔掉接收器重新插上再试"
 
 #: apps/openhouse-installer/ui.cpp:861
 #: apps/openhouse-installer/ui.cpp:2058
@@ -443,23 +443,23 @@ msgstr "语言"
 #: src/common/valve_radio.cpp:108
 #: src/common/valve_radio.cpp:118
 msgid "SteamVR's Index radio package wasn't found"
-msgstr "未找到 SteamVR 的 Index 射频固件包"
+msgstr "没找到 SteamVR 自带的 Index 无线固件包"
 
 #: src/common/valve_radio.cpp:141
 #, c-format
 msgid "couldn't reach the radio%s, close SteamVR and try again"
-msgstr "无法连接射频模块%s，请关闭 SteamVR 后重试"
+msgstr "连不上无线模块%s，请先关掉 SteamVR 再试"
 
 #: src/common/valve_radio.cpp:151
 #, c-format
 msgid "the radio didn't come up in its bootloader%s, unplug it (or power cycle the headset), plug it back in and try again"
-msgstr "射频模块没有进入 bootloader%s，请拔下后重新插入（或给头显断电重启），然后重试"
+msgstr "无线模块没进入刷机模式%s，请拔掉重插（或给头显断电重启）后再试"
 
 #: src/common/valve_radio.cpp:164
 msgid "the radio stopped answering: unplug it (or power cycle the headset), plug it back in, then try again"
-msgstr "射频模块停止响应，请拔下后重新插入（或给头显断电重启），然后重试"
+msgstr "无线模块没反应了：请拔掉重插（或给头显断电重启）后再试"
 
 #: src/common/valve_radio.cpp:176
 #, c-format
 msgid "this isn't an Index radio (application at 0x%X, hardware 0x%X), nothing was written"
-msgstr "这不是 Index 射频模块（应用程序位于 0x%X，硬件 0x%X），未写入任何内容"
+msgstr "这不是 Index 无线模块（程序地址 0x%X，硬件 0x%X），已安全中止未写入"
