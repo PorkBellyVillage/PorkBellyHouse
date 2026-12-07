@@ -68,7 +68,8 @@ def _load_hid_backend():
     lib.hid_read_timeout.argtypes = [ctypes.c_void_p, ctypes.c_char_p, ctypes.c_size_t, ctypes.c_int]
     lib.hid_read_timeout.restype = ctypes.c_int
     lib.hid_close.argtypes = [ctypes.c_void_p]
-    lib.hid_init()
+    if lib.hid_init() != 0:
+        raise OSError("libhidapi-0.dll 的 hid_init() 初始化失败")
 
     class _CompatDevice:
         def __init__(self):
@@ -130,7 +131,16 @@ def _load_hid_backend():
     return _CompatHid
 
 
-hid = _load_hid_backend()
+_hid_backend = None
+_hid_backend_lock = Lock()
+
+
+def _get_hid_backend():
+    global _hid_backend
+    with _hid_backend_lock:
+        if _hid_backend is None:
+            _hid_backend = _load_hid_backend()
+        return _hid_backend
 
 
 # ---- Constants & Helpers ----
@@ -165,6 +175,15 @@ def ui_html_path():
         if cand.is_file():
             return cand
     return Path(__file__).resolve().parent / "ui" / "index.html"
+
+
+def ui_icon_path():
+    meipass = getattr(sys, "_MEIPASS", None)
+    if meipass:
+        cand = Path(meipass) / "ui" / "icon.ico"
+        if cand.is_file():
+            return cand
+    return Path(__file__).resolve().parent / "ui" / "icon.ico"
 
 
 def history_dir():
@@ -393,8 +412,8 @@ class TelemetryReader:
 
 # ---- Doorman USB HID Collector ----
 class Receiver:
-    def __init__(self, info):
-        self.handle = hid.device()
+    def __init__(self, info, hid_backend):
+        self.handle = hid_backend.device()
         self.handle.open_path(info["path"])
         self.sequence = 0x80
 
@@ -442,8 +461,8 @@ class MonitorBridge:
         self._app_stop = Event()
         self._rec_stop = None
         self._rec_thread = None
-        self.telemetry = TelemetryReader(self._app_stop)
-        self.window = None
+        self._telemetry = TelemetryReader(self._app_stop)
+        self._window = None
 
         self.recording = False
         self.interval_sec = INTERVAL
@@ -549,14 +568,14 @@ class MonitorBridge:
             self.tot_errors = 0
             self.receiver_count = 0
             self.last_saved = None
-            self.telemetry.reset_tracking_accumulator()
+            self._telemetry.reset_tracking_accumulator()
             self.recording = True
             self._rec_stop = Event()
             self.status_text = f"正在读取初始计数 · 首个有效区间约 {int(self.interval_sec)} 秒后显示"
             interval = self.interval_sec
             stop_ev = self._rec_stop
-        self._rec_thread = Thread(target=self._collect_loop, args=(stop_ev, interval), daemon=True)
-        self._rec_thread.start()
+            self._rec_thread = Thread(target=self._collect_loop, args=(stop_ev, interval), daemon=True)
+            self._rec_thread.start()
         return self.get_state()
 
     def stop(self):
@@ -595,16 +614,22 @@ class MonitorBridge:
         receivers = {}
         previous = {}
         previous_receivers = {}
-        start_t = time.monotonic()
+        error_text = None
         index = 0
         try:
+            try:
+                hid_backend = _get_hid_backend()
+            except Exception as exc:
+                error_text = f"无法初始化 USB HID 后端：{exc}"
+                return
+            start_t = time.monotonic()
             while not stop_ev.is_set():
                 errors = 0
                 entries = {}
                 labels = {}
                 stamp = datetime.now().astimezone()
                 enumeration = {
-                    d["serial_number"]: d for d in hid.enumerate(0x6767, 0x0727)
+                    d["serial_number"]: d for d in hid_backend.enumerate(0x6767, 0x0727)
                     if d.get("interface_number") == 0
                     and d.get("serial_number")
                     and (d.get("product_string") or "").startswith("Doorman Dongle")
@@ -619,7 +644,7 @@ class MonitorBridge:
                     labels[rkey] = f"接收器 · {serial[-8:]}"
                     try:
                         if serial not in receivers:
-                            receiver = Receiver(info)
+                            receiver = Receiver(info, hid_backend)
                             try:
                                 app_info = receiver.read(0x01)
                                 count = app_info[60] if len(app_info) > 60 else 0
@@ -655,7 +680,7 @@ class MonitorBridge:
                 previous_receivers = {k[0]: v for k, v in current.items() if len(k) == 1}
                 previous = {k: v for k, v in current.items() if len(k) != 1}
 
-                tel_ok, tel_devs, track_acc = self.telemetry.snapshot_and_reset_tracking()
+                tel_ok, tel_devs, track_acc = self._telemetry.snapshot_and_reset_tracking()
                 bat_entries, bat_meta = {}, {}
                 track_entries, track_meta = {}, {}
                 for ser, info in tel_devs.items():
@@ -708,8 +733,7 @@ class MonitorBridge:
                     next_tick = start_t + index * interval_sec
                 stop_ev.wait(max(0, next_tick - time.monotonic()))
         except Exception as exc:
-            with self._lock:
-                self.status_text = f"采集异常：{exc}"
+            error_text = f"采集异常：{exc}"
         finally:
             for receiver, _ in receivers.values():
                 try:
@@ -723,7 +747,7 @@ class MonitorBridge:
                 self.last_saved = saved
                 span = f"{self.first:%H:%M:%S} – {self.last:%H:%M:%S}" if self.last else "无样本"
                 note = " · 已自动存入历史记录" if saved else ""
-                self.status_text = f"已停止 · {span} · 共 {len(self.timeline)} 轮{note}"
+                self.status_text = error_text or f"已停止 · {span} · 共 {len(self.timeline)} 轮{note}"
 
     def _receiver_keys_locked(self):
         keys = sorted(self.labels, key=lambda k: (k[0], 0 if len(k) == 1 else 1, k[1] if len(k) > 1 else -1))
@@ -961,7 +985,7 @@ class MonitorBridge:
             "theme": self.theme,
             "accent": self.accent,
             "status_text": self.status_text,
-            "telemetry_connected": self.telemetry.is_connected(),
+            "telemetry_connected": self._telemetry.is_connected(),
             "has_data": bool(self.series or self.bat_series or self.track_series),
             "last_saved": self.last_saved,
             "timeline": [[r, t.strftime("%H:%M:%S")] for r, t in sorted(self.timeline.items()) if in_window(r)],
@@ -1074,7 +1098,7 @@ class MonitorBridge:
             return {"ok": False, "error": str(exc)}
 
     def export_csv(self, tab="loss"):
-        if not self.window:
+        if not self._window:
             return {"error": "窗口未就绪"}
         import webview  # type: ignore
 
@@ -1090,7 +1114,7 @@ class MonitorBridge:
                 default_name = f"PorkBelly-Loss-{stamp:%Y%m%d-%H%M%S}.csv"
                 mode = "loss"
 
-        res = self.window.create_file_dialog(
+        res = self._window.create_file_dialog(
             webview.FileDialog.SAVE, save_filename=default_name, file_types=("CSV (*.csv)",)
         )
         if not res:
@@ -1154,24 +1178,6 @@ def enable_hidpi():
             pass
 
 
-def apply_dark_titlebar(window_title):
-    if sys.platform != "win32":
-        return
-    try:
-        user32 = ctypes.windll.user32
-        dwmapi = ctypes.windll.dwmapi
-        for _ in range(30):
-            hwnd = user32.FindWindowW(None, window_title)
-            if hwnd:
-                val = ctypes.c_int(1)
-                for attr in (20, 19):
-                    dwmapi.DwmSetWindowAttribute(hwnd, attr, ctypes.byref(val), ctypes.sizeof(val))
-                return
-            time.sleep(0.08)
-    except Exception:
-        pass
-
-
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--smoke-test", type=Path)
@@ -1199,16 +1205,29 @@ def main():
     win = webview.create_window(
         title,
         url=html_file.as_uri(),
-        js_api=bridge,
         width=1260,
         height=850,
         min_size=(960, 680),
         background_color="#080a0f",
     )
-    bridge.window = win
-    Thread(target=apply_dark_titlebar, args=(title,), daemon=True).start()
+    bridge._window = win
+    win.expose(
+        bridge.get_state,
+        bridge.start,
+        bridge.stop,
+        bridge.clear,
+        bridge.set_interval,
+        bridge.set_render_window,
+        bridge.set_ui_prefs,
+        bridge.list_history,
+        bridge.load_history,
+        bridge.delete_history,
+        bridge.open_history_folder,
+        bridge.export_csv,
+    )
+    ico = ui_icon_path()
     try:
-        webview.start(gui="edgechromium")
+        webview.start(gui="edgechromium", icon=str(ico) if ico.is_file() else None)
     finally:
         bridge.shutdown()
 
