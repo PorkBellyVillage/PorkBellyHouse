@@ -1,0 +1,583 @@
+msgid "Base station"
+msgstr "基站"
+
+msgid "Bootloader"
+msgstr "引导模式"
+
+msgid "Clear records"
+msgstr "清除记录"
+
+msgid "Connect the device by USB, then detect it to select a target."
+msgstr "通过 USB 连接设备，点击「检测 USB 设备」选择目标。"
+
+msgid "Connect the tracker or controller by USB. Its original configuration is backed up before conversion."
+msgstr "通过 USB 连接追踪器或控制器。转换前会先备份设备的原始配置。"
+
+msgid "Crash records"
+msgstr "崩溃记录"
+
+msgid "Detect USB devices"
+msgstr "检测 USB 设备"
+
+msgid "Installation guides"
+msgstr "安装向导"
+
+msgid "Join requests"
+msgstr "收到入网请求"
+
+msgid "No receivers connected"
+msgstr "未连接接收器"
+
+msgid "Open firmware updater"
+msgstr "打开固件更新器"
+
+msgid "Open installer"
+msgstr "打开安装器"
+
+msgid "Open recovery guide"
+msgstr "打开恢复向导"
+
+msgid "Operation history"
+msgstr "作业记录"
+
+msgid "Receiver"
+msgstr "接收器"
+
+msgid "Receivers, device radios and repeaters"
+msgstr "接收器、设备无线电与中继器"
+
+msgid "Reset reason"
+msgstr "上次复位"
+
+msgid "Restart"
+msgstr "重启"
+
+msgid "Restore firmware"
+msgstr "恢复固件"
+
+msgid "Restore original firmware"
+msgstr "恢复原厂固件"
+
+msgid "Retry"
+msgstr "重试"
+
+msgid "Running bank"
+msgstr "运行分区"
+
+msgid "Runtime diagnostics"
+msgstr "运行诊断"
+
+msgid "Set as controller"
+msgstr "转为控制器"
+
+msgid "Set as tracker"
+msgstr "转为追踪器"
+
+msgid "USB device"
+msgstr "USB 设备"
+
+msgid "Update"
+msgstr "更新"
+
+msgid "Update all"
+msgstr "全部更新"
+
+msgid "Update firmware"
+msgstr "更新固件"
+
+msgid "Uptime"
+msgstr "运行时间"
+
+msgid "Waiting for device"
+msgstr "等待设备"
+
+msgid "Wired devices"
+msgstr "有线设备"
+
+msgid "Wireless radio"
+msgstr "无线电"
+
+msgid "Write target"
+msgstr "写入目标"
+
+msgid "Queued"
+msgstr "等待执行"
+
+msgid "Checking device"
+msgstr "正在检查设备"
+
+msgid "Writing firmware"
+msgstr "正在写入固件"
+
+msgid "Original tool is open"
+msgstr "原工具已打开"
+
+msgid "Verifying readback"
+msgstr "正在回读核验"
+
+msgid "Command sent"
+msgstr "已发送指令"
+
+msgid "Custom image"
+msgstr "自选镜像"
+
+msgid "Turn the device on again"
+msgstr "请重新打开设备电源"
+
+msgid "Original tool closed"
+msgstr "原工具已关闭"
+
+msgid "Failed"
+msgstr "失败"
+
+msgid "USB dual-bank update"
+msgstr "USB 双分区更新"
+
+msgid "Enter bootloader"
+msgstr "进入引导模式"
+
+msgid "Restart receiver"
+msgstr "重启接收器"
+
+msgid "Clear crash records"
+msgstr "清除崩溃记录"
+
+msgid "Update device radio"
+msgstr "更新设备无线电"
+
+msgid "Update repeater"
+msgstr "更新中继器"
+
+msgid "Update all available devices"
+msgstr "更新所有可用设备"
+
+msgid "The current configuration will be backed up. The new device type is written over USB and read back for verification."
+msgstr "将备份当前配置，经 USB 写入新的设备类型，再读回核验。"
+
+msgid "The original updater will update all eligible receivers, repeaters and device radios, including eligible devices when they power on."
+msgstr "原更新器将更新所有符合条件的接收器、中继器和设备无线电。符合条件的离线设备开机后也会更新。"
+
+msgid "USB access will move to the original tool until its window closes. Review the target and result in that window."
+msgstr "USB 访问将移交给原工具，直到其窗口关闭。请在该窗口核对目标并查看操作结果。"
+
+msgid "The receiver will leave the workbench and enter its bootloader."
+msgstr "接收器将从工作台断开并进入引导模式。"
+
+msgid "Devices connected to this receiver will disconnect briefly."
+msgstr "这只接收器上的设备会短暂掉线。"
+
+msgid "The stored crash records on this receiver will be cleared."
+msgstr "将清除该接收器中保存的崩溃记录。"
+
+msgid "Keep the device connected until the transfer and verification have finished."
+msgstr "请保持设备连接，直到传输与核验结束。"
+
+msgid "Nordic DFU update"
+msgstr "Nordic DFU 更新"
+
+msgid "UF2 drive update"
+msgstr "UF2 磁盘更新"
+
+msgid "Update with installer"
+msgstr "通过安装器更新"
+
+msgid "Watchdog enabled"
+msgstr "看门狗已启用"
+
+msgid "Watchdog off"
+msgstr "看门狗未启用"
+
+msgid "Packaged firmware"
+msgstr "固件包版本"
+
+msgid "Check the board package in the installer."
+msgstr "请在安装器中核对板型包。"
+
+msgid "Waiting for firmware service."
+msgstr "正在等待固件服务。"
+
+msgid "USB access is held by a diagnostic tool."
+msgstr "诊断工具正在使用 USB。"
+
+msgid "Firmware service is unavailable."
+msgstr "固件服务不可用。"
+
+msgid "Driver telemetry is stale."
+msgstr "驱动遥测数据已过期。"
+
+msgid "The repeater is connected over USB. Open its receiver entry."
+msgstr "此中继器已通过 USB 连接，请打开对应的接收器进行更新。"
+
+msgid "Installation and maintenance"
+msgstr "安装与维护"
+
+msgid "USB is in use."
+msgstr "USB 正被使用，请先结束当前操作。"
+
+msgid "Unsupported operation."
+msgstr "此设备不支持该操作。"
+
+msgid "The selected device is no longer connected."
+msgstr "选中的设备已断开。"
+
+msgid "The selected device changed. Refresh and retry."
+msgstr "设备状态已改变，请刷新后重试。"
+
+msgid "Turn on the device and retry."
+msgstr "请开启设备后重试。"
+
+msgid "Close the VR runtime before using direct USB."
+msgstr "直连 USB 前请先退出 VR 运行时。"
+
+msgid "Close the firmware updater before using direct USB."
+msgstr "直连 USB 前请先关闭固件更新器。"
+
+msgid "The original tool is missing from the package."
+msgstr "安装包中找不到原工具。"
+
+msgid "The original tool failed to run."
+msgstr "原工具启动或运行失败。"
+
+msgid "SteamVR was not found."
+msgstr "未找到 SteamVR。"
+
+msgid "No compatible firmware image is available."
+msgstr "未找到匹配的固件镜像。"
+
+msgid "The packaged firmware is older than the installed version."
+msgstr "固件包的版本低于设备当前版本。"
+
+msgid "The device did not acknowledge the transfer."
+msgstr "设备未确认传输结果。"
+
+msgid "The command was sent but readback timed out."
+msgstr "指令已发送，但回读核验超时。"
+
+msgid "Cancelled"
+msgstr "已取消"
+
+msgid "Driver disconnected. Check the update result before retrying."
+msgstr "驱动连接中断，请先检查更新结果再重试。"
+
+msgid "Target device"
+msgstr "目标设备"
+
+msgid "Show all devices"
+msgstr "显示全部设备"
+
+msgid "Cancel queued updates"
+msgstr "取消待执行更新"
+
+msgid "Only the listed devices and firmware versions are queued. Offline devices wait for power. Pending transfers can be cancelled."
+msgstr "仅将当前清单中的设备及对应固件版本加入队列。离线设备会等待开机，尚未开始的传输可以取消。"
+
+msgid "No matching firmware updates."
+msgstr "没有可用的匹配更新。"
+
+msgid "All receivers, device radios and repeaters"
+msgstr "全部接收器、设备无线电与中继器"
+
+msgid "Device radio"
+msgstr "设备无线电"
+
+msgid "The device role changed. Detect USB devices again."
+msgstr "设备类型已改变，请重新检测 USB 设备。"
+
+msgid "The device configuration has no recognized role."
+msgstr "设备配置中的类型无法识别。"
+
+msgid "(headset, not changed here)"
+msgstr "头显（此处不更改）"
+
+msgid "power on"
+msgstr "上电启动"
+
+msgid "reset pin"
+msgstr "复位引脚"
+
+msgid "software"
+msgstr "软件复位"
+
+msgid "watchdog"
+msgstr "看门狗"
+
+
+
+msgid "{} receivers · USB maintenance"
+msgstr "{} 只接收器 · USB 维护"
+
+msgid "Current bank"
+msgstr "当前分区"
+
+msgid "Standby bank"
+msgstr "备用分区"
+
+msgid "Board / firmware"
+msgstr "板型 / 固件"
+
+msgid "Last reset"
+msgstr "上次复位"
+
+msgid "Maintenance actions"
+msgstr "维护操作"
+
+msgid "Dual bank"
+msgstr "双分区"
+
+msgid "Bootloader update"
+msgstr "引导更新"
+
+msgid "Built-in radio"
+msgstr "内置无线电"
+
+msgid "Awaiting readback"
+msgstr "等待读取"
+
+msgid "Unknown board"
+msgstr "未收录的板型"
+
+msgid "Board package"
+msgstr "板型包"
+
+msgid "Image to write"
+msgstr "下次写入镜像"
+
+msgid "Choose file"
+msgstr "选择文件"
+
+msgid "No file selected"
+msgstr "尚未选择文件"
+
+msgid "Use packaged image"
+msgstr "使用包内镜像"
+
+msgid "The update queue manages the built-in Valve Index radio."
+msgstr "Valve Index 内置无线电由更新队列维护。"
+
+msgid "Simulate device readback"
+msgstr "模拟读取设备信息"
+
+msgid "Simulate restoring package"
+msgstr "模拟补齐板型包"
+
+msgid "View this receiver’s update queue"
+msgstr "查看此接收器的更新队列"
+
+msgid "USB device readback"
+msgstr "USB 设备回读"
+
+msgid "Firmware maintenance"
+msgstr "固件维护"
+
+msgid "Restore original radio firmware"
+msgstr "恢复原厂无线电固件"
+
+msgid "No compatible firmware is available."
+msgstr "未找到匹配的固件。"
+
+msgid "Dual-bank receivers"
+msgstr "双分区接收器"
+
+msgid "Legacy devices · HEX and UF2"
+msgstr "旧设备 · HEX 与 UF2"
+
+msgid "SoftDevice variant"
+msgstr "SoftDevice 变体"
+
+msgid "Valve Index built-in radio"
+msgstr "Valve Index 内置无线电"
+
+msgid "Waiting for board identification"
+msgstr "等待读取板型"
+
+msgid "Missing package and unknown variant"
+msgstr "缺包与未知变体"
+
+msgid "Image read or validation failure"
+msgstr "镜像读取或校验失败"
+
+msgid "Bootloader port or drive timeout"
+msgstr "引导端口或磁盘超时"
+
+msgid "Firmware transfer failure"
+msgstr "固件传输失败"
+
+msgid "No response to maintenance command"
+msgstr "维护指令无应答"
+
+msgid "The file type does not match the bootloader."
+msgstr "文件类型与引导模式不匹配。"
+
+msgid "Cannot read the firmware image."
+msgstr "无法读取固件镜像。"
+
+msgid "Firmware image validation failed."
+msgstr "固件镜像校验失败。"
+
+msgid "Bootloader discovery timed out."
+msgstr "等待引导端口或磁盘超时。"
+
+msgid "Firmware transfer failed."
+msgstr "固件传输失败。"
+
+msgid "The device did not acknowledge the command."
+msgstr "设备未应答维护指令。"
+
+msgid "Cannot open the file picker."
+msgstr "无法打开文件选择窗口。"
+
+msgid "Entering bootloader"
+msgstr "正在进入引导模式"
+
+msgid "Waiting for bootloader port"
+msgstr "等待引导端口"
+
+msgid "Waiting for UF2 drive"
+msgstr "等待 UF2 磁盘"
+
+msgid "Receiver reconnected"
+msgstr "接收器已重新连接"
+
+msgid "Update Index radio"
+msgstr "更新 Index 无线电"
+
+msgid "Waiting for version"
+msgstr "版本待读取"
+
+msgid "Waiting for diagnostic data"
+msgstr "等待诊断读数"
+
+msgid "Reset code"
+msgstr "复位码"
+
+msgid "No records"
+msgstr "无记录"
+
+msgid "Type"
+msgstr "类型"
+
+msgid "No package matches this board and variant."
+msgstr "未找到匹配此板型和变体的固件包。"
+
+msgid "Board package is missing or unreadable"
+msgstr "板型包缺失或无法读取"
+
+msgid "Rewrite firmware"
+msgstr "重新写入固件"
+
+msgid "Flash selected image"
+msgstr "写入所选镜像"
+
+msgid "Waiting for the receiver to report its board and bank."
+msgstr "正在等待接收器报告板型与分区。"
+
+msgid "Same version"
+msgstr "同版固件"
+
+msgid "Rewrite the same firmware version?"
+msgstr "重新写入同版固件？"
+
+msgid "Devices online"
+msgstr "在线设备"
+
+msgid "Bank"
+msgstr "分区"
+
+msgid "Rewrite to bank {}"
+msgstr "重写至 {} 分区"
+
+msgid "Write to bank {}"
+msgstr "写入 {} 分区"
+
+msgid "Image selected"
+msgstr "已选择镜像"
+
+msgid "Choose an image to continue"
+msgstr "请选择镜像后继续"
+
+msgid "No firmware package available"
+msgstr "缺少可用固件包"
+
+msgid "File version unknown"
+msgstr "文件版本未知"
+
+msgid "Update method"
+msgstr "更新方式"
+
+msgid "Target bank"
+msgstr "目标分区"
+
+msgid "{} devices online."
+msgstr "当前有 {} 台在线。"
+
+msgid "Selected model"
+msgstr "所选型号"
+
+msgid "Device firmware"
+msgstr "设备固件"
+
+msgid "Restarting…"
+msgstr "重启中…"
+
+msgid "Clearing…"
+msgstr "清除中…"
+
+msgid "Writing…"
+msgstr "写入中…"
+
+msgid "Waiting for {} to finish."
+msgstr "等待{}完成当前操作。"
+
+msgid "Active bank"
+msgstr "运行中"
+
+msgid "Select the image again before retrying."
+msgstr "请重新选择此设备的固件镜像，再重试。"
+
+msgid "Confirm that the selected device is a Valve Index radio."
+msgstr "请确认所选设备是 Valve Index 的无线电模块。"
+
+msgid "Invalid UF2 image or incompatible board layout."
+msgstr "UF2 镜像无效，或与板型布局不兼容。"
+
+msgid "Invalid UF2 image."
+msgstr "UF2 镜像无效。"
+
+msgid "Invalid signed firmware package."
+msgstr "签名固件包无效。"
+
+msgid "More than one USB device matches the selected target."
+msgstr "有多个 USB 设备与所选目标匹配。"
+
+msgid "The bootloader does not identify this processor."
+msgstr "引导程序未能识别此处理器。"
+
+msgid "The bootloader reported a different SoftDevice layout."
+msgstr "引导程序报告的 SoftDevice 布局与镜像不符。"
+
+msgid "The file type does not match the selected update method."
+msgstr "文件类型与所选更新方式不符。"
+
+msgid "The matching DFU port did not appear."
+msgstr "未检测到匹配的 DFU 端口。"
+
+msgid "The matching UF2 drive did not appear."
+msgstr "未检测到匹配的 UF2 磁盘。"
+
+msgid "The receiver did not enter its bootloader."
+msgstr "接收器未进入引导模式。"
+
+msgid "The selected firmware file changed. Select it again."
+msgstr "所选固件文件已变更，请重新选择。"
+
+msgid "This firmware is only for a Valve Index headset radio."
+msgstr "此固件仅适用于 Valve Index 头显的无线电模块。"
+
+msgid "This image does not match the bootloader layout."
+msgstr "此镜像与引导程序的布局不符。"
+
+msgid "UF2 blocks overlap."
+msgstr "UF2 数据块发生重叠。"
+
+msgid "USB identity is unavailable. Reconnect and retry."
+msgstr "无法确认 USB 设备身份，请重新连接后再试。"

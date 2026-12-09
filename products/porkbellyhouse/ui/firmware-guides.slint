@@ -1,0 +1,80 @@
+import { Style, Label, Muted, Mono, Action, Checkbox, Rule, HeadedPanel } from "design.slint";
+import { ToolButton } from "receiver-tools.slint";
+import { ToolSelect } from "tool-widgets.slint";
+import { TabContent } from "content-transition.slint";
+
+export struct GuideTarget {
+    group:string, model:string, identifier:string, key:string, operation:string, note:string,
+    choices:[ToolButton], selected-label:string
+}
+export global FirmwareGuides {
+    in-out property <[GuideTarget]> targets;
+    in-out property <bool> scanned;
+    in-out property <string> cache-key;
+}
+component TargetRow inherits VerticalLayout {
+    in property <GuideTarget> item;
+    in property <bool> busy;
+    in property <bool> available;
+    in property <bool> restore;
+    callback act(string,string);
+    padding-left:14px;padding-right:14px;padding-top:10px;padding-bottom:10px;spacing:5px;
+    HorizontalLayout {spacing:10px;
+        VerticalLayout {spacing:3px;alignment:center;horizontal-stretch:1;min-width:0px;
+            Label{text:root.item.model;font-weight:650;wrap:word-wrap;}
+            Mono{text:root.item.identifier;font-size:11px;color:Style.muted;wrap:word-wrap;}
+        }
+        if root.item.operation!="":Action {
+            compact:true;max-width:self.min-width;primary:true;
+            caption:root.item.operation=="host-page"?@tr("Device firmware"):root.restore?@tr("Restore firmware"):@tr("Update firmware");
+            available:root.available && !root.busy && root.item.key!="";
+            activated=>{root.act(root.item.operation,root.item.key);}
+        }
+    }
+    if root.item.choices.length>0:ToolSelect {
+        label:root.item.group=="wireless"?@tr("Device type"):@tr("Receiver board");
+        caption:root.item.selected-label==""?@tr("Select model"):root.item.selected-label;
+        choices:root.item.choices;
+    }
+    if root.item.note!="":Muted{text:root.item.note;wrap:word-wrap;}
+}
+export component FirmwareGuidePanel inherits HeadedPanel {
+    in property <bool> restore;
+    in property <bool> busy;
+    callback act(string,string);
+    in property <string> category;
+    private property <bool> confirmed:false;
+    changed restore=>{root.confirmed=false;}
+    changed category=>{root.confirmed=false;}
+    height:layout.preferred-height;header-height:46px;
+    layout:=VerticalLayout {spacing:0px;
+        HorizontalLayout {height:46px;padding-left:14px;padding-right:12px;padding-top:7px;padding-bottom:7px;spacing:8px;
+            Label{text:root.category=="base"?@tr("Connect the base station"):root.category=="receiver"?@tr("Connect the receiver"):@tr("Connect the wireless device");font-weight:650;font-size:15px;horizontal-stretch:1;}
+        }
+        TabContent {
+            selection:root.category+(root.restore?"-restore":"-flash");spacing:0px;
+            VerticalLayout {padding:14px;spacing:7px;
+                if root.category=="base":VerticalLayout{spacing:5px;
+                    Muted{text:@tr("Unplug the base station's power cable");wrap:word-wrap;}
+                    Muted{text:@tr("Hold the button on the back");wrap:word-wrap;}
+                    Muted{text:@tr("Plug the micro-USB cable to your PC, then plug the power cable and let go of the button");wrap:word-wrap;}
+                    Checkbox{caption:@tr("This is a Lighthouse 1.0 base station");checked:root.confirmed;toggle=>{root.confirmed=!root.confirmed;}}
+                }
+                if root.category=="wireless":Muted{text:@tr("Turn your devices on. They need to be paired to a dongle");wrap:word-wrap;}
+                if root.category=="receiver":VerticalLayout{spacing:7px;
+                    Muted{text:root.restore?@tr("Connect the headset or receiver, then detect its radio and select the original signed image.")
+                        :@tr("Connect the receiver in its USB bootloader mode, then select its board.");wrap:word-wrap;}
+                }
+                HorizontalLayout {alignment:start;padding-top:4px;
+                    Action {primary:true;compact:true;available:!root.busy;caption:@tr("Detect devices");
+                        activated=>{root.act("guide-scan","");}}
+                }
+            }
+            if FirmwareGuides.scanned:Rule{}
+            for d in FirmwareGuides.targets:VerticalLayout{
+                if d.group==root.category:TargetRow{item:d;restore:root.restore;busy:root.busy;available:root.category!="base"||root.confirmed;
+                    act(op,key)=>{root.act(op=="host-page"?"maintain":op,key);}}
+            }
+        }
+    }
+}

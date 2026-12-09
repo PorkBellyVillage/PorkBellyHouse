@@ -393,8 +393,11 @@ class Dfu {
 }  // namespace
 
 bool LoadHex(const std::string& path, uint32_t minAddress, uint32_t maxAddress, Image* image, std::string* error) {
-  std::ifstream in(path);
+  std::ifstream in(lh::platform::FsPath(path));
   if (!in) { *error = "can't read " + path; return false; }
+  return ReadHex(in,minAddress,maxAddress,image,error);
+}
+bool ReadHex(std::istream& in, uint32_t minAddress, uint32_t maxAddress, Image* image, std::string* error) {
   std::map<uint32_t, uint8_t> bytes;
   uint32_t upper = 0;
   std::string line;
@@ -416,17 +419,24 @@ bool LoadHex(const std::string& path, uint32_t minAddress, uint32_t maxAddress, 
     if (sum != 0 || r.size() != size_t(r[0]) + 5) { *error = "bad hex checksum on line " + std::to_string(lineNo); return false; }
     const uint32_t offset = uint32_t(r[1]) << 8 | r[2];
     const uint8_t* d = r.data() + 4;
+    if((r[3]==0x02 || r[3]==0x04) && r[0]!=2){*error="invalid HEX address record";return false;}
     switch (r[3]) {
       case 0x00:
-        for (int i = 0; i < r[0]; ++i) bytes[upper + offset + uint32_t(i)] = d[i];
+        if (uint64_t(upper)+offset<minAddress || uint64_t(upper)+offset+r[0]>maxAddress) {
+          *error="hex record outside application region"; return false;
+        }
+        for (int i = 0; i < r[0]; ++i) {
+          auto [it,inserted]=bytes.emplace(upper+offset+uint32_t(i),d[i]);
+          if(!inserted && it->second!=d[i]) { *error="conflicting hex records"; return false; }
+        }
         break;
-      case 0x01: ended = true; break;
+      case 0x01: if(r[0]!=0){*error="invalid HEX EOF";return false;} ended = true; break;
       case 0x02: upper = (uint32_t(d[0]) << 8 | d[1]) << 4; break;
       case 0x04: upper = (uint32_t(d[0]) << 8 | d[1]) << 16; break;
       default: break;  // start addresses
     }
   }
-  if (bytes.empty()) { *error = "the hex file is empty"; return false; }
+  if (!ended || bytes.empty()) { *error = "incomplete HEX file"; return false; }
   const uint32_t lo = bytes.begin()->first, hi = bytes.rbegin()->first + 1;
   if (lo < minAddress || hi > maxAddress) {
     char text[128];
@@ -450,19 +460,27 @@ static std::string UsbLocation(DEVINST node) {
 #endif
 
 std::string DoormanUsbLocation(const std::string& serial) {
+  return UsbDeviceLocation(0x6767,0x0727,serial);
+}
+std::string UsbDeviceLocation(uint16_t vid, uint16_t pid, const std::string& serial) {
   if (serial.empty()) return {};
 #ifdef _WIN32
-  std::string id = R"(USB\VID_6767&PID_0727\)" + lh::slimevr_flash::NormalizeSerial(serial);
+  char prefix[40];
+  std::snprintf(prefix,sizeof prefix,"USB\\VID_%04X&PID_%04X\\",vid,pid);
+  std::string id = prefix + lh::slimevr_flash::NormalizeSerial(serial);
   DEVINST node;
   if (CM_Locate_DevNodeA(&node, id.data(), CM_LOCATE_DEVNODE_NORMAL) == CR_SUCCESS) return UsbLocation(node);
 #else
+  char wantVid[8],wantPid[8];
+  std::snprintf(wantVid,sizeof wantVid,"%04x",vid);
+  std::snprintf(wantPid,sizeof wantPid,"%04x",pid);
   std::error_code ec;
   // increment(ec), not range-for: a device leaving USB mid-scan would make the iterator throw.
   for (std::filesystem::directory_iterator it("/sys/bus/usb/devices", ec), end; !ec && it != end; it.increment(ec)) {
     const auto& e = *it;
     std::string vid, pid, value;
-    if (std::ifstream(e.path() / "idVendor") >> vid && vid == "6767" &&
-        std::ifstream(e.path() / "idProduct") >> pid && pid == "0727" &&
+    if (std::ifstream(e.path() / "idVendor") >> vid && vid == wantVid &&
+        std::ifstream(e.path() / "idProduct") >> pid && pid == wantPid &&
         std::ifstream(e.path() / "serial") >> value && lh::slimevr_flash::SerialMatches(value, serial))
       return std::filesystem::canonical(e.path(), ec).string();
   }

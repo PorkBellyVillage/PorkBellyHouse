@@ -37,6 +37,7 @@ struct Uf2Drive : Drive {
 };
 std::vector<Uf2Drive> FindUf2Drives();
 bool CopyUf2(const Uf2Drive& d, const fs::path& boardZip, std::string* error, const std::function<void(float)>& progress);
+bool WriteUf2Image(const Uf2Drive& d, const std::vector<uint8_t>& data, std::string* error, const std::function<void(float)>& progress);
 
 void Eject(const Drive& d);  // Linux: unmount; Windows: nothing (the device resets itself)
 

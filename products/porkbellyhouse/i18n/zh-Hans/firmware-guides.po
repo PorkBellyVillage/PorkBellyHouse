@@ -1,0 +1,117 @@
+msgid "A matching signed NekoVR factory image is required for restoration."
+msgstr "恢复此模块需要对应型号的 NekoVR 原厂签名固件。"
+
+msgid "Check the selected device and radio model. The device turns off after accepting the transfer. Turn it back on to finish installation."
+msgstr "请核对所选设备和无线模块型号。传输成功后设备会关机，重新开机即可完成安装。"
+
+msgid "Confirm that the selected board matches the receiver PCB. Keep the receiver connected until readback finishes."
+msgstr "请确认所选板型与接收器电路板一致，并保持连接直至回读校验完成。"
+
+msgid "Connect the headset or receiver, then detect its radio and select the original signed image."
+msgstr "连接头显或接收器，并检测需要恢复的无线模块。工作台会核对对应的原厂签名固件。"
+
+msgid "Connect the receiver in its USB bootloader mode, then select its board."
+msgstr "将接收器切换到 USB 引导模式，连接后选择与实物一致的板型。"
+
+msgid "Connected receiver firmware"
+msgstr "已连接接收器的固件"
+
+msgid "Could not read the selected bootloader."
+msgstr "无法读取所选设备的引导盘。"
+
+msgid "Detect devices"
+msgstr "检测设备"
+
+msgid "Device type"
+msgstr "设备类型"
+
+msgid "Firmware image not found."
+msgstr "未找到固件映像。"
+
+msgid "Firmware package does not match the device."
+msgstr "固件包与设备不匹配。"
+
+msgid "Firmware readback did not match the image."
+msgstr "回读结果与目标固件不一致。"
+
+msgid "Firmware verified. Disconnect USB and power cycle the base station."
+msgstr "固件校验通过。请断开 USB 并重启基站。"
+
+msgid "Image written. Reconnect in bootloader mode and run the same operation to verify it."
+msgstr "固件已写入，回读等待超时。请以引导模式重新连接并检测，再次执行同一操作以校验。"
+
+msgid "Install base station firmware"
+msgstr "安装基站固件"
+
+msgid "Install receiver firmware"
+msgstr "安装接收器固件"
+
+msgid "Install wireless radio firmware"
+msgstr "安装无线设备固件"
+
+msgid "No compatible package or verifiable USB identity."
+msgstr "未找到兼容固件包，或无法确认 USB 设备身份。"
+
+msgid "No matching device detected."
+msgstr "未检测到匹配的设备。"
+
+msgid "No matching stock firmware found."
+msgstr "未找到匹配的原厂固件。"
+
+msgid "Only use this operation with a Lighthouse 1.0 base station. Keep power connected while writing. The workbench will ask you to reconnect it for readback."
+msgstr "请确认目标为 Lighthouse 1.0 基站。写入期间请保持供电，完成后按提示重新连接基站以校验固件。"
+
+msgid "Packaged base station image not found."
+msgstr "安装包中未找到基站固件。"
+
+msgid "Radio accepted the image. Turn the device back on and pair it to its original receiver."
+msgstr "无线模块已接收固件，请重新开机，并与原接收器配对。"
+
+msgid "Radio accepted the image. Turn the device back on to finish installation."
+msgstr "无线模块已接收固件，请重新开机以完成安装。"
+
+msgid "Receiver board"
+msgstr "接收器板型"
+
+msgid "Restore base station firmware"
+msgstr "恢复基站固件"
+
+msgid "Restore signed Index radio firmware"
+msgstr "恢复 Index 无线模块原厂固件"
+
+msgid "Restore wireless radio firmware"
+msgstr "恢复无线设备固件"
+
+msgid "Select model"
+msgstr "选择型号"
+
+msgid "The device identity or radio family could not be verified."
+msgstr "暂时无法确认设备身份或无线模块类型。"
+
+msgid "The firmware source does not match this operation."
+msgstr "固件来源与所选操作不匹配。"
+
+msgid "The packaged firmware is older than the device."
+msgstr "安装包中的固件版本低于设备当前版本。"
+
+msgid "The selected radio model is incompatible."
+msgstr "选择的无线模块型号不兼容。"
+
+msgid "The target changed. Detect devices again."
+msgstr "目标设备已变更，请重新检测。"
+
+msgid "The workbench will restore the selected Index radio using the original signed SteamVR package."
+msgstr "工作台将使用 SteamVR 原厂签名固件包恢复所选 Index 无线模块。"
+
+msgid "Unplug the base station power. Hold its rear button and reconnect power to verify."
+msgstr "请断开基站电源，按住背面按钮重新接通电源，以便回读校验。"
+
+msgid "Use the original signed SteamVR package to restore the Index radio."
+msgstr "可在恢复固件页使用 SteamVR 原厂签名固件恢复 Index 无线模块。"
+
+msgid "Connect the Index headset and its companion radio to verify the target."
+msgstr "请完整连接 Index 头显，以便通过同一头显的另一组无线模块核对目标设备。"
+
+msgid "Unidentified radio"
+msgstr "未识别的无线模块"
+

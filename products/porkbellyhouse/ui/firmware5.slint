@@ -1,0 +1,380 @@
+import { TabContent, MotionFold } from "content-transition.slint";
+import { Style, Label, Muted, Mono, Action, TextAction, Rule, HeadedPanel, FramedPanel } from "design.slint";
+import { ToolButton } from "receiver-tools.slint";
+import { ScrollSurface } from "table-scroll.slint";
+import { BankTile, FirmwareFacts, FirmwareFeedback, FirmwareValue } from "firmware-widgets.slint";
+import { TaskProgress, ProgressKind } from "task-progress.slint";
+import { FirmwareGuidePanel } from "firmware-guides.slint";
+
+export struct Firmware5Target {
+    key:string, parent:string, kind:string, title:string, identifier:string, model:string, version:string,
+    capacity:string, uptime:string, reason:string, joins:string, crashes:string, bank:string, alternate:string,
+    mode:string, source:string, online:bool, can-bank:bool, has-crashes:bool, host-index:int,role:string,role-label:string,
+    method:string, package-name:string, image-name:string, file-name:string, package-warning:string, write-label:string,
+    reset-code:string, crash-detail:string, feedback:string, diagnostic-feedback:string, can-write:bool,
+    has-package:bool, feedback-error:bool, diagnostic-error:bool, progress:int, pcb-art:bool, selected-host:bool,
+    can-index-update:bool, can-index-restore:bool, busy-action:string
+}
+export struct Firmware5Job {
+    id:string, key:string, title:string, phase:string, status:string, detail:string, percent:int, retry:bool
+}
+export global Firmware5 {
+    in-out property <[Firmware5Target]> targets;
+    in-out property <[Firmware5Target]> hosts;
+    in-out property <[Firmware5Job]> jobs;
+    in-out property <bool> inventory-scanned;
+    in-out property <bool> has-wired;
+    in-out property <bool> has-convertible;
+    in-out property <bool> working;
+    in-out property <bool> pending;
+    in-out property <bool> has-updates;
+    in-out property <bool> driver;
+    in-out property <bool> demo;
+    in-out property <int> scene-index;
+    in-out property <string> scene-label;
+    in-out property <[ToolButton]> scenes;
+    in-out property <string> prompt;
+    in-out property <string> confirm-label;
+    in-out property <string> target;
+    in-out property <string> explanation;
+    in-out property <string> notice;
+    callback act(string,string);
+    callback automatic(string);
+    callback confirm();
+    callback cancel();
+    pure callback matches-target(Firmware5Target,string) -> bool;
+    pure callback includes-target([Firmware5Target],string) -> bool;
+}
+component FirmwareAction inherits Action { compact:true;max-width:self.min-width;available:!Firmware5.working; }
+component DiagnosticIdentity inherits HorizontalLayout {
+    in property <Firmware5Target> item;
+    spacing:8px; min-width:0px;
+    Rectangle {width:43px;Image {width:parent.width;height:38px;y:(parent.height - self.height)/2;
+        source:root.item.pcb-art?@image-url("assets/firmware-d.svg"):@image-url("assets/receiver.svg");}}
+    VerticalLayout {alignment:center;spacing:2px;min-width:0px;
+        Label {text:root.item.title;font-size:15px;font-weight:650;}
+        Mono {text:root.item.identifier;font-size:11px;color:Style.muted;wrap:char-wrap;}
+    }
+}
+
+component FirmwareOperationButton inherits FirmwareAction {
+    in property <string> idle-label;
+    in property <string> busy-label;
+    in property <bool> busy;
+    in property <length> horizontal-inset:13px;
+    caption:busy?busy-label:idle-label;
+    min-width:max(idle-label-size.preferred-width,busy-label-size.preferred-width) + 2*horizontal-inset;
+    idle-label-size:=Label {width:0px;height:0px;visible:false;text:root.idle-label;font-size:root.caption-size;font-weight:root.caption-weight;}
+    busy-label-size:=Label {width:0px;height:0px;visible:false;text:root.busy-label;font-size:root.caption-size;font-weight:root.caption-weight;}
+}
+component DiagnosticActions inherits Rectangle {
+    in property <Firmware5Target> item;
+    private property <bool> show-clear:item.has-crashes || item.busy-action=="clear";
+    private property <bool> stacked:show-clear && self.width < restart.width + clear.width + 4px;
+    private property <length> buttons-height:stacked?56px:26px;
+    min-height:buttons-height;
+    restart:=FirmwareOperationButton {
+        x:0px;y:(parent.height - root.buttons-height)/2;width:self.min-width;height:26px;horizontal-inset:8px;
+        idle-label:@tr("Restart");busy-label:@tr("Restarting…");busy:root.item.busy-action=="restart";
+        activated=>{Firmware5.act("restart",root.item.key);}
+    }
+    clear:=FirmwareOperationButton {
+        visible:root.show-clear;x:root.stacked?0px:restart.width + 4px;y:restart.y + (root.stacked?30px:0px);
+        width:self.min-width;height:26px;horizontal-inset:8px;
+        idle-label:@tr("Clear records");busy-label:@tr("Clearing…");busy:root.item.busy-action=="clear";
+        activated=>{Firmware5.act("clear",root.item.key);}
+    }
+}
+
+component DiagnosisLine inherits VerticalLayout {
+    in property <Firmware5Target> item;
+    in property <bool> heading;
+    private property <length> unit:(self.width - 32px - 6*9px)/7;
+    // Use the same column boundaries for header, diagnostics and maintenance controls.
+    private property <[float]> shares:[1.24,1.10,1.02,0.87,0.77,0.98,1.02];
+    private property <[string]> titles:[@tr("Receiver"),@tr("Board / firmware"),@tr("Uptime"),@tr("Last reset"),@tr("Join requests"),@tr("Crash records"),@tr("Maintenance actions")];
+    spacing:0px;
+    if root.heading:Rectangle {
+        height:34px;background:Style.well;
+        HorizontalLayout {spacing:9px;padding-left:16px;padding-right:16px;
+            for title[i] in root.titles: Muted {width:root.unit*root.shares[i];text:title;wrap:word-wrap;font-size:12px;}
+        }
+        Rule {y:parent.height - self.height;width:parent.width;}
+    }
+    if !root.heading: HorizontalLayout {
+        min-height:64px;spacing:9px;padding-top:9px;padding-bottom:9px;padding-left:16px;padding-right:16px;
+        DiagnosticIdentity {width:root.unit*root.shares[0];item:root.item;}
+        FirmwareValue {width:root.unit*root.shares[1];value:root.item.model;detail:root.item.version;}
+        FirmwareValue {width:root.unit*root.shares[2];value:root.item.uptime;detail:root.item.capacity;}
+        FirmwareValue {width:root.unit*root.shares[3];value:root.item.reason;detail:root.item.reset-code;}
+        FirmwareValue {width:root.unit*root.shares[4];value:root.item.joins;mono:true;}
+        FirmwareValue {width:root.unit*root.shares[5];value:root.item.crashes;detail:root.item.crash-detail;abnormal:root.item.has-crashes;}
+        DiagnosticActions {width:root.unit*root.shares[6];item:root.item;}
+    }
+
+    if !root.heading:FirmwareFeedback {message:root.item.diagnostic-feedback;failed:root.item.diagnostic-error;}
+}
+
+component HostCard inherits FramedPanel {
+    in property <Firmware5Target> item;
+    private property <color> tone:mod(item.host-index,2)==0?Style.one:Style.two;
+    private property <bool> banked:item.method=="bank";
+    private property <bool> legacy:item.method=="hex" || item.method=="uf2";
+    height:inner.preferred-height;min-width:0px;
+    inner:=VerticalLayout {spacing:0px;
+        Rectangle {height:header.preferred-height; background:@linear-gradient(105deg, root.tone.mix(Style.panel,0.12) 0%, Style.panel 80%);
+            header:=HorizontalLayout {padding-left:16px;padding-right:16px;padding-top:13px;padding-bottom:13px;spacing:7px;min-height:48px;
+                Rectangle {width:8px;Rectangle {width:8px;height:8px;y:(parent.height - self.height)/2;border-radius:4px;background:root.tone;}}
+                Label {text:root.item.title;font-weight:650;font-size:17px;horizontal-stretch:0;}
+                Mono {text:root.item.identifier;min-width:0px;font-size:11px;color:Style.muted;horizontal-stretch:1;wrap:char-wrap;}
+                Muted {text:root.banked?@tr("Dual bank"):root.legacy?@tr("Bootloader update"):root.item.method=="index"?@tr("Built-in radio"):root.item.method=="wait"?@tr("Awaiting readback"):@tr("Unknown board");font-size:11px;horizontal-stretch:0;}
+            }
+        }
+        Rule{}
+        VerticalLayout {spacing:12px;padding-left:16px;padding-right:16px;padding-top:14px;padding-bottom:15px;
+            Label {text:root.item.mode;font-size:16px;font-weight:650;wrap:word-wrap;}
+            if root.banked:HorizontalLayout {spacing:8px;
+                for name in ["A","B"]: BankTile {bank:name;running:name==root.item.bank;tone:root.tone;horizontal-stretch:1;}
+            }
+            if root.banked || (root.legacy && root.item.package-name!=""):HorizontalLayout {spacing:12px;
+                FirmwareFacts {caption:@tr("Board package");value:root.item.package-name==""?"—":root.item.package-name;horizontal-stretch:1;}
+                FirmwareFacts {caption:@tr("Image to write");value:root.item.image-name==""?"—":root.item.image-name;horizontal-stretch:1;}
+            }
+            if root.legacy:HorizontalLayout {spacing:8px;
+                FirmwareAction {caption:@tr("Choose file");activated=>{Firmware5.act("pick-image",root.item.key);}}
+                Muted {text:root.item.file-name==""?@tr("No file selected"):root.item.file-name;horizontal-stretch:1;min-width:0px;wrap:char-wrap;}
+            }
+            if root.legacy && root.item.has-package:HorizontalLayout {alignment:start;
+                FirmwareAction {caption:@tr("Use packaged image");activated=>{Firmware5.act("package-image",root.item.key);}}
+            }
+            if root.item.method=="index":Muted {text:@tr("The update queue manages the built-in Valve Index radio.");wrap:word-wrap;}
+            if root.item.method=="wait":Muted {text:root.item.source;wrap:word-wrap;}
+            if root.item.method=="wait" && Firmware5.demo:HorizontalLayout {alignment:start;
+                FirmwareAction {caption:@tr("Simulate device readback");activated=>{Firmware5.act("read",root.item.key);}}
+            }
+            if root.item.package-warning!="":Muted {text:root.item.package-warning;color:Style.danger;wrap:word-wrap;}
+            if root.banked && !root.item.has-package && root.item.package-name!="" && Firmware5.demo:HorizontalLayout {alignment:start;
+                FirmwareAction {caption:@tr("Simulate restoring package");activated=>{Firmware5.act("restore-package",root.item.key);}}
+            }
+        }
+        FirmwareFeedback {message:root.item.feedback;failed:root.item.feedback-error;percent:root.item.progress;tone:root.tone;inset:true;}
+        if root.banked || root.legacy:VerticalLayout {
+            Rule{}
+            Rectangle {height:write.preferred-height;background:Style.well;
+                write:=HorizontalLayout {padding-left:16px;padding-right:16px;padding-top:10px;padding-bottom:10px;spacing:8px;
+                    Muted {text:root.item.source;wrap:word-wrap;horizontal-stretch:1;min-width:0px;}
+                    FirmwareOperationButton {idle-label:root.item.write-label;busy-label:@tr("Writing…");busy:root.item.busy-action=="bank" || root.item.busy-action=="hex" || root.item.busy-action=="uf2";
+                        selected:true;available:!Firmware5.working && !self.busy && root.item.can-write;
+                        activated=>{Firmware5.act(root.banked?"bank":"legacy",root.item.key);}}
+                }
+            }
+        }
+        Rule{}
+        HorizontalLayout {padding-left:8px;padding-right:8px;padding-top:3px;padding-bottom:3px;alignment:start;
+            TextAction {caption:@tr("View this receiver’s update queue")+" →";inline-link:true;activated=>{Firmware5.act("queue",root.item.key);}}
+        }
+    }
+    if root.item.selected-host:Rectangle {border-color:root.tone;border-radius:root.border-radius;border-width:1phx;}
+}
+component QueueActions inherits HorizontalLayout {
+    in property <Firmware5Target> item;
+    spacing:6px;alignment:start;
+    if !root.item.online:Muted{text:@tr("Waiting for device");horizontal-stretch:0;}
+    if root.item.online && root.item.kind=="host" && (root.item.method=="bank" || root.item.method=="hex" || root.item.method=="uf2"):FirmwareAction {
+        caption:@tr("Enter bootloader");activated=>{Firmware5.act("boot",root.item.key);}
+    }
+    if root.item.online && root.item.kind=="host" && root.item.method=="index" && root.item.can-index-restore:FirmwareAction {
+        caption:@tr("Restore original radio firmware");activated=>{Firmware5.act("index-restore",root.item.key);}
+    }
+    if root.item.online && root.item.kind=="host" && root.item.method=="index" && root.item.can-index-update:FirmwareAction {
+        caption:@tr("Update");activated=>{Firmware5.act("index",root.item.key);}
+    }
+    if root.item.online && root.item.kind=="host" && root.item.method=="index" && !root.item.can-index-update && !root.item.can-index-restore:Muted {
+        text:root.item.package-warning!=""?root.item.package-warning:@tr("No compatible firmware is available.");wrap:word-wrap;min-width:0px;
+    }
+    if root.item.online && (root.item.kind!="host" || root.item.method!="index"):FirmwareAction {
+        caption:root.item.kind=="host" && root.item.method!="bank"?@tr("Firmware maintenance"):@tr("Update");
+        available:!Firmware5.working && (root.item.kind!="host" || root.item.method!="bank" || root.item.can-write);
+        activated=>{Firmware5.act(root.item.kind=="host"?(root.item.method=="bank"?"bank":"maintain"):root.item.kind,root.item.key);}
+    }
+}
+component JobHistory inherits HeadedPanel {
+    height:job-list.preferred-height;
+    header-height:40px;
+    job-list:=VerticalLayout {
+        HorizontalLayout {height:40px;padding-left:14px;Label {text:@tr("Operation history");font-size:14px;font-weight:650;}}
+        for job in Firmware5.jobs: VerticalLayout {
+            HorizontalLayout {padding-left:14px;padding-right:14px;padding-top:8px;padding-bottom:8px;spacing:9px;
+                VerticalLayout {alignment:center;spacing:3px;
+                    Label{text:job.title;font-weight:600;wrap:word-wrap;}
+                    Mono{text:job.key;font-size:11px;color:Style.muted;wrap:word-wrap;}
+                    if job.detail!="":Muted{text:job.detail;wrap:word-wrap;color:job.phase=="failed"?Style.danger:Style.muted;}
+                }
+                TaskProgress {width:135px;height:42px;compact:true;percent:job.percent;caption:job.status;
+                  kind:job.phase=="done"?ProgressKind.success:job.phase=="failed"?ProgressKind.failed:
+                    job.phase=="writing"?ProgressKind.progress:job.phase=="checking"||job.phase=="verifying"?ProgressKind.busy:ProgressKind.waiting;}
+                if job.retry:FirmwareAction{caption:@tr("Retry");activated=>{Firmware5.act("retry",job.id);}}
+            }
+            Rule{}
+        }
+    }
+}
+export component Firmware5Page inherits VerticalLayout {
+    in property <string> route;
+    in property <string> queue-target;
+    callback clear-target();
+    callback scroll-page(length,length) -> bool;
+    private property <bool> narrow:self.width<690px;
+    private property <string> category;
+    private property <bool> restore:route=="restore";
+    private property <bool> firmware-task:restore || route=="flash";
+    spacing:12px;
+    if Firmware5.notice!="": Muted{text:Firmware5.notice;color:Style.two;wrap:word-wrap;}
+    if root.route=="firmware":FramedPanel {
+        height:summary.preferred-height;
+        summary:=VerticalLayout {
+            HorizontalLayout {height:44px;padding-left:16px;padding-right:16px;spacing:10px;
+                Label {text:@tr("Runtime diagnostics");font-size:16px;font-weight:650;horizontal-stretch:1;}
+                Muted {text:@tr("USB device readback");font-size:12px;horizontal-stretch:0;}
+            }
+            Rule{}
+            if Firmware5.hosts.length==0:Muted {text:@tr("No receivers connected");height:48px;horizontal-alignment:center;}
+            if Firmware5.hosts.length>0:table:=ScrollSurface {
+                minimum-content-width:820px;natural-height:records.preferred-height;
+                height:self.natural-height + (self.width<self.minimum-content-width?10px:0px);
+                nested:true;wheel-at-edge(dx,dy)=>{return root.scroll-page(dx,dy);}
+                records:=VerticalLayout {x:0px;y:0px;width:max(table.minimum-content-width,root.width);height:self.preferred-height;spacing:0px;
+                    DiagnosisLine {heading:true;}
+                    for d[i] in Firmware5.hosts:VerticalLayout {
+                        if i>0:Rule{}
+                        DiagnosisLine {item:d;}
+                    }
+                }
+            }
+        }
+    }
+    if root.route=="firmware" && Firmware5.hosts.length>0:VerticalLayout {
+        spacing:10px;padding-top:4px;
+        Label {text:@tr("Firmware maintenance");font-size:17px;font-weight:650;}
+        for row in (root.narrow?Firmware5.hosts.length:ceil(Firmware5.hosts.length / 2.0)):HorizontalLayout {
+            spacing:12px;
+            HostCard {item:Firmware5.hosts[root.narrow?row:row * 2];horizontal-stretch:1;}
+            if !root.narrow && row*2+1<Firmware5.hosts.length:HostCard {item:Firmware5.hosts[row*2+1];horizontal-stretch:1;}
+            if !root.narrow && row*2+1>=Firmware5.hosts.length:Rectangle {horizontal-stretch:1;}
+        }
+    }
+    if root.route=="queue" && root.queue-target!="":HorizontalLayout{
+        spacing:8px;
+        Label{text:@tr("Target device");horizontal-stretch:0;font-weight:600;}
+        Mono{text:root.queue-target;horizontal-stretch:1;min-width:0px;overflow:elide;}
+        Action{caption:@tr("Show all devices");compact:true;max-width:self.min-width;activated=>{root.clear-target();}}
+    }
+    if root.route=="queue":HeadedPanel{
+        height:q.preferred-height;header-height:root.width<530px && root.queue-target==""?78px:43px;
+        q:=VerticalLayout{
+            if root.width<530px && root.queue-target=="":HorizontalLayout{height:35px;padding-left:14px;
+                Label{text:@tr("Receivers, device radios and repeaters");font-size:14px;font-weight:650;}}
+            HorizontalLayout{height:43px;padding-top:7px;padding-bottom:7px;padding-left:14px;padding-right:12px;spacing:9px;
+                if root.width>=530px || root.queue-target!="":Label{text:@tr("Receivers, device radios and repeaters");font-size:15px;font-weight:650;wrap:word-wrap;horizontal-stretch:1;}
+                if root.queue-target=="" && !Firmware5.pending:FirmwareAction{caption:@tr("Update all");primary:true;available:Firmware5.has-updates && !Firmware5.working;activated=>{Firmware5.act("batch","");}}
+                if root.queue-target=="" && Firmware5.pending:Action{caption:@tr("Cancel queued updates");compact:true;max-width:self.min-width;activated=>{Firmware5.act("cancel-pending","");}}
+            }
+            if root.queue-target=="" && Firmware5.targets.length==0:Muted{text:@tr("No receivers connected");height:48px;horizontal-alignment:center;}
+            if root.queue-target!="" && !Firmware5.includes-target(Firmware5.targets,root.queue-target):Muted{text:@tr("The selected device is no longer connected.");height:48px;horizontal-alignment:center;}
+            for d in Firmware5.targets:VerticalLayout {
+                if d.kind!="wired" && Firmware5.matches-target(d,root.queue-target):VerticalLayout {
+                    VerticalLayout {padding-left:d.kind=="host"?14px:30px;padding-right:12px;padding-top:9px;padding-bottom:9px;spacing:7px;
+                        HorizontalLayout {spacing:10px;
+                            VerticalLayout {spacing:3px;alignment:center;horizontal-stretch:1;min-width:0px;
+                                Label {text:d.title;font-weight:d.kind=="host"?650:500;wrap:word-wrap;}
+                                Mono {text:d.identifier;font-size:11px;color:Style.muted;wrap:char-wrap;}
+                            }
+                            if d.version!="":Muted {text:d.version;horizontal-stretch:0;horizontal-alignment:right;wrap:word-wrap;}
+                            if root.width>=640px:QueueActions {item:d;horizontal-stretch:0;}
+                        }
+                        if root.width<640px:QueueActions {item:d;}
+                    }
+                    Rule{}
+                }
+            }
+        }
+    }
+    if root.firmware-task:HeadedPanel {
+        height:picker.preferred-height;header-height:46px;
+        picker:=VerticalLayout {
+            HorizontalLayout {height:46px;padding-left:16px;Label{text:@tr("Choose a target device");font-size:16px;font-weight:650;}}
+            VerticalLayout {padding:16px;spacing:10px;
+                Muted{text:root.restore?@tr("Select a device to restore its original firmware."): @tr("Select the device you want to install or update.");wrap:word-wrap;}
+                for row in (root.width<730px?2:1):HorizontalLayout {spacing:8px;alignment:start;
+                    for col in (root.width<730px?2:4):Action {
+                        private property <int> idx:row*2+col;
+                        private property <string> kind:["wired","receiver","base","wireless"][idx];
+                        caption:[@tr("Tracker or controller"),@tr("Receiver"),@tr("Base station"),@tr("Wireless radio")][idx];
+                        selected:root.category==kind;
+                        activated=>{root.category=self.kind;}
+                    }
+                }
+            }
+        }
+    }
+    if root.firmware-task || root.route=="converter":TabContent {
+        selection:root.route+root.category;
+        if (root.category=="" || root.category=="receiver") && Firmware5.hosts.length>0:HeadedPanel {
+            height:connected.preferred-height;header-height:40px;
+            connected:=VerticalLayout {
+                HorizontalLayout {height:40px;padding-left:16px;Label{text:@tr("Connected receivers");font-size:14px;font-weight:650;}}
+                for host in Firmware5.hosts:VerticalLayout {
+                    HorizontalLayout {padding:12px;spacing:8px;
+                        VerticalLayout {horizontal-stretch:1;min-width:0px;Label{text:host.title+"  ·  "+host.model;wrap:word-wrap;font-weight:600;}
+                            Mono{text:host.identifier;wrap:char-wrap;color:Style.muted;font-size:11px;}}
+                        if !root.restore || host.can-index-restore:FirmwareAction {
+                            caption:root.restore?@tr("Restore firmware"):@tr("Firmware maintenance");
+                            activated=>{Firmware5.act(root.restore?"index-restore":"maintain",host.key);}
+                        }
+                        if root.restore && !host.can-index-restore:Muted{text:@tr("No stock image available");wrap:word-wrap;}
+                    }
+                    Rule{}
+                }
+            }
+        }
+        if root.category!="" && root.category!="wired":FirmwareGuidePanel{
+            category:root.category;restore:root.restore;busy:Firmware5.working;act(op,key)=>{Firmware5.act(op,key);}
+        }
+        if root.route=="converter" || root.category=="wired" || (root.category=="" && Firmware5.has-wired):HeadedPanel{
+            height:tasks.preferred-height;header-height:46px;
+            tasks:=VerticalLayout{
+                HorizontalLayout{height:46px;padding-left:16px;
+                    Label{text:root.route=="converter"?@tr("Connect a tracker or controller"):@tr("Wired devices");font-size:16px;font-weight:650;}
+                }
+                VerticalLayout {padding:16px;spacing:12px;
+                    Muted{text:root.route=="converter"?@tr("Connect the tracker or controller by USB. Detect it to read its current role and choose the new role."):
+                        @tr("Connect the device by USB, then detect it to select a target.");wrap:word-wrap;}
+                    HorizontalLayout {alignment:start;
+                        FirmwareAction{primary:true;caption:@tr("Detect USB devices");activated=>{Firmware5.act("inventory","");}}
+                    }
+                    MotionFold {expanded:Firmware5.inventory-scanned && !(root.route=="converter"?Firmware5.has-convertible:Firmware5.has-wired);Muted{text:@tr("No matching device detected.");wrap:word-wrap;}}
+                }
+                TabContent {selection:(Firmware5.inventory-scanned?"checked":"new")+(Firmware5.has-wired?"wired":"")+(Firmware5.has-convertible?"role":"")+(Firmware5.working?"busy":"");spacing:0px;
+                    for d in Firmware5.targets:VerticalLayout{
+                        if d.kind=="wired" && (root.route!="converter" || d.role!="bootloader"):VerticalLayout {
+                            Rule{}
+                            HorizontalLayout{padding:14px;spacing:8px;
+                                VerticalLayout{horizontal-stretch:1;min-width:0px;spacing:3px;
+                                    Label{text:d.title;font-weight:600;wrap:word-wrap;} Mono{text:d.identifier;font-size:11px;color:Style.muted;wrap:char-wrap;}
+                                    if root.route=="converter":Muted{text:@tr("Current role: {}",d.role-label);wrap:word-wrap;}}
+                                if root.route=="converter" && d.role=="controller":FirmwareAction{caption:@tr("Set as tracker");activated=>{Firmware5.act("tracker",d.key);}}
+                                if root.route=="converter" && d.role=="tracker":FirmwareAction{caption:@tr("Set as controller");activated=>{Firmware5.act("controller",d.key);}}
+                                if root.route!="converter":FirmwareAction{caption:root.restore?@tr("Restore firmware"):@tr("Update firmware");
+                                    activated=>{Firmware5.act(root.restore?"wired-restore":"wired-update",d.key);}}
+                            }
+                        }
+                    }
+                }
+                if root.route=="converter" && Firmware5.has-convertible:VerticalLayout {padding-left:14px;padding-right:14px;padding-bottom:14px;
+                    Muted{text:@tr("The original configuration is backed up before conversion. The new role is verified afterwards.");wrap:word-wrap;}
+                }
+            }
+        }
+    }
+    if root.route!="firmware": MotionFold {expanded:Firmware5.jobs.length>0; JobHistory{}}
+}

@@ -330,8 +330,11 @@ bool CopyUf2(const Uf2Drive& d, const fs::path& boardZip, std::string* error, co
     *error = lh::i18n::Fmt(TR("couldn't read install.uf2 from %s"), package.c_str());
     return false;
   }
+  return WriteUf2Image(d,data,error,progress);
+}
+bool WriteUf2Image(const Uf2Drive& d,const std::vector<uint8_t>& data,std::string* error,const std::function<void(float)>& progress) {
   if (data.empty() || data.size() % 512) {
-    *error = lh::i18n::Fmt(TR("invalid UF2 image in %s"), package.c_str());
+    *error = "Invalid UF2 image.";
     return false;
   }
   const fs::path target = d.mount / "FIRMWARE.UF2";

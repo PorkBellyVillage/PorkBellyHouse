@@ -1,0 +1,70 @@
+import { Style, Label, Mono, Muted } from "design.slint";
+import { MotionFold } from "content-transition.slint";
+
+export component FirmwareValue inherits VerticalLayout {
+    in property <string> value;
+    in property <string> detail;
+    in property <bool> mono;
+    in property <bool> abnormal;
+    alignment:center; spacing:3px; min-width:0px;
+    if !root.mono: Label {text:root.value; font-size:13px; font-weight:600; color:root.abnormal?Style.danger:Style.ink; wrap:word-wrap;}
+    if root.mono: Mono {text:root.value; font-size:13px; font-weight:600; wrap:char-wrap;}
+    if root.detail!="": Muted {text:root.detail; font-size:12px; wrap:word-wrap;}
+}
+
+export component FirmwareFacts inherits VerticalLayout {
+    in property <string> caption;
+    in property <string> value;
+    min-width:0px; spacing:4px;
+    Muted {text:root.caption; font-size:12px; wrap:word-wrap;}
+    Mono {text:root.value; font-weight:600; font-size:13px; wrap:char-wrap;}
+}
+
+export component BankTile inherits Rectangle {
+    in property <string> bank;
+    in property <bool> running;
+    in property <color> tone;
+    height:58px; min-width:0px; border-radius:8px;
+    background:root.running?root.tone.mix(Style.panel,0.07):transparent;
+    border-width:root.running?1phx:0px;
+    border-color:root.tone.mix(Style.line,0.56);
+    if !root.running: Path {
+        x:1phx; y:1phx; width:parent.width - 2phx; height:parent.height - 2phx;
+        private property<float> w:self.width / 1px;
+        private property<float> h:self.height / 1px;
+        commands:"M8 0 H"+(w - 8)+" Q"+w+" 0 "+w+" 8 V"+(h - 8)+" Q"+w+" "+h+" "+(w - 8)+" "+h+" H8 Q0 "+h+" 0 "+(h - 8)+" V8 Q0 0 8 0 Z";
+        stroke:Style.accent.mix(Style.line,0.40); stroke-width:1phx; stroke-dash-array:[4px,3px];
+    }
+    HorizontalLayout {padding-left:12px; padding-right:8px; spacing:10px;
+        Mono {text:root.bank; font-size:24px; font-weight:650; width:19px; color:root.running?root.tone:Style.muted;}
+        VerticalLayout {alignment:center; spacing:2px; horizontal-stretch:1;
+            Label {text:root.running?@tr("Active bank"):@tr("Write target"); font-size:13px; font-weight:650; wrap:word-wrap;}
+            Muted {text:root.running?@tr("Current bank"):@tr("Standby bank"); font-size:11px; wrap:word-wrap;}
+        }
+    }
+}
+
+export component FirmwareFeedback inherits MotionFold {
+    in property <string> message;
+    in property <bool> failed;
+    in property <bool> inset;
+    in property <color> tone:Style.one;
+    in property <int> percent:-1;
+    expanded:message!="";
+    Rectangle {
+        height:body.preferred-height + (root.inset?12px:0px);
+        Rectangle {
+            x:root.inset?16px:0px;y:0px;width:parent.width - 2*self.x;height:body.preferred-height;
+            border-radius:root.inset?4px:0px;clip:true;background:Style.well;
+            if root.inset: Rectangle {width:3px;height:parent.height;background:root.failed?Style.danger:root.tone;}
+            body:=VerticalLayout {padding-top:8px;padding-bottom:8px;padding-left:root.inset?12px:16px;padding-right:12px;spacing:6px;
+                Label {text:root.message; font-size:12px; color:root.failed?Style.danger:Style.ink;wrap:word-wrap;}
+                if root.percent>=0: Rectangle {
+                    height:6px; background:Style.line; border-radius:3px; clip:true;
+                    Rectangle {width:parent.width*clamp(root.percent/100.0,0,1);height:parent.height;border-radius:3px;background:root.tone;
+                        animate width {duration:Style.feedback;}}
+                }
+            }
+        }
+    }
+}

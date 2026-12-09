@@ -6,6 +6,7 @@
 #include <cstdint>
 #include <cstdlib>
 #include <functional>
+#include <iosfwd>
 #include <string>
 #include <vector>
 
@@ -18,6 +19,7 @@ struct Image {
 
 // An Intel HEX file. Fails on anything outside [minAddress, maxAddress).
 bool LoadHex(const std::string& path, uint32_t minAddress, uint32_t maxAddress, Image* image, std::string* error);
+bool ReadHex(std::istream& in, uint32_t minAddress, uint32_t maxAddress, Image* image, std::string* error);
 
 // Serial ports of plugged-in Nordic bootloaders: "COM7" on Windows, "/dev/ttyACM0" on Linux.
 std::vector<std::string> FindBootloaderPorts();
@@ -28,6 +30,7 @@ struct BootloaderPort {
 };
 std::vector<BootloaderPort> FindBootloaderPortsWithIdentity();
 std::string DoormanUsbLocation(const std::string& serial);
+std::string UsbDeviceLocation(uint16_t vid, uint16_t pid, const std::string& serial);
 
 // The NekoVR receiver hub (1A86:8091, 4 radios; 1A86:809E, 7) a USB device sits on, by its VID, PID and
 // serial: the hub port (the radio's number), 0 when it isn't behind one. hub: the hub's id, one per receiver.
