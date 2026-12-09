@@ -1,0 +1,91 @@
+msgid ""
+msgstr ""
+"Content-Type: text/plain; charset=UTF-8\n"
+"Language: zh-Hans\n"
+
+msgid "Link dashboard"
+msgstr "链路看板"
+
+msgid "Exporting…"
+msgstr "正在导出…"
+
+msgid "Export"
+msgstr "导出"
+
+msgid "Line · mean     Tint · peak"
+msgstr "实线 · 平均值     浅色线 · 峰值"
+
+msgid "No samples in this interval"
+msgstr "所选时段暂无采样"
+
+msgid "Custom interval · local time"
+msgstr "自定义时段 · 本地时间"
+
+msgid "Start time"
+msgstr "开始时间"
+
+msgid "End time"
+msgstr "结束时间"
+
+msgid "YYYY-MM-DD HH:MM:SS · within the last 24 hours"
+msgstr "YYYY-MM-DD HH:MM:SS · 最近 24 小时以内"
+
+msgid "Receiver comparison"
+msgstr "接收器对比"
+
+msgid "Interval summary"
+msgstr "时段摘要"
+
+msgid "Mean loss"
+msgstr "平均丢包"
+
+msgid "Time of peak"
+msgstr "峰值时刻"
+
+msgid "Loss coverage"
+msgstr "有效丢包采样时长"
+
+msgid "Receivers selected"
+msgstr "已选接收器"
+
+msgid "Last 15 minutes"
+msgstr "最近 15 分钟"
+
+msgid "Last hour"
+msgstr "最近 1 小时"
+
+msgid "Last 6 hours"
+msgstr "最近 6 小时"
+
+msgid "Last 24 hours"
+msgstr "最近 24 小时"
+
+msgid "Custom interval"
+msgstr "自定义时段"
+
+msgid "Export CSV data"
+msgstr "导出 CSV 数据"
+
+msgid "Export PNG chart"
+msgstr "导出 PNG 图表"
+
+msgid "Choose two valid local times, at most 24 hours apart and within the last day."
+msgstr "请选择最近 24 小时内有效的起止时间，结束时间须晚于开始时间。"
+
+msgid "Export saved"
+msgstr "已导出"
+
+msgid "Export failed"
+msgstr "导出失败"
+
+msgid "History storage unavailable"
+msgstr "历史记录存储异常"
+
+msgid "Loading history…"
+msgstr "正在读取历史记录…"
+
+msgid "Simulated data"
+msgstr "模拟数据"
+
+msgid "Live receivers"
+msgstr "真实接收器"

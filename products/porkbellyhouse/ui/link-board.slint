@@ -1,0 +1,172 @@
+import { Style, Label, Mono, Muted, Panel, FramedPanel, Rule, Action, Hit, TextAction } from "design.slint";
+import { ToolButton } from "receiver-tools.slint";
+import { ToolSelect } from "tool-widgets.slint";
+import { MotionFold, TabContent } from "content-transition.slint";
+
+export struct BoardTrace { tone:color, mean:[float], peak:[float] }
+export struct BoardPlot { title:string, top:string, middle:string, bottom:string, traces:[BoardTrace], empty:bool, metric:int }
+export struct BoardRow {serial:string,name:string,tone:color,average:string,maximum:string,when:string,coverage:string,has-peak:bool}
+export global LinkBoard {
+    in property <[ToolButton]> devices;
+    in property <[ToolButton]> ranges;
+    in property <[ToolButton]> formats;
+    in property <[BoardRow]> rows;
+    in property <[BoardPlot]> losses;
+    in property <BoardPlot> signal;
+    in property <BoardPlot> rate;
+    in property <string> filter;
+    in property <string> range-name;
+    in property <string> interval;
+    in property <[string]> ticks;
+    in property <[string]> values;
+    in property <string> start-text;
+    in property <string> end-text;
+    in property <string> problem;
+    in property <string> notice;
+    in property <string> disk-error;
+    in property <string> cursor-time;
+    in property <float> cursor:-1;
+    in property <bool> separate;
+    in property <bool> editing;
+    in property <bool> exporting;
+    callback act(string);
+    callback custom(string,string);
+    callback inspect(string,float);
+    pure callback trace([float],float,float)->string;
+}
+export component BoardControls inherits HorizontalLayout {
+    height:32px; spacing:6px; alignment:end;
+    ToolSelect {choices:LinkBoard.devices;caption:LinkBoard.filter;}
+    ToolSelect {choices:LinkBoard.ranges;caption:LinkBoard.range-name;}
+    ToolSelect {choices:LinkBoard.exporting ? [] : LinkBoard.formats;caption:LinkBoard.exporting ? @tr("Exporting…") : @tr("Export");}
+}
+component DateInput inherits Rectangle {
+    in-out property <string> value;
+    in property <string> name;
+    height:34px; min-width:155px;border-radius:6px;
+    background:Style.panel;border-color:input.has-focus?Style.accent:Style.line;border-width:1phx;
+    input:=TextInput {x:9px;width:parent.width - 18px;height:parent.height;vertical-alignment:center;
+        single-line:true; text <=> root.value;font-size:13px;color:Style.ink;accessible-label:root.name;
+        selection-background-color:Style.accent;selection-foreground-color:Style.panel;}
+}
+component Graph inherits Panel {
+    in property <BoardPlot> plot;
+    in property <bool> major;
+    height:major?210px:164px;
+    Label {x:16px;y:10px;height:24px;width:parent.width - 32px;text:root.plot.title;font-weight:650;}
+    Muted {x:16px;y:34px;width:parent.width - 32px;height:18px;
+        text: LinkBoard.cursor>=0 ? LinkBoard.cursor-time+"   "+LinkBoard.values[clamp(root.plot.metric,0,2)] :
+            root.major ? @tr("Line · mean     Tint · peak") : (root.plot.metric==1 ? @tr("Weakest valid slot signal") : @tr("Sum of slot data rates"));}
+    for tick[i] in [root.plot.top,root.plot.middle,root.plot.bottom]: Muted {
+        x:5px;width:40px;height:18px;y:grid.y + i*grid.height/2 - self.height/2;text:tick;horizontal-alignment:right;}
+    grid:=Rectangle {x:54px;y:62px;width:parent.width - 72px;height:parent.height - 89px;
+        for i in 3:Rule {y:(parent.height - 1px)*i/2;}
+        for t in root.plot.traces: Rectangle {
+            if root.major: Path {width:parent.width;height:parent.height;fit:preserve;fill:transparent;
+                commands:LinkBoard.trace(t.peak,(self.width - 1px)/1px,(self.height - 2px)/1px);stroke:t.tone.with-alpha(42%);stroke-width:3px;}
+            Path {width:parent.width;height:parent.height;fit:preserve;fill:transparent;
+                commands:LinkBoard.trace(t.mean,(self.width - 1px)/1px,(self.height - 2px)/1px);stroke:t.tone;stroke-width:1.75px;}
+        }
+        if root.plot.empty: Muted {text:@tr("No samples in this interval");horizontal-alignment:center;}
+        if LinkBoard.cursor>=0: Rectangle {x:LinkBoard.cursor*(parent.width - 1px);width:1px;background:Style.muted.with-alpha(75%);}
+        touch:=TouchArea { pointer-event(e)=>{if e.kind==PointerEventKind.move || e.kind==PointerEventKind.down {LinkBoard.inspect(root.plot.title,clamp(self.mouse-x/max(1px,self.width),0,1));}}
+            changed has-hover=>{if(!self.has-hover){LinkBoard.inspect(root.plot.title,-1);}}}
+    }
+    for tick[i] in LinkBoard.ticks: Muted {
+        x:grid.x + i*grid.width/2 - (i==0?0px:i==2?self.width:self.width/2);width:self.preferred-width;
+        y:grid.y + grid.height + 3px;height:18px;text:tick;font-size:11px;}
+}
+component SummaryLine inherits Rectangle {
+    in property <bool> heading;
+    in property <BoardRow> record;
+    private property <[string]> captions: heading ? [@tr("Receiver"),@tr("Mean loss"),@tr("Peak loss"),@tr("Time of peak"),@tr("Loss coverage")] :
+        [record.name,record.average,record.maximum,record.when,record.coverage];
+    private property <[float]> edges:[0,0.28,0.45,0.61,0.80,1];
+    height:heading?24px:37px;
+    for i in 5: Label {
+        x:root.width*root.edges[i];width:root.width*(root.edges[i+1] - root.edges[i]) - 5px;
+        visible:root.heading || i!=3 || !root.record.has-peak;
+        text:root.captions[i];font-size:12px;
+        color:root.heading?Style.muted:i==0?root.record.tone:Style.ink;
+    }
+    if !heading && record.has-peak: TextAction {
+        x:root.width*root.edges[3] - 8px;caption:root.record.when;inline-link:true;
+        activated=>{LinkBoard.act("peak/"+root.record.serial);}
+    }
+}
+component IntervalEditor inherits MotionFold {
+    expanded:LinkBoard.editing; leading-gap:10px;
+    changed expanded=>{if self.expanded {from-field.value=LinkBoard.start-text;until-field.value=LinkBoard.end-text;}}
+    Panel {height:118px;
+        VerticalLayout {padding:12px;spacing:5px;
+            Label {text:@tr("Custom interval · local time");font-weight:600;}
+            HorizontalLayout {spacing:8px;
+                from-field:=DateInput {name:@tr("Start time");value:LinkBoard.start-text;}
+                Muted {text:"–";horizontal-stretch:0;}
+                until-field:=DateInput {name:@tr("End time");value:LinkBoard.end-text;}
+                Action {caption:@tr("Apply");primary:true;activated=>{LinkBoard.custom(from-field.value,until-field.value);}}
+                Action {caption:@tr("Cancel");activated=>{LinkBoard.act("cancel");}}
+            }
+            Muted {text:LinkBoard.problem!=""?LinkBoard.problem:@tr("YYYY-MM-DD HH:MM:SS · within the last 24 hours");}
+        }
+    }
+}
+component BoardLegend inherits Flickable {
+    height:28px; horizontal-stretch:1;
+    content-width:max(self.width,leg.preferred-width); content-height:self.height;
+    interactive:self.content-width>self.width;
+    leg:=HorizontalLayout {x:0px;y:0px;width:self.preferred-width;height:root.height;spacing:6px;alignment:start;
+        for r in LinkBoard.rows: Rectangle {width:legend.preferred-width + 28px;border-radius:6px;background:h.hover?Style.selected:Style.well;
+            Rectangle {x:8px;width:7px;height:7px;border-radius:4px;background:r.tone;}
+            legend:=Label {x:20px;text:r.name;font-size:12px;width:self.preferred-width;}
+            h:=Hit {name:r.name;act=>{LinkBoard.act("solo/"+r.serial);}}
+        }
+    }
+}
+export component BoardPage inherits VerticalLayout {
+    in property <bool> narrow;
+    in property <bool> wrap-toolbar;
+    spacing:10px; alignment:start;
+    if root.wrap-toolbar: BoardControls {}
+    if LinkBoard.disk-error!="":Muted {text:LinkBoard.disk-error;wrap:word-wrap;color:Style.danger;}
+    if LinkBoard.notice!="":Muted {text:LinkBoard.notice;wrap:word-wrap;}
+    VerticalLayout {spacing:0px;
+        HorizontalLayout {height:40px;spacing:12px;
+            VerticalLayout {spacing:1px;alignment:center;horizontal-stretch:0;
+                Label {text:@tr("Receiver comparison");font-size:16px;font-weight:650;}
+                Muted {text:LinkBoard.interval;}
+            }
+            if !root.wrap-toolbar && LinkBoard.rows.length>0: Rectangle {
+                width:1phx;
+                Rectangle {height:22px;background:Style.line;}
+            }
+            Rectangle {horizontal-stretch:1;
+                if !root.wrap-toolbar && LinkBoard.rows.length>0: BoardLegend {y:(parent.height - self.height)/2;}
+            }
+            Rectangle {width:modes.preferred-width;
+                modes:=HorizontalLayout {y:(parent.height - self.height)/2;height:28px;spacing:6px;
+                    Action {caption:@tr("Overlay comparison");compact:true;selected:!LinkBoard.separate;activated=>{LinkBoard.act("overlay");}}
+                    Action {caption:@tr("Separate plots");compact:true;selected:LinkBoard.separate;activated=>{LinkBoard.act("separate");}}
+                }
+            }
+        }
+        if root.wrap-toolbar && LinkBoard.rows.length>0: VerticalLayout {padding-top:6px;BoardLegend {}}
+        IntervalEditor {}
+    }
+    TabContent {selection:LinkBoard.filter+(LinkBoard.separate?"1":"0")+LinkBoard.range-name;spacing:10px;
+        for i in LinkBoard.losses.length: Graph {plot:LinkBoard.losses[i];major:true;}
+        if !root.narrow: HorizontalLayout {spacing:10px;Graph {plot:LinkBoard.signal;} Graph {plot:LinkBoard.rate;}}
+        if root.narrow: Graph {plot:LinkBoard.signal;}
+        if root.narrow: Graph {plot:LinkBoard.rate;}
+    }
+    FramedPanel {height:summary.preferred-height;
+        summary:=VerticalLayout {height:self.preferred-height;padding:14px;spacing:4px;
+            Label {text:@tr("Interval summary");font-weight:650;height:25px;}
+            SummaryLine {heading:true;}
+            for r in LinkBoard.rows:VerticalLayout {
+                Rule {}
+                SummaryLine {record:r;}
+            }
+        }
+    }
+}
