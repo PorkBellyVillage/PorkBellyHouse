@@ -216,6 +216,20 @@ jobs:
           path: dist/openhouse-windows-x64.zip
           if-no-files-found: error
 
+  workbench-linux:
+    needs: linux-package
+    uses: ./.github/workflows/workbench-package.yml
+    with:
+      platform: linux-x64
+      runner: ubuntu-24.04
+
+  workbench-windows:
+    needs: windows-package
+    uses: ./.github/workflows/workbench-package.yml
+    with:
+      platform: windows-x64
+      runner: windows-2022
+
   # Code signing through SignPath (signpath.io), for release builds only: a manual run ("Run
   # workflow") by the repository owner, which builds with --release. Pushes, tags, pull
   # requests (forks have no secrets) and anyone else's runs stay unsigned, with the commit in

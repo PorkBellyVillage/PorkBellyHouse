@@ -1,0 +1,81 @@
+name: Package PorkBellyHouse
+on:
+  workflow_call:
+    inputs:
+      platform:
+        required: true
+        type: string
+      runner:
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+jobs:
+  package:
+    runs-on: ${{ inputs.runner }}
+    defaults:
+      run:
+        working-directory: products/porkbellyhouse
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.13'
+      - uses: actions/download-artifact@v4
+        with:
+          name: openhouse-${{ inputs.platform }}
+          path: products/porkbellyhouse/target/input
+      - name: Configure Linux native reader
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y cmake ninja-build pkg-config libhidapi-dev nlohmann-json3-dev zlib1g-dev libudev-dev libfontconfig1-dev libxkbcommon-dev libxkbcommon-x11-0 libdbus-1-dev
+          cmake -S adapters/native -B target/native -G Ninja -DCMAKE_BUILD_TYPE=Release
+      - name: Configure Windows native reader
+        if: runner.os == 'Windows'
+        run: |
+          $vcpkgRoot = $env:VCPKG_INSTALLATION_ROOT
+          $manifestDir = (New-Item -ItemType Directory -Force target/native-deps).FullName
+          $baseline = (Get-Content ../../vcpkg.json -Raw | ConvertFrom-Json).'builtin-baseline'
+          @{ name = 'workbench-reader'; 'version-string' = '1'; 'builtin-baseline' = $baseline; dependencies = @('hidapi','nlohmann-json','zlib') } | ConvertTo-Json | Set-Content -Encoding utf8NoBOM "$manifestDir/vcpkg.json"
+          cmake -S adapters/native -B target/native -A x64 "-DCMAKE_TOOLCHAIN_FILE=$vcpkgRoot/scripts/buildsystems/vcpkg.cmake" "-DVCPKG_MANIFEST_DIR=$manifestDir" -DVCPKG_TARGET_TRIPLET=x64-windows-static -DCMAKE_MSVC_RUNTIME_LIBRARY=MultiThreaded
+      - name: Build native adapter and exercise its contracts
+        run: |
+          cmake --build target/native --config Release --parallel 3
+          ctest --test-dir target/native -C Release --output-on-failure
+      - name: Build workbench and helpers
+        run: cargo build --locked --release --bins
+      - name: Assemble portable and update archives
+        shell: bash
+        run: |
+          set -eu
+          platform=${{ inputs.platform }}
+          if [[ "$RUNNER_OS" == Windows ]]; then
+            reader=target/native/Release/pbh-reader.exe
+            archive=target/input/openhouse-windows-x64.zip
+            python -m zipfile -e "$archive" target/input
+          else
+            reader=target/native/pbh-reader
+            archive=target/input/openhouse-linux-x64.tar.gz
+            tar -xf "$archive" -C target/input
+          fi
+          python packaging/package.py --platform "$platform" --reader "$reader" --binaries target/release --payload "target/input/openhouse-$platform" --output target/release-assets
+      - name: Verify the shipped binaries, handoffs and atomic upgrade
+        shell: bash
+        run: |
+          set -eu
+          prefix="target/release-assets/PorkBellyHouse-${{ inputs.platform }}"
+          if [[ "$RUNNER_OS" == Windows ]]; then
+            python packaging/verify.py "$prefix.zip" --installer-test target/native/Release/isolated-install.exe
+          else
+            python packaging/verify.py "$prefix.tar.gz" --linux-install-test
+          fi
+          PBH_RELEASE_ARCHIVE="$(python -c 'from pathlib import Path; import sys; print(Path(sys.argv[1]).resolve())' "$prefix-update.tar.gz")" cargo test --release --locked --workspace release_update
+      - uses: actions/upload-artifact@v4
+        with:
+          name: PorkBellyHouse-${{ inputs.platform }}
+          path: products/porkbellyhouse/target/release-assets/*
+          if-no-files-found: error
+
