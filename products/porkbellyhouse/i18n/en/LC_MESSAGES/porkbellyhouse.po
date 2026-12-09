@@ -1,0 +1,674 @@
+msgid ""
+msgstr ""
+"Content-Type: text/plain; charset=UTF-8\n"
+"Language: en\n"
+"Plural-Forms: nplurals=2; plural=(n != 1);\n"
+
+msgctxt "workbench"
+msgid "暗夜"
+msgstr "Dark"
+
+msgctxt "workbench"
+msgid "日间"
+msgstr "Light"
+
+msgctxt "workbench"
+msgid "主题外观"
+msgstr "Appearance"
+
+msgctxt "workbench"
+msgid "关闭主题面板"
+msgstr "Close appearance panel"
+
+msgctxt "workbench"
+msgid "界面动效"
+msgstr "Interface animations"
+
+msgctxt "workbench"
+msgid "系统已启用减弱动效"
+msgstr "Reduced motion is enabled in system settings"
+
+msgctxt "workbench"
+msgid "首个空槽"
+msgstr "First free slot"
+
+msgctxt "workbench"
+msgid "驱动管理"
+msgstr "Driver management"
+
+msgctxt "workbench"
+msgid "接收器与工具"
+msgstr "Dongles & tools"
+
+msgctxt "workbench"
+msgid "重新部署 PorkBellyHouse 驱动"
+msgstr "Reinstall the PorkBellyHouse driver"
+
+msgctxt "workbench"
+msgid "选择目标设备和固件来源"
+msgstr "Choose a device and firmware source"
+
+msgctxt "workbench"
+msgid "查看接收器、无线电和中继器的更新"
+msgstr "Check for dongle, radio and repeater updates"
+
+msgctxt "workbench"
+msgid "打开接收器总览或转换追踪设备类型"
+msgstr "Open the dongle overview or change a tracked device’s type"
+
+msgctxt "workbench"
+msgid "待接入"
+msgstr "Unavailable"
+
+msgctxt "workbench"
+msgid "核对驱动版本"
+msgstr "Check driver version"
+
+msgctxt "workbench"
+msgid "关闭占用程序"
+msgstr "Close apps using the driver"
+
+msgctxt "workbench"
+msgid "占用程序已关闭"
+msgstr "Apps closed"
+
+msgctxt "workbench"
+msgid "占用检查通过"
+msgstr "Driver ready to install"
+
+msgctxt "workbench"
+msgid "安装完成"
+msgstr "Installation complete"
+
+msgctxt "workbench"
+msgid "目标版本 v{}"
+msgstr "Target version v{}"
+
+msgctxt "workbench"
+msgid "请关闭以下程序再继续。"
+msgstr "Close these apps to continue."
+
+msgctxt "workbench"
+msgid "两个模拟进程已退出，可重新检查。"
+msgstr "Both simulated processes have exited. Run the check again."
+
+msgctxt "workbench"
+msgid "SteamVR 目录可以写入。"
+msgstr "The SteamVR folder is writable."
+
+msgctxt "workbench"
+msgid "等待进程检查完成。"
+msgstr "Waiting for the process check to finish."
+
+msgctxt "workbench"
+msgid "等待复查结果。"
+msgstr "Waiting for the second check."
+
+msgctxt "workbench"
+msgid "环境已就绪，可以开始安装。"
+msgstr "Ready to install the driver."
+
+msgctxt "workbench"
+msgid "模拟驱动 v{} 已读回。"
+msgstr "Verified simulated driver version v{}."
+
+msgctxt "workbench"
+msgid "重新检查"
+msgstr "Check again"
+
+msgctxt "workbench"
+msgid "返回维护首页"
+msgstr "Back to maintenance"
+
+msgctxt "workbench"
+msgid "确认重新安装驱动？"
+msgstr "Reinstall the driver?"
+
+msgctxt "workbench"
+msgid "目标版本   PorkBellyHouse v{}"
+msgstr "Target version   PorkBellyHouse v{}"
+
+msgctxt "workbench"
+msgid "当前为模拟环境，确认后演示安装与版本复查。"
+msgstr "This will simulate installing the driver and verifying its version."
+
+msgctxt "workbench"
+msgid "确认安装"
+msgstr "Confirm installation"
+
+msgctxt "workbench"
+msgid "暂无丢包率采样"
+msgstr "No packet loss samples yet"
+
+msgctxt "workbench"
+msgid "等待设备配对"
+msgstr "Waiting for a device"
+
+msgctxt "workbench"
+msgid "配对 ID  {}"
+msgstr "Pairing ID  {}"
+
+msgctxt "workbench"
+msgid "设备端信号  {}"
+msgstr "Device signal  {}"
+
+msgctxt "workbench"
+msgid "最近响应  {}"
+msgstr "Last response  {}"
+
+msgctxt "workbench"
+msgid "追踪设备详情 ›"
+msgstr "Tracked device details ›"
+
+msgctxt "workbench"
+msgid "设备详情 ›"
+msgstr "Device details ›"
+
+msgctxt "workbench"
+msgid "{} 台在线"
+msgstr "{} online"
+
+msgctxt "workbench"
+msgid "{} / {} 已配对"
+msgstr "{} / {} paired"
+
+msgctxt "workbench"
+msgid "配对完成，设备已连接到槽位 {}。"
+msgstr "Pairing complete. Device connected to slot {}."
+
+msgctxt "workbench"
+msgid "配对超时，未收到新设备。"
+msgstr "Pairing timed out. No new device responded."
+
+msgctxt "workbench"
+msgid "配对未完成，目标槽位已不可用。"
+msgstr "Pairing failed. The selected slot is no longer available."
+
+msgctxt "workbench"
+msgid "模拟设备响应"
+msgstr "Simulate device response"
+
+msgctxt "workbench"
+msgid "射频丢包率 · 60 秒"
+msgstr "Radio packet loss · 60 s"
+
+msgctxt "workbench"
+msgid "现在"
+msgstr "Now"
+
+msgctxt "workbench"
+msgid "在线 / 槽位"
+msgstr "Online / Slots"
+
+msgctxt "workbench"
+msgid "传入 · kB/s"
+msgstr "Incoming · kB/s"
+
+msgctxt "workbench"
+msgid "丢包率 · 60 秒"
+msgstr "Packet loss · 60 s"
+
+msgctxt "workbench"
+msgid "收起 {} 个空槽"
+msgstr "Hide empty slots ({})"
+
+msgctxt "workbench"
+msgid "显示 {} 个空槽"
+msgstr "Show empty slots ({})"
+
+msgctxt "workbench"
+msgid "配对槽位"
+msgstr "Paired slot"
+
+msgctxt "workbench"
+msgid "接收信号 · dBm"
+msgstr "Dongle signal · dBm"
+
+msgctxt "workbench"
+msgid "设备端信号 · dBm"
+msgstr "Device signal · dBm"
+
+msgctxt "workbench"
+msgid "最近响应"
+msgstr "Last response"
+
+msgctxt "workbench"
+msgid "速率 · kB/s"
+msgstr "Data rate · kB/s"
+
+msgctxt "workbench"
+msgid "配对 ID"
+msgstr "Pairing ID"
+
+msgctxt "workbench"
+msgid "槽位列表"
+msgstr "Slot list"
+
+msgctxt "workbench"
+msgid "展开每只接收器的首个槽位"
+msgstr "Expand the first paired slot on each dongle"
+
+msgctxt "workbench"
+msgid "同时应用到总览和槽位页，其他行可单独展开。"
+msgstr "Applies to Overview and Slots. You can expand other rows individually."
+
+msgctxt "workbench"
+msgid "槽位与配对中显示空槽"
+msgstr "Show empty slots in Slots"
+
+msgctxt "workbench"
+msgid "总览中显示空槽"
+msgstr "Show empty slots in Overview"
+
+msgctxt "workbench"
+msgid "应用"
+msgstr "Application"
+
+msgctxt "workbench"
+msgid "版本"
+msgstr "Version"
+
+msgctxt "workbench"
+msgid "数据源"
+msgstr "Data source"
+
+msgctxt "workbench"
+msgid "双接收器模拟快照"
+msgstr "Simulated two-dongle snapshot"
+
+msgctxt "workbench"
+msgid "追踪与空间"
+msgstr "Tracking & space"
+
+msgctxt "workbench"
+msgid "安装与维护"
+msgstr "Setup & maintenance"
+
+msgctxt "workbench"
+msgid "诊断与工具"
+msgstr "Diagnostics & tools"
+
+msgctxt "workbench"
+msgid "追踪设备"
+msgstr "Tracked devices"
+
+msgctxt "workbench"
+msgid "维护首页"
+msgstr "Maintenance home"
+
+msgctxt "workbench"
+msgid "运行日志"
+msgstr "Runtime logs"
+
+msgctxt "workbench"
+msgid "采集与回放"
+msgstr "Capture & playback"
+
+msgctxt "workbench"
+msgid "射频信道"
+msgstr "Radio channels"
+
+msgctxt "workbench"
+msgid "当前频率"
+msgstr "Current frequency"
+
+msgctxt "workbench"
+msgid "应答大小"
+msgstr "Reply size"
+
+msgctxt "workbench"
+msgid "周期"
+msgstr "Cycle time"
+
+msgctxt "workbench"
+msgid "固件版本"
+msgstr "Firmware version"
+
+msgctxt "workbench"
+msgid "运行时间"
+msgstr "Uptime"
+
+msgctxt "workbench"
+msgid "PorkBellyHouse · 设备工作台"
+msgstr "PorkBellyHouse · Device Workbench"
+
+msgctxt "workbench"
+msgid "设备详情"
+msgstr "Device details"
+
+msgctxt "workbench"
+msgid "工作台导航"
+msgstr "Workbench navigation"
+
+msgctxt "workbench"
+msgid "主题"
+msgstr "Theme"
+
+msgctxt "workbench"
+msgid "工作台偏好"
+msgstr "Workbench preferences"
+
+msgctxt "workbench"
+msgid "2 只接收器   ·   A 读取受限"
+msgstr "Dongles: 2   ·   Read access restricted on A"
+
+msgctxt "workbench"
+msgid "{} 只接收器   ·   {} 个已配对槽位   ·   {} 台在线"
+msgstr "Dongles: {}   ·   Paired slots: {}   ·   Online: {}"
+
+msgctxt "workbench"
+msgid "按接收器分组 · 槽位从 00 开始"
+msgstr "Grouped by dongle · Slot numbering starts at 00"
+
+msgctxt "workbench"
+msgid "SteamVR 驱动与硬件工具"
+msgstr "SteamVR driver and hardware tools"
+
+msgctxt "workbench"
+msgid "全部接收器"
+msgstr "All dongles"
+
+msgctxt "workbench"
+msgid "‹  维护首页"
+msgstr "‹  Maintenance home"
+
+msgctxt "workbench"
+msgid "‹  返回列表"
+msgstr "‹  Back to list"
+
+msgctxt "workbench"
+msgid "{}  ·  无读取权限"
+msgstr "{}  ·  Read access denied"
+
+msgctxt "workbench"
+msgid "USB 已连接，槽位与指标暂不可读。"
+msgstr "USB connected. Slots and readings are unavailable."
+
+msgctxt "workbench"
+msgid "模拟恢复权限"
+msgstr "Restore simulated access"
+
+msgctxt "workbench"
+msgid "所选接收器已断开"
+msgstr "Selected dongle disconnected"
+
+msgctxt "workbench"
+msgid "可从右上角接收器菜单恢复模拟连接。"
+msgstr "Reconnect it from the dongle menu at the top right."
+
+msgctxt "workbench"
+msgid "打开安装与维护"
+msgstr "Open setup & maintenance"
+
+msgctxt "workbench"
+msgid "已安装 v{}     ·     SteamVR    {}"
+msgstr "Installed v{}     ·     SteamVR    {}"
+
+msgctxt "workbench"
+msgid "接收器未连接"
+msgstr "No dongle connected"
+
+msgctxt "workbench"
+msgid "模拟数据"
+msgstr "Simulated data"
+
+msgctxt "workbench"
+msgid "选择配对槽位"
+msgstr "Choose a pairing slot"
+
+msgctxt "workbench"
+msgid "连接 A 和 B"
+msgstr "Connect A and B"
+
+msgctxt "workbench"
+msgid "仅连接 A"
+msgstr "Connect A only"
+
+msgctxt "workbench"
+msgid "仅连接 B"
+msgstr "Connect B only"
+
+msgctxt "workbench"
+msgid "全部断开"
+msgstr "Disconnect all"
+
+msgctxt "workbench"
+msgid "A 无读取权限"
+msgstr "Deny read access to A"
+
+msgctxt "workbench"
+msgid "潮汐蓝"
+msgstr "Tidal Blue"
+
+msgctxt "workbench"
+msgid "远航星"
+msgstr "Voyager Star"
+
+msgctxt "workbench"
+msgid "鸢尾紫"
+msgstr "Iris Purple"
+
+msgctxt "workbench"
+msgid "杏仁黄"
+msgstr "Almond Yellow"
+
+msgctxt "workbench"
+msgid "松石夜"
+msgstr "Turquoise Night"
+
+msgctxt "workbench"
+msgid "桃霞粉"
+msgstr "Peach Blush"
+
+msgctxt "workbench"
+msgid "接收器已连接  {}"
+msgstr "Connected dongles: {}"
+
+msgctxt "workbench"
+msgid "{} · {}%"
+msgstr "{} · {}%"
+
+msgctxt "workbench"
+msgid "等待确认"
+msgstr "Awaiting confirmation"
+
+msgctxt "workbench"
+msgid "等待检测"
+msgstr "Ready to check"
+
+msgctxt "workbench"
+msgid "正在检测"
+msgstr "Checking"
+
+msgctxt "workbench"
+msgid "等待操作"
+msgstr "Waiting for input"
+
+msgctxt "workbench"
+msgid "正在关闭"
+msgstr "Closing apps"
+
+msgctxt "workbench"
+msgid "等待复查"
+msgstr "Ready to recheck"
+
+msgctxt "workbench"
+msgid "正在复查"
+msgstr "Rechecking"
+
+msgctxt "workbench"
+msgid "准备就绪"
+msgstr "Ready to install"
+
+msgctxt "workbench"
+msgid "准备备份"
+msgstr "Checking backup"
+
+msgctxt "workbench"
+msgid "正在校验"
+msgstr "Verifying"
+
+msgctxt "workbench"
+msgid "校验失败"
+msgstr "Verification failed"
+
+msgctxt "workbench"
+msgid "正在检测驱动版本"
+msgstr "Checking driver version"
+
+msgctxt "workbench"
+msgid "正在复查安装环境"
+msgstr "Rechecking installation requirements"
+
+msgctxt "workbench"
+msgid "正在检查原厂备份"
+msgstr "Checking the original driver backup"
+
+msgctxt "workbench"
+msgid "正在写入驱动"
+msgstr "Writing the driver"
+
+msgctxt "workbench"
+msgid "正在读回并校验驱动"
+msgstr "Reading back and verifying the driver"
+
+msgctxt "workbench"
+msgid "驱动校验不一致"
+msgstr "Installed driver does not match the package"
+
+msgctxt "workbench"
+msgid "正在核对已安装驱动与安装包的版本。"
+msgstr "Checking the installed driver version against the package."
+
+msgctxt "workbench"
+msgid "请重新检查安装环境后重试。"
+msgstr "Check the installation requirements and try again."
+
+msgctxt "workbench"
+msgid "真实设备 · 只读"
+msgstr "Live devices · Read only"
+
+msgctxt "workbench"
+msgid "正在检测接收器"
+msgstr "Detecting dongles"
+
+msgctxt "workbench"
+msgid "读取器未连接，请从接收器菜单重试"
+msgstr "Reader unavailable. Retry from the dongle menu."
+
+msgctxt "workbench"
+msgid "驱动遥测已连接"
+msgstr "Driver telemetry connected"
+
+msgctxt "workbench"
+msgid "驱动遥测已过期"
+msgstr "Driver telemetry stale"
+
+msgctxt "workbench"
+msgid "驱动遥测未连接"
+msgstr "Driver telemetry disconnected"
+
+msgctxt "workbench"
+msgid "无法读取安装状态"
+msgstr "Could not read installation status"
+
+msgctxt "workbench"
+msgid "未找到 SteamVR"
+msgstr "SteamVR not found"
+
+msgctxt "workbench"
+msgid "未检测到驱动文件"
+msgstr "Driver file not found"
+
+msgctxt "workbench"
+msgid "正在读取接收器信息"
+msgstr "Reading dongle information"
+
+msgctxt "workbench"
+msgid "请连接 Doorman USB 接收器。"
+msgstr "Connect a Doorman USB dongle."
+
+msgctxt "workbench"
+msgid "占用程序"
+msgstr "Running processes"
+
+msgctxt "workbench"
+msgid "未检测到占用程序"
+msgstr "No conflicting processes detected"
+
+msgctxt "workbench"
+msgid "上次识别"
+msgstr "Last known identity"
+
+msgctxt "workbench"
+msgid "驱动遥测"
+msgstr "Driver telemetry"
+
+#. Wording preserved from the upstream installer before 110dedd.
+msgctxt "workbench"
+msgid "恢复原始固件"
+msgstr "Puts the original firmware back"
+
+msgctxt "workbench"
+msgid "真实设备"
+msgstr "Live devices"
+
+msgctxt "workbench"
+msgid "操作未完成，请检查接收器后重试。"
+msgstr "The operation did not finish. Check the dongle and try again."
+
+msgctxt "workbench"
+msgid "缺少原厂驱动备份，请在 Steam 中验证 SteamVR 文件。"
+msgstr "The original driver backup is missing. Verify SteamVR’s files in Steam."
+
+msgctxt "workbench"
+msgid "缺少匹配版本的完整安装包。"
+msgstr "The complete package for this version could not be found."
+
+msgctxt "workbench"
+msgid "安装目标已改变，请重新检查。"
+msgstr "The installation target changed. Check again."
+
+msgctxt "workbench"
+msgid "操作失败"
+msgstr "Operation failed"
+
+msgctxt "workbench"
+msgid "已读回并确认驱动版本 v{}。"
+msgstr "Driver v{} was read back and verified."
+
+msgctxt "workbench"
+msgid "解除配对后，需要重新配对才能连接。"
+msgstr "It can't connect until it's paired again."
+
+msgctxt "workbench"
+msgid "确认后将重新安装驱动并校验结果。"
+msgstr "Reinstall the driver and verify it at this location?"
+
+msgctxt "workbench"
+msgid "暂无设备数据采样"
+msgstr "No device traffic samples yet"
+
+msgctxt "workbench"
+msgid "确认"
+msgstr "Confirm"
+
+msgctxt "workbench"
+msgid "设备传入速率 · 60 秒"
+msgstr "Device input rate · 60 seconds"
+
+msgctxt "workbench"
+msgid "接收器总览"
+msgstr "Overview"
+
+msgctxt "workbench"
+msgid "槽位与配对"
+msgstr "Slots"
+
+msgctxt "workbench"
+msgid "射频"
+msgstr "Radio"
+
+msgctxt "workbench"
+msgid "设备固件"
+msgstr "Firmware"

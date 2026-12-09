@@ -1,0 +1,86 @@
+import { ScrollView } from "std-widgets.slint";
+import { WorkspaceRoutes } from "workspace-routes.slint";
+import { Style, Label, Hit, Icon, Chevron, SelectionSurface, Rule } from "design.slint";
+component MenuLeaf inherits SelectionSurface {
+    in property <string> caption;
+    in property <string> target;
+    in property <string> current;
+    in property <bool> available;
+    callback navigate(string);
+    private property <bool> selected: target == current;
+    height: max(33px, text-label.preferred-height + 8px); border-radius:7px;
+    highlighted: selected || item.hover;
+    marker := Rectangle {x:0px; width:3px; y:(parent.height - self.height)/2; height:17px; border-radius:2px;
+        background:Style.accent; opacity:root.selected ? 1 : 0;
+        animate opacity {duration:Style.feedback;}
+    }
+    text-label := Label {x:marker.x + marker.width + 8px; width:parent.width - self.x - 3px; text:root.caption; font-size:13px;
+        wrap:word-wrap;color:root.selected ? Style.accent : Style.muted; font-weight:root.selected ? 650 : 400;}
+    item := Hit {available:root.available;name:root.caption;act=>{root.navigate(root.target);}}
+}
+
+export component Sidebar inherits Rectangle {
+    private property <[string]> group-names: [@tr("Dongles"),@tr("workbench" => "追踪与空间"),@tr("workbench" => "安装与维护"),@tr("workbench" => "诊断与工具")];
+    out property <length> group-width: measure.preferred-width + 88px;
+    measure := VerticalLayout {visible: false; for title in root.group-names: Label {text: title; font-size: 14px; font-weight: 650;}}
+    in property <string> route;
+    in-out property <int> group: 0;
+    callback navigate(string);
+    public function focus-group() {nav-keys.focus();}
+    background: Style.rail; clip: true;
+    nav-keys := FocusScope {
+    ScrollView { y: 0px; height: parent.height - 55px; horizontal-scrollbar-policy: always-off; content-height: groups.preferred-height;
+    groups := VerticalLayout { height: self.preferred-height; padding: 12px; spacing: 4px; alignment: start;
+        for title[i] in root.group-names: VerticalLayout {
+            spacing: 2px;
+            SelectionSurface { height: 39px; border-radius: 7px;
+                highlighted: group-hit.hover;
+                HorizontalLayout { padding-left: 6px; padding-right: 5px; spacing: 6px;
+                    Rectangle {width: 19px;
+                        private property <color> ink: root.group == i ? Style.accent : Style.muted;
+                        if i == 0: Image {width: 19px; height: 19px; source: @image-url("assets/nav-dongle.svg"); colorize: parent.ink;}
+                        if i > 0: Icon {ink: parent.ink;
+                            glyph: ["M12 2l9 5v10l-9 5-9-5V7z M3 7l9 5 9-5 M12 12v10","M3 8h18v12H3z M8 8V4h8v4 M3 12h18 M10 12v2h4v-2","M3 4h18v14H3z M5 12h3l2-5 3 8 2-5h4 M8 21h8"][i - 1];}
+                    }
+                    Label { text: title; font-size: 14px; font-weight: 650; horizontal-stretch: 1; wrap: word-wrap; }
+                    Rectangle {width: 12px; Chevron {expanded: root.group == i;} }
+                }
+                group-hit := Hit { name: title; act => {root.group = root.group == i ? -1 : i;} }
+            }
+            fold := Rectangle {
+                private property <[string]> names: i==0 ? [@tr("workbench" => "接收器总览"),@tr("Link dashboard"),@tr("workbench" => "槽位与配对"),@tr("workbench" => "射频"),@tr("Channels"),@tr("Timing"),@tr("Repeater"),@tr("workbench" => "设备固件")] : i==1 ? [@tr("workbench" => "追踪设备"),@tr("Base stations"),@tr("Room map")] : i==2 ? [] : [WorkspaceRoutes.title("log"),WorkspaceRoutes.title("reports"),WorkspaceRoutes.title("capture"),WorkspaceRoutes.title("advanced")];
+                height: root.group == i ? links.preferred-height + 8px : 0px; clip: true;
+                animate height { duration: Style.travel ? Style.enter : 0ms; easing: ease-out; }
+                Rectangle {x: 12px; y: 4px; width: 1px; height: max(0px,parent.height - 12px); background: Style.line;}
+                links := VerticalLayout { x: 23px; width: parent.width - 23px; height: self.preferred-height; spacing: 2px; alignment: start;
+                    if i != 2: VerticalLayout {spacing:2px;
+                        for name[j] in fold.names: MenuLeaf {
+                            caption:name;
+                            target:i==0 ? ["overview","board","slots","radio","channels","timing","repeater","firmware"][j] : i==1 ? ["devices","bases","room"][j] : ["log","reports","capture","advanced"][j];
+                            current:root.route;available:root.group==i;navigate(p)=>{root.navigate(p);}
+                        }
+                    }
+                    if i == 2: VerticalLayout {spacing:2px;
+                        MenuLeaf {caption:@tr("workbench" => "维护首页");target:"maintenance";current:root.route;available:root.group==i;navigate(p)=>{root.navigate(p);}}
+                        for section in WorkspaceRoutes.maintenance: VerticalLayout {spacing:2px;
+                            for task in section.tasks: MenuLeaf {caption:task.title;target:task.route;current:root.route;available:root.group==i;navigate(p)=>{root.navigate(p);}}
+                        }
+                    }
+                }
+            }
+        }
+    }
+    }
+    Rule {x: 12px; y: parent.height - 55px; width: parent.width - 24px;}
+    SelectionSurface {x: 12px; y: parent.height - 47px; width: parent.width - 24px; height: 39px; border-radius: 7px;
+        highlighted: root.route == "settings" || settings-hit.hover;
+        HorizontalLayout {padding-left: 6px; spacing: 6px;
+            Rectangle {width: 19px; Icon {ink: root.route == "settings" ? Style.accent : Style.muted;
+                glyph: "M3 7h6 M13 7h8 M3 17h10 M17 17h4 M13 7a2 2 0 1 1-4 0a2 2 0 1 1 4 0 M17 17a2 2 0 1 1-4 0a2 2 0 1 1 4 0";}}
+            Label {text: @tr("Settings"); horizontal-stretch: 1; font-weight: 600; color: root.route == "settings" ? Style.accent : Style.ink;}
+        }
+        settings-hit := Hit {name: @tr("Settings"); act => {root.navigate("settings");}}
+    }
+    }
+}
+

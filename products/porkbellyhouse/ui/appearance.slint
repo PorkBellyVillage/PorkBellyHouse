@@ -1,0 +1,138 @@
+import { Style, Palette, Label, Muted, Mono, Icon, Hit, FloatingPanel, ThemeMark, Rule, MenuChoice, SelectionSurface, Toggle } from "design.slint";
+import { ScrollView } from "std-widgets.slint";
+
+import { ThemeWords } from "theme-words.slint";
+
+component Swatch inherits Rectangle {
+    private property <string> display-name: ThemeWords.label(root.theme.id);
+    in property <Palette> theme;
+    in property <bool> feature;
+    in property <bool> chosen;
+    callback select();
+    height: feature ? 176px : 55px;
+    border-radius: 10px;
+    background: feature ? theme.bg : Style.rail;
+    border-width: 1px;
+    border-color: hit.hover ? Style.accent : Style.line;
+    if root.feature: Rectangle {
+        x: 1px; y: 1px; width: parent.width - 2px; height: parent.height - 2px;
+        border-radius: 9px; clip: true;
+        art := Rectangle {
+            y: 0px; height: parent.height - 46px;
+            Image {x: 0px; y: 0px; width: parent.width; height: parent.height;
+                source: root.theme.scene == "orbit" ? @image-url("assets/preview-orbit.png") : @image-url("assets/preview-tide.png"); image-fit: cover; }
+            Icon {x: 11px; y: 10px; width: 13px; height: 13px; ink: root.theme.text;
+                glyph: root.theme.dark ? "M17 3a9 9 0 1 0 4 14A10 10 0 0 1 17 3z" : "M12 5a7 7 0 1 0 .1 0z M12 1v3 M12 20v3 M1 12h3 M20 12h3 M4 4l2 2 M18 18l2 2 M4 20l2-2 M18 6l2-2";}
+            Label { x: 28px; y: 6px; height: 22px; text: root.theme.dark ? @tr("workbench" => "暗夜") : @tr("workbench" => "日间"); font-size: 11px; color: root.theme.text; }
+            Rectangle { x: 10px; y: parent.height - 31px; width: 111px; height: 23px; border-radius: 5px;
+                background: root.theme.panel.with-alpha(89%); border-width: 1px; border-color: root.theme.line;
+                Label {x: 7px; width: 29px; text: "2444"; font-family: "Segoe UI"; font-size: 12px; font-weight: 700; color: root.theme.text;}
+                Label {x: 37px; width: 23px; text: "MHz"; font-size: 9px; color: root.theme.muted;}
+                for i in 2: Path { x: 62px; width: 40px; height: 14px; viewbox-width: 40; viewbox-height: 15;
+                    commands: i == 0 ? "M0 10h5V6h5v4h4V3h6v8h4V5h4v4h5v2h7" : "M0 12h9V8h4v4h7V7h5v3h7v2h8";
+                    stroke: i == 0 ? root.theme.one : root.theme.two; stroke-width: 1px; }
+            }
+        }
+        Label { x: 13px; y: art.height; width: parent.width - 90px; height: 46px; text: root.display-name; color: root.theme.text; font-size: 16px; font-weight: 650; }
+        for dot[i] in [root.theme.bg,root.theme.accent,root.theme.one,root.theme.two]: Rectangle {
+            x: parent.width - 61px + i * 11px; y: art.height + 16px; width: 14px; height: 14px; border-radius: 7px;
+            background: dot; border-width: 1px; border-color: root.theme.line;
+        }
+    }
+    if !root.feature: Rectangle {
+        for sample[i] in [root.theme.selected,root.theme.hero-end,root.theme.accent]: Path {
+            x: 10px + i * 11px; width: 25px; height: 31px; viewbox-width: 25; viewbox-height: 31;
+            commands: ["M3 6l12-3q3-1 4 3l4 16q1 3-3 4l-12 3q-3 1-4-3L1 10q-1-3 2-4z","M5 3l13-.5q3 0 3 3l1 19q0 3-3 3l-13 .5q-3 0-3-3l-1-19q0-3 3-3z","M9 3l12 2q3 .5 2.5 4l-3 17q-.5 3-4 2.5l-12-2q-3-.5-2.5-4l3-17Q6 2.5 9 3z"][i];
+            fill: sample; stroke: root.theme.text.with-alpha(18%); stroke-width: 0.8px;
+        }
+        Label {x: 67px; width: parent.width - 96px; text: root.display-name; font-size: 14px; font-weight: 600;}
+    }
+    if root.chosen: Rectangle {
+        x: -2px; y: -2px; width: parent.width + 4px; height: parent.height + 4px;
+        border-radius: 12px; border-width: 2px; border-color: Style.accent;
+    }
+    if root.chosen: Rectangle {
+        x: parent.width - 33px; y: root.feature ? 9px : (parent.height - 22px)/2;
+        width: 22px; height: 22px; border-radius: 11px; background: root.theme.accent;
+        border-width: 2px; border-color: root.theme.panel;
+        Icon {width: 12px; height: 12px; glyph: "M3 12l6 6L21 4"; ink: root.theme.panel; stroke-width: 3px;}
+    }
+    hit := Hit {name: root.display-name; accessible-role: radio-button; accessible-checked: root.chosen; act => {root.select();}}
+}
+export component Appearance inherits FloatingPanel {
+    in property <[Palette]> themes;
+    in property <int> current;
+    callback pick(int); callback motion-change(); callback close();
+    public function enter-panel() {dismiss.focus();}
+    out property <length> natural-height: 452px + max(0,ceil(themes.length / 2) - 3) * 67px;
+    border-radius: 19px; border-color: Style.accent.mix(Style.line,30%);
+    background: @linear-gradient(40deg, Style.panel 64%, Style.accent.mix(Style.panel,10%) 100%);
+    VerticalLayout { padding: 20px; spacing: 14px;
+        HorizontalLayout {height: 30px; spacing: 10px;
+            Rectangle {width: 19px; ThemeMark {width: 19px;}}
+            Label {text: @tr("workbench" => "主题外观"); font-size: 19px; font-weight: 650; horizontal-stretch: 1;}
+            Rectangle {width: 30px; border-radius: 15px; background: dismiss.hover ? Style.selected : Style.rail;
+                Icon {width: 12px; height: 12px; glyph: "M5 5l14 14 M19 5L5 19"; ink: Style.accent; stroke-width: 2px;}
+                dismiss := Hit {name: @tr("workbench" => "关闭主题面板"); act => {root.close();}}
+            }
+        }
+        ScrollView { horizontal-scrollbar-policy: always-off; content-height: pairs.preferred-height;
+            pairs := VerticalLayout { spacing: 12px; padding: 3px; height: self.preferred-height; alignment: start;
+                for n in ceil(root.themes.length / 2): HorizontalLayout {spacing: 12px;
+                    for col in 2: Rectangle {horizontal-stretch: 1; height: n == 0 ? 176px : 55px;
+                        if n*2+col < root.themes.length: Swatch {theme: root.themes[n*2+col]; feature: n == 0; chosen: root.current == n*2+col; select => {root.pick(n*2+col);}}
+                    }
+                }
+            }
+        }
+        Rule {}
+        HorizontalLayout {height: 23px; spacing: 8px;
+            Label {text: @tr("workbench" => "界面动效"); font-weight: 600; horizontal-stretch: 1;}
+            if Style.reduced: Muted {text: @tr("workbench" => "系统已启用减弱动效");}
+            Toggle {checked: Style.motion; caption: @tr("workbench" => "界面动效"); activated => {root.motion-change();}}
+        }
+    }
+}
+export component ChoiceMenu inherits FloatingPanel {
+    in property <[MenuChoice]> choices;
+    in property <bool> slot-targets;
+    in property <string> heading;
+    out property <length> heading-width: heading-label.preferred-width + 32px;
+    in property <int> current;
+    callback choose(int); callback close();
+    in property <length> max-height-available: 4096px;
+    private property <length> heading-size: heading == "" ? 0px : 28px;
+    height: min(max-height-available,choices.length * 34px + 12px + heading-size);
+    public function enter-panel() { root.cursor = max(0,root.current); root.reveal(); keys.focus(); }
+    private property <int> cursor: current;
+    function reveal() {
+        if (root.cursor*34px < -options.content-y) { options.content-y=-root.cursor*34px; }
+        else if (root.cursor*34px+32px > -options.content-y+options.visible-height) {
+            options.content-y=min(0px, options.visible-height - root.cursor*34px - 32px);
+        }
+    }
+    changed cursor => {root.reveal();}
+    keys := FocusScope {
+        key-pressed(e) => {
+            Style.keyboard-nav = true;
+            if (e.text == Key.DownArrow) { root.cursor = mod(root.cursor + 1, root.choices.length); return accept; }
+            if (e.text == Key.UpArrow) { root.cursor = mod(root.cursor + root.choices.length - 1,root.choices.length); return accept; }
+            if (e.text == Key.Return || e.text == " ") { if (root.cursor < root.choices.length) {root.choose(root.choices[root.cursor].value);} return accept; }
+            return reject;
+        }
+        heading-label := Muted {visible:root.heading!="";x:16px;y:6px;height:root.heading-size;width:parent.width - 32px;text:root.heading;}
+        options:=ScrollView {x:6px; y:6px+root.heading-size; width:parent.width - 12px; height:parent.height - 12px - root.heading-size;
+            content-width:self.visible-width; content-height:root.choices.length*34px;
+            for choice[i] in root.choices: SelectionSurface {
+                x:0px; y:i*34px; width:options.visible-width;
+                private property <string> display: root.slot-targets ? (choice.value == -1 ? @tr("workbench" => "首个空槽") : @tr("Slot {}",choice.label)) : choice.label;
+                height: 32px; border-radius: 7px; border-width: keys.has-focus && Style.keyboard-nav && i == root.cursor ? 1px : 0px; border-color: Style.accent;
+                highlighted: i == root.current || area.hover;
+                Label {x: 10px; width: parent.width - 40px; text: parent.display; color: i == root.current ? Style.accent : Style.ink;}
+                if i == root.current: Path {x: parent.width - 24px; width: 14px; height: 14px; viewbox-width: 16; viewbox-height: 16;
+                    commands: "M1 8l4 4L15 2"; stroke: Style.accent; stroke-width: 2px;}
+                area := Hit {name: parent.display; act => {root.choose(choice.value);}}
+            }
+        }
+    }
+}

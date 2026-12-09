@@ -1,0 +1,181 @@
+[
+  {
+    "letter": "A",
+    "board": "Holyiot 21017",
+    "serial": "748DC681",
+    "capacity": 10,
+    "slots": [
+      {
+        "name": "VIVE Tracker 3.0 MV",
+        "serial": "LHR-B747856C",
+        "online": false,
+        "signal": "—",
+        "loss": null,
+        "rate": 0,
+        "pair": "71AC084DB09F0128",
+        "response": "—",
+        "reverse_signal": "—"
+      },
+      {
+        "name": "Knuckles Right",
+        "serial": "LHR-A70E264F",
+        "online": false,
+        "signal": "—",
+        "loss": null,
+        "rate": 0,
+        "pair": "3A46CC82074BD201",
+        "response": "—",
+        "reverse_signal": "—"
+      },
+      {
+        "name": "Knuckles Left",
+        "serial": "LHR-600D46C7",
+        "online": false,
+        "signal": "—",
+        "loss": null,
+        "rate": 0,
+        "pair": "641EDCD481048EF2",
+        "response": "—",
+        "reverse_signal": "—"
+      },
+      {
+        "name": "VIVE Tracker 3.0 MV",
+        "serial": "LHR-A1262339",
+        "online": false,
+        "signal": "—",
+        "loss": null,
+        "rate": 0,
+        "pair": "6F921E023BC6102D",
+        "response": "—",
+        "reverse_signal": "—"
+      }
+    ],
+    "facts": [
+      [
+        "channels",
+        "5 / 16"
+      ],
+      [
+        "frequency",
+        "2474 MHz"
+      ],
+      [
+        "reply",
+        "250 B"
+      ],
+      [
+        "cycle",
+        "0.1 ms"
+      ],
+      [
+        "saturation",
+        "0%"
+      ],
+      [
+        "timing",
+        "3"
+      ],
+      [
+        "firmware",
+        "56"
+      ],
+      [
+        "uptime",
+        "20 h 18 min"
+      ]
+    ],
+    "history": []
+  },
+  {
+    "letter": "B",
+    "board": "Pro Micro nRF52840",
+    "serial": "9C2F40A7",
+    "capacity": 8,
+    "slots": [
+      {
+        "name": "Tundra Tracker",
+        "serial": "LHR-4F2B16C8",
+        "imu": 200,
+        "light": 96,
+        "online": true,
+        "signal": "−57",
+        "loss": 0.2,
+        "rate": 12.4,
+        "pair": "8B04DB26E1739A05",
+        "response": "4 ms",
+        "reverse_signal": "−60"
+      },
+      {
+        "name": "VIVE Tracker 3.0",
+        "serial": "LHR-3D80AA61",
+        "imu": 180,
+        "light": 84,
+        "online": true,
+        "signal": "−64",
+        "loss": 0.4,
+        "rate": 10.8,
+        "pair": "092CE231E56CB385",
+        "response": "7 ms",
+        "reverse_signal": "−66"
+      },
+      {
+        "name": "Knuckles Left",
+        "serial": "LHR-6D197B02",
+        "online": false,
+        "signal": "—",
+        "loss": null,
+        "rate": 0,
+        "pair": "5B729610D3CB782E",
+        "response": "—",
+        "reverse_signal": "—"
+      }
+    ],
+    "facts": [
+      [
+        "channels",
+        "8 / 16"
+      ],
+      [
+        "frequency",
+        "2444 MHz"
+      ],
+      [
+        "reply",
+        "192 B"
+      ],
+      [
+        "cycle",
+        "3.8 ms"
+      ],
+      [
+        "saturation",
+        "6%"
+      ],
+      [
+        "timing",
+        "3"
+      ],
+      [
+        "firmware",
+        "56"
+      ],
+      [
+        "uptime",
+        "6 h 42 min"
+      ]
+    ],
+    "history": [
+      0.4,
+      0.3,
+      0.25,
+      0.4,
+      0.6,
+      0.5,
+      0.4,
+      0.35,
+      0.25,
+      0.3,
+      0.3
+    ]
+  }
+]

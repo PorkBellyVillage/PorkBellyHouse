@@ -1,0 +1,14 @@
+// Reused by the receiver views and their menus. Models carry identities and readings.
+export global Words {
+    public pure function dongle(letter: string) -> string {return @tr("Dongle") + " " + letter;}
+    public pure function fact-name(kind: string) -> string {
+        return kind == "channels" ? @tr("workbench" => "射频信道") :
+            kind == "frequency" ? @tr("workbench" => "当前频率") :
+            kind == "reply" ? @tr("workbench" => "应答大小") :
+            kind == "cycle" ? @tr("workbench" => "周期") :
+            kind == "saturation" ? @tr("Saturation") :
+            kind == "timing" ? @tr("timing modes") :
+            kind == "firmware" ? @tr("workbench" => "固件版本") :
+            kind == "uptime" ? @tr("workbench" => "运行时间") : "";
+    }
+}

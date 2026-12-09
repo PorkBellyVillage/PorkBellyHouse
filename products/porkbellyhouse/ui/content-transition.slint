@@ -1,0 +1,77 @@
+import { Style } from "design.slint";
+
+// A reversible reveal with stable content geometry. Include any leading gap
+// inside the clip so it disappears along with the final frame.
+export component MotionFold inherits Rectangle {
+    in property <bool> expanded;
+    in property <length> leading-gap;
+    private property <float> goal;
+    private property <float> position:goal;
+    animate position {duration:expanded ? Style.enter : Style.exit;easing:ease-out;}
+    private property <float> origin;
+    private property <float> from;
+    private property <float> to;
+    private property <bool> moving;
+    private property <bool> motion-enabled:Style.motion;
+    init => {to=expanded ? 1 : 0;}
+    changed expanded => {
+        let start=progress;
+        origin=position;
+        from=start;
+        to=expanded ? 1 : 0;
+        moving=motion-enabled && abs(to - start)>0.001;
+        goal=origin + 1;
+    }
+    changed motion-enabled => {if !motion-enabled {moving=false;}}
+    out property <float> progress:moving && motion-enabled ? from + (to - from)*clamp(position - origin,0,1) : to;
+    out property <bool> presenting:expanded || progress>0;
+    height:(Style.travel ? progress : (presenting ? 1 : 0)) * (body.preferred-height + leading-gap);
+    clip:true;
+    FocusScope {enabled:root.expanded;visible:root.presenting;
+        body:=VerticalLayout {x:0px;y:root.leading-gap;width:root.width;height:self.preferred-height;
+            alignment:start;spacing:0px;opacity:root.progress;
+            @children
+        }
+    }
+    if !expanded && presenting:TouchArea {}
+}
+
+// A changing selection starts the clock. Reading updates inside the selection do not.
+export component ContentTransition inherits Rectangle {
+    in property <string> selection;
+    private property <string> previous;
+    private property <bool> ready;
+    private property <bool> motion-enabled:Style.motion;
+    private property <bool> playing;
+    private property <float> origin:-1;
+    private property <float> goal;
+    private property <float> position:goal;
+    animate position {duration:Style.enter; easing:cubic-bezier(0.22,1,0.36,1);}
+    out property <float> progress:motion-enabled && playing ? clamp(position - origin,0,1) : 1;
+    out property <bool> running:progress < 1;
+    width:0px; height:0px;
+    init => {root.previous=root.selection; root.ready=true;}
+    changed motion-enabled => {if (!motion-enabled) {root.playing=false;}}
+    changed selection => {
+        if (root.ready && root.previous != root.selection && Style.motion) {
+            root.origin=root.position;
+            root.goal=root.origin + 1;
+            root.playing=true;
+        }
+        root.previous=root.selection;
+    }
+}
+
+// Mount the current pane immediately; numeric updates leave its transition alone.
+export component TabContent inherits Rectangle {
+    in property <string> selection;
+    in property <length> spacing:12px;
+    out property <float> progress:phase.progress;
+    height:body.preferred-height;
+    phase:=ContentTransition {selection:root.selection;}
+    body:=VerticalLayout {
+        x:0px;y:Style.travel?(1 - phase.progress)*4px:0px;width:parent.width;height:self.preferred-height;
+        spacing:root.spacing;alignment:start;opacity:0.55 + 0.45*phase.progress;
+        @children
+    }
+}

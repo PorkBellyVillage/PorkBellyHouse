@@ -1,0 +1,134 @@
+import { Style } from "design.slint";
+
+component ScrollThumb inherits Rectangle {
+    in property <bool> horizontal;
+    in property <length> page;
+    in property <length> extent;
+    in property <bool> keyboard-focused;
+    callback take-focus();
+    callback wheel-at-edge(length,length) -> bool;
+    in-out property <length> offset;
+    private property <length> track: horizontal ? self.width : self.height;
+    private property <length> thumb: min(track, max(24px, track * page / max(1px, extent)));
+    private property <length> travel: max(0px, track - thumb);
+    private property <length> maximum: max(0px, extent - page);
+    private property <length> position: travel * clamp(-offset / max(1px, maximum), 0, 1);
+    private property <length> grip;
+    private property <float> hover: area.has-hover || area.pressed || keyboard-focused ? 1 : 0;
+    animate hover {duration:Style.feedback;}
+    function move-to(point:length) {
+        root.offset = -root.maximum * clamp((point - root.grip) / max(1px,root.travel),0,1);
+    }
+    Rectangle {
+        width:root.horizontal ? root.thumb : 5px + root.hover * 2px;
+        height:root.horizontal ? 5px + root.hover * 2px : root.thumb;
+        x:root.horizontal ? root.position : (parent.width - self.width)/2;
+        y:root.horizontal ? (parent.height - self.height)/2 : root.position;
+        border-radius:4px; background:root.keyboard-focused ? Style.accent : Style.muted.mix(Style.line,45% + root.hover * 35%);
+    }
+    area := TouchArea {
+        pointer-event(e) => {
+            if (e.kind == PointerEventKind.down && e.button == PointerEventButton.left) {
+                Style.keyboard-nav=false;
+                root.take-focus();
+                let p = root.horizontal ? self.mouse-x : self.mouse-y;
+                root.grip = p >= root.position && p <= root.position + root.thumb ? p - root.position : root.thumb / 2;
+                root.move-to(p);
+            }
+        }
+        moved => {if (self.pressed) {root.move-to(root.horizontal ? self.mouse-x : self.mouse-y);}}
+        scroll-event(e) => {
+            let delta = root.horizontal && e.delta-x != 0px ? e.delta-x : e.delta-y;
+            let next = clamp(root.offset + delta, -root.maximum, 0px);
+            if (next == root.offset) {
+                if (root.wheel-at-edge(e.delta-x,e.delta-y)) {return accept;}
+                return reject;
+            }
+            root.offset=next; return accept;
+        }
+    }
+}
+
+// Reserve the thin gutter on overflowing axes only. The Flickable owns native wheel
+// and touch panning; the same offsets drive the sticky header and the draggable thumbs.
+export component ScrollSurface inherits FocusScope {
+    in property <length> minimum-content-width;
+    in property <length> natural-height;
+    in property <bool> drag-content:true;
+    in property <bool> nested;
+    callback wheel-at-edge(length,length) -> bool;
+    private property <length> gutter:10px;
+    private property <bool> vertical:natural-height > self.height ||
+        (minimum-content-width > self.width && natural-height > self.height - gutter);
+    private property <bool> horizontal:minimum-content-width > self.width - (vertical ? gutter : 0px);
+    out property <length> visible-width:viewport.width;
+    out property <length> content-width:viewport.content-width;
+    out property <length> content-x:viewport.content-x;
+    out property <length> content-y:viewport.content-y;
+    private property <length> max-x:max(0px,viewport.content-width - viewport.width);
+    private property <length> max-y:max(0px,viewport.content-height - viewport.height);
+    changed max-x => {viewport.content-x=clamp(viewport.content-x,-root.max-x,0px);}
+    changed max-y => {viewport.content-y=clamp(viewport.content-y,-root.max-y,0px);}
+    public function scroll-by-delta(dx:length,dy:length) -> bool {
+        let x=clamp(viewport.content-x + dx,-root.max-x,0px);
+        let y=clamp(viewport.content-y + dy,-root.max-y,0px);
+        if (x == viewport.content-x && y == viewport.content-y) {return false;}
+        viewport.content-x=x; viewport.content-y=y; return true;
+    }
+    public function scroll-by-key(key:string, reverse:bool) -> bool {
+        if (!root.enabled) {return false;}
+        if (key == Key.LeftArrow || key == Key.RightArrow) {
+            let x=clamp(viewport.content-x + (key == Key.LeftArrow ? 44px : -44px),-root.max-x,0px);
+            if (x == viewport.content-x) {return false;}
+            viewport.content-x=x; return true;
+        }
+        let page=max(40px,viewport.height - 34px);
+        let y=clamp(key == Key.Home ? 0px : key == Key.End ? -root.max-y :
+            viewport.content-y + (key == Key.PageUp || (key == " " && reverse) ? page :
+                key == Key.PageDown || key == " " ? -page :
+                key == Key.UpArrow ? 40px : key == Key.DownArrow ? -40px : 0px),-root.max-y,0px);
+        if (y == viewport.content-y) {return false;}
+        viewport.content-y=y; return true;
+    }
+    key-pressed(e) => {
+        Style.keyboard-nav=true;
+        if (e.modifiers.control || e.modifiers.alt || e.modifiers.meta) {return reject;}
+        if (root.scroll-by-key(e.text,e.modifiers.shift)) {return accept;}
+        return reject;
+    }
+    Rectangle {
+        x:0px; y:0px; width:parent.width - (root.vertical ? root.gutter : 0px);
+        height:parent.height - (root.horizontal ? root.gutter : 0px);
+        clip:true;
+        viewport := Flickable {
+            x:0px; y:0px; width:parent.width; height:parent.height;
+            content-width:max(root.minimum-content-width,self.width); content-height:max(self.height,root.natural-height);
+            mouse-drag-pan-enabled:root.drag-content;
+            TouchArea {
+                x:0px; y:0px; width:viewport.content-width; height:viewport.content-height;
+                scroll-event(e) => {
+                    if (!root.nested) {return reject;}
+                    // A native Flickable captures the rest of a fast wheel gesture,
+                    // including ticks beyond its limit. Route nested ticks before capture.
+                    if (!root.scroll-by-delta(e.delta-x,e.delta-y)) {
+                        root.wheel-at-edge(e.delta-x,e.delta-y);
+                    }
+                    return accept;
+                }
+                @children
+            }
+        }
+    }
+    if root.vertical: ScrollThumb {
+        x:viewport.width; y:0px; width:root.gutter; height:viewport.height;
+        page:viewport.height; extent:viewport.content-height; offset <=> viewport.content-y;
+        keyboard-focused:root.has-focus && Style.keyboard-nav; take-focus => {root.focus();}
+        wheel-at-edge(dx,dy) => {return root.wheel-at-edge(dx,dy);}
+    }
+    if root.horizontal: ScrollThumb {
+        x:0px; y:viewport.height; width:viewport.width; height:root.gutter; horizontal:true;
+        page:viewport.width; extent:viewport.content-width; offset <=> viewport.content-x;
+        keyboard-focused:root.has-focus && Style.keyboard-nav; take-focus => {root.focus();}
+        wheel-at-edge(dx,dy) => {return root.wheel-at-edge(dx,dy);}
+    }
+}

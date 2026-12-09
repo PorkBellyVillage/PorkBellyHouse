@@ -1,0 +1,7 @@
+# Workbench-only translations. The approved Chinese for upstream messages is supplied at build time.
+# Workbench messages use their approved Chinese source text in this locale.
+msgid ""
+msgstr ""
+"Content-Type: text/plain; charset=UTF-8\n"
+"Language: zh-Hans\n"
+"Plural-Forms: nplurals=1; plural=0;\n"

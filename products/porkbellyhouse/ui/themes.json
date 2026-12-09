@@ -1,0 +1,50 @@
+[
+  {
+    "id": "sea-salt", "name": "潮汐蓝", "mode": "light", "scene": "tide",
+    "colors": {
+      "bg": "#F4F8FB", "rail": "#EBF1F7", "panel": "#FFFFFF", "text": "#172D40", "muted": "#475C6B",
+      "soft": "#51697A", "line": "#D5E0E9", "accent": "#245FA4", "danger": "#A13F52", "selected": "#DFEDF9",
+      "online": "#287353", "one": "#007978", "two": "#A74F25", "hero": "#264F7A", "hero-end": "#396C95", "hero-ink": "#FFFFFF"
+    }
+  },
+  {
+    "id": "voyager", "name": "远航星", "mode": "dark", "scene": "orbit", "surface": "nightflight",
+    "colors": {
+      "bg": "#101525", "rail": "#15182A", "well": "#20263E", "panel": "#1A2036", "text": "#F5F4FF", "muted": "#D0D3E6",
+      "soft": "#A8B2CB", "line": "#333A53", "accent": "#CBB8FF", "danger": "#FF9FAE", "selected": "#35314E",
+      "online": "#86E0BF", "one": "#5FE2DA", "two": "#FFAB7C", "hero": "#524572", "hero-end": "#9B6EAF", "hero-ink": "#FBF7FF"
+    }
+  },
+  {
+    "id": "iris", "name": "鸢尾紫", "mode": "light",
+    "colors": {
+      "bg": "#F7F6FB", "rail": "#F1EFF7", "panel": "#FFFFFF", "text": "#252337", "muted": "#525268",
+      "soft": "#616477", "line": "#DCD9E6", "accent": "#674B9E", "danger": "#A13F52", "selected": "#EDE6F7",
+      "online": "#287353", "one": "#087975", "two": "#AF5428", "hero": "#EDE4F8", "hero-end": "#D9CDEC", "hero-ink": "#38284D"
+    }
+  },
+  {
+    "id": "almond", "name": "杏仁黄", "mode": "light",
+    "colors": {
+      "bg": "#FBF8F2", "rail": "#F2EDE5", "panel": "#FFFEFC", "text": "#322C2A", "muted": "#5E514E",
+      "soft": "#6B5E58", "line": "#E4DCD2", "accent": "#90455F", "danger": "#A13F52", "selected": "#F5E5EA",
+      "online": "#287353", "one": "#117969", "two": "#A75028", "hero": "#F6E7DE", "hero-end": "#ECD0CE", "hero-ink": "#563544"
+    }
+  },
+  {
+    "id": "pine-jade", "name": "松石夜", "mode": "dark",
+    "colors": {
+      "bg": "#0F1C1C", "rail": "#132525", "panel": "#1B2F2E", "text": "#EFF8F3", "muted": "#CBDDD5",
+      "soft": "#A3BCB2", "line": "#37534E", "accent": "#AFDFC2", "danger": "#FF9FAE", "selected": "#274C43",
+      "online": "#86E0BF", "one": "#69E0D2", "two": "#FFB884", "hero": "#19443E", "hero-end": "#386858", "hero-ink": "#F1FFF3"
+    }
+  },
+  {
+    "id": "peach-blush", "name": "桃霞粉", "mode": "light",
+    "colors": {
+      "bg": "#FDF5F6", "rail": "#F8E9EC", "panel": "#FFFCFD", "text": "#382430", "muted": "#664956",
+      "soft": "#755665", "line": "#E9D5DC", "accent": "#A03D69", "danger": "#A13F52", "selected": "#F7DDE7",
+      "online": "#287353", "one": "#047570", "two": "#A8491E", "hero": "#F8BFB9", "hero-end": "#EFA6BD", "hero-ink": "#55233B"
+    }
+  }
+]

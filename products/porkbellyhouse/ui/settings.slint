@@ -1,0 +1,96 @@
+import { Style, Panel, Label, Muted, Rule, DropTrigger, Toggle, Action } from "design.slint";
+
+export global ProductUpdate {
+    in-out property <string> phase;
+    in-out property <string> version;
+    in-out property <string> latest;
+    in-out property <string> error;
+    callback act();
+}
+
+component OptionRow inherits Rectangle {
+    in property <string> caption;
+    in property <string> description;
+    in property <bool> checked;
+    callback toggle();
+    height: description == "" ? 49px : 65px;
+    TouchArea {mouse-cursor: pointer; clicked => {Style.keyboard-nav = false; root.toggle();}}
+    HorizontalLayout {padding-left: 18px; padding-right: 18px; spacing: 14px;
+        VerticalLayout {alignment: center; horizontal-stretch: 1; spacing: 3px;
+            Label {text: root.caption;}
+            if root.description != "": Muted {text: root.description; wrap: word-wrap;}
+        }
+        Rectangle {width: 38px;
+            Toggle {y: (parent.height - self.height)/2; caption: root.caption; checked: root.checked; activated => {root.toggle();}}
+        }
+    }
+}
+export component SettingsPage inherits VerticalLayout {
+    in property <bool> live;
+    in property <bool> busy;
+    in property <bool> operations;
+    in property <string> language-name;
+    in property <bool> choosing-language;
+    in property <bool> expand-first;
+    in property <bool> slot-empty;
+    in property <bool> overview-empty;
+    in property <string> version;
+    in property <int> focus-request;
+    changed focus-request => {language.take-focus();}
+    callback pick-language(length,length);
+    callback set-options(bool,bool,bool);
+    spacing: 12px; alignment: start;
+    Panel {height: 66px;
+        HorizontalLayout {padding-left: 18px; padding-right: 18px; spacing: 12px;
+            Label {horizontal-stretch: 1; text: @tr("Language"); font-size: 16px; font-weight: 600;}
+            Rectangle {width: 146px;
+                language := DropTrigger {caption: root.language-name; expanded: root.choosing-language;
+                    activated => {root.pick-language(self.absolute-position.x + self.width,self.absolute-position.y + self.height);}}
+            }
+        }
+    }
+    Panel {height: options.preferred-height + 2px;
+        options := VerticalLayout {x: 1px; y: 1px; width: parent.width - 2px;
+            Rectangle {height: 46px; Label {x: 18px; text: @tr("workbench" => "槽位列表"); font-weight: 600; font-size: 16px;}}
+            Rule {}
+            OptionRow {caption: @tr("workbench" => "展开每只接收器的首个槽位"); description: @tr("workbench" => "同时应用到总览和槽位页，其他行可单独展开。"); checked: root.expand-first;
+                toggle => {root.set-options(!root.expand-first,root.slot-empty,root.overview-empty);}}
+            Rule {}
+            OptionRow {caption: @tr("workbench" => "槽位与配对中显示空槽"); checked: root.slot-empty;
+                toggle => {root.set-options(root.expand-first,!root.slot-empty,root.overview-empty);}}
+            Rule {}
+            OptionRow {caption: @tr("workbench" => "总览中显示空槽"); checked: root.overview-empty;
+                toggle => {root.set-options(root.expand-first,root.slot-empty,!root.overview-empty);}}
+        }
+    }
+    Panel {height: 109px;
+        VerticalLayout {padding: 18px; spacing: 10px;
+            Label {text: @tr("About"); font-weight: 600; font-size: 16px;}
+            HorizontalLayout {spacing: 18px;
+                VerticalLayout {Muted {text: @tr("workbench" => "应用");} Label {text: "PorkBellyHouse";}}
+                VerticalLayout {Muted {text: @tr("Driver version");} Label {text: "v" + root.version;}}
+                VerticalLayout {Muted {text: @tr("workbench" => "数据源");} Label {text: root.live ? (root.operations ? @tr("workbench" => "真实设备") : @tr("workbench" => "真实设备 · 只读")) : @tr("workbench" => "双接收器模拟快照");}}
+            }
+        }
+    }
+    Panel {height:update.preferred-height + 2px;
+        update:=VerticalLayout {padding:18px;spacing:6px;
+            HorizontalLayout {spacing:12px;
+                VerticalLayout {alignment:center;spacing:4px;horizontal-stretch:1;
+                    Label {text:@tr("Workbench updates");font-size:16px;font-weight:600;}
+                    Muted {text:"PorkBellyHouse  v"+ProductUpdate.version+"   ·   "+@tr("Stable channel");}
+                }
+                Action {caption:ProductUpdate.phase=="available"?@tr("Download update"):ProductUpdate.phase=="ready"?@tr("Restart workbench"):
+                    ProductUpdate.phase=="checking"?@tr("Checking…"):ProductUpdate.phase=="downloading"?@tr("Downloading…"):@tr("Check for updates");
+                    available:ProductUpdate.phase!="checking" && ProductUpdate.phase!="downloading" && !(ProductUpdate.phase=="ready" && root.busy);
+                    activated=>{ProductUpdate.act();}}
+            }
+            if ProductUpdate.phase=="current" || ProductUpdate.phase=="available" || ProductUpdate.phase=="ready" || ProductUpdate.phase=="error" || ProductUpdate.phase=="portable": Muted {
+                text:ProductUpdate.phase=="current"?@tr("No newer stable release is available."):ProductUpdate.phase=="available"?@tr("Version {} is available.",ProductUpdate.latest):
+                    ProductUpdate.phase=="ready"?(root.busy?@tr("Restart after the current job finishes."):@tr("The update is ready for the next launch.")):
+                    ProductUpdate.phase=="portable"?@tr("Open the full release package to install this update."):@tr("Update failed. {}",ProductUpdate.error);
+                wrap:word-wrap;
+            }
+        }
+    }
+}

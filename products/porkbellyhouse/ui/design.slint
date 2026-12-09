@@ -1,0 +1,258 @@
+export struct MenuChoice {value: int, label: string}
+export struct Palette {
+    id: string, scene: string, dark: bool, bg: color, rail: color, well: color, panel: color, text: color,
+    muted: color, soft: color, line: color, accent: color, selected: color,
+    one: color, two: color, danger: color, online: color, hero: color, hero-end: color, hero-ink: color,
+}
+export global Style {
+    in property <Palette> scheme;
+    in-out property <Palette> previous;
+    in-out property <bool> blending;
+    in-out property <duration> start;
+    private property <float> fraction: blending && motion ? clamp((animation-tick() - start)/max(1ms,skin),0,1) : 1;
+    in property <bool> motion: true;
+    in property <bool> reduced;
+    in-out property <bool> keyboard-nav;
+    out property <duration> feedback: !motion ? 0ms : reduced ? 120ms : 160ms;
+    out property <duration> enter: !motion ? 0ms : reduced ? 120ms : 200ms;
+    out property <duration> exit: !motion ? 0ms : 120ms;
+    out property <duration> skin: !motion ? 0ms : reduced ? 120ms : 240ms;
+    out property <bool> travel: motion && !reduced;
+    out property <color> bg: fraction >= 1 ? scheme.bg : scheme.bg.mix(previous.bg,fraction);
+    out property <color> rail: fraction >= 1 ? scheme.rail : scheme.rail.mix(previous.rail,fraction);
+    out property <color> well: fraction >= 1 ? scheme.well : scheme.well.mix(previous.well,fraction);
+    out property <color> panel: fraction >= 1 ? scheme.panel : scheme.panel.mix(previous.panel,fraction);
+    out property <color> ink: fraction >= 1 ? scheme.text : scheme.text.mix(previous.text,fraction);
+    out property <color> muted: fraction >= 1 ? scheme.muted : scheme.muted.mix(previous.muted,fraction);
+    out property <color> line: fraction >= 1 ? scheme.line : scheme.line.mix(previous.line,fraction);
+    out property <color> accent: fraction >= 1 ? scheme.accent : scheme.accent.mix(previous.accent,fraction);
+    out property <color> selected: fraction >= 1 ? scheme.selected : scheme.selected.mix(previous.selected,fraction);
+    out property <color> one: fraction >= 1 ? scheme.one : scheme.one.mix(previous.one,fraction);
+    out property <color> two: fraction >= 1 ? scheme.two : scheme.two.mix(previous.two,fraction);
+    out property <color> danger: fraction >= 1 ? scheme.danger : scheme.danger.mix(previous.danger,fraction);
+    out property <color> online: fraction >= 1 ? scheme.online : scheme.online.mix(previous.online,fraction);
+    out property <color> hero: fraction >= 1 ? scheme.hero : scheme.hero.mix(previous.hero,fraction);
+    out property <color> hero-end: fraction >= 1 ? scheme.hero-end : scheme.hero-end.mix(previous.hero-end,fraction);
+    out property <color> hero-ink: fraction >= 1 ? scheme.hero-ink : scheme.hero-ink.mix(previous.hero-ink,fraction);
+}
+export component Label inherits Text {
+    color: Style.ink; font-size: 14px; vertical-alignment: center; overflow: elide;
+}
+export component Mono inherits Label { font-family: "Consolas"; font-size: 13px; }
+export component Muted inherits Label { color: Style.muted; font-size: 12px; }
+export component CheckMark inherits Rectangle {
+    in property <bool> checked;
+    in property <color> tone:Style.accent;
+    private property <float> selection:checked?1:0;
+    animate selection {duration:Style.feedback;}
+    width:14px;height:14px;border-radius:3px;border-width:1phx;
+    border-color:tone.mix(Style.muted,selection);background:tone.mix(Style.panel,selection);
+    Path {width:11px;height:11px;opacity:root.selection;viewbox-width:16;viewbox-height:16;
+        commands:"M2 8 L6 12 L14 4";stroke:Style.panel;stroke-width:1.9px;}
+}
+export component Rule inherits Rectangle { height: 1phx; background: Style.line; }
+// Only interaction strength is animated here. Palette colours already share a transition clock.
+export component SelectionSurface inherits Rectangle {
+    in property <bool> highlighted;
+    private property <float> strength: highlighted ? 1 : 0;
+    animate strength {duration: Style.feedback;}
+    background: Style.selected.with-alpha(strength);
+}
+export component Panel inherits Rectangle { background: Style.panel; border-width: 1px; border-color: Style.line; border-radius: 12px; }
+// Edge-to-edge sections share the outer clip; only the final overlay paints the stroke.
+export component FramedPanel inherits Rectangle {
+    background: Style.panel; border-radius: 12px; clip: true;
+    @children
+    Rectangle { x:0px; y:0px; width:root.width; height:root.height; border-radius:root.border-radius;
+        border-width:1phx; border-color:Style.line; }
+}
+// Paint the header up to the outer stroke, including its rounded corners.
+// A single device-pixel rule separates the two surfaces at fractional DPI.
+export component HeadedPanel inherits FramedPanel {
+    in property <length> header-height:46px;
+    in property <color> header-color:Style.well;
+    private property <float> boundary:clamp(root.header-height/max(1px,root.height),0,1);
+    background:@linear-gradient(180deg, header-color 0%, header-color boundary, Style.panel boundary, Style.panel 100%);
+    Rule {x:0px;y:root.header-height - self.height;width:parent.width;}
+}
+export component FloatingPanel inherits Panel {
+    drop-shadow-blur: 26px; drop-shadow-offset-y: 10px; drop-shadow-color: #080c274c;
+    // Keep clicks on panel padding from reaching the outside-dismiss surface.
+    TouchArea { pointer-event(e) => { if (e.kind == PointerEventKind.down) { Style.keyboard-nav = false; } } }
+    @children
+}
+export component ThemeMark inherits Rectangle {
+    width: 15px; height: self.width; border-radius: self.width / 2;
+    background: @linear-gradient(135deg, Style.accent 49%, Style.selected 51%);
+    border-width: 1px; border-color: Style.accent.with-alpha(65%);
+}
+export component Icon inherits Path {
+    in property <string> glyph;
+    in property <color> ink: Style.muted;
+    width: 19px; height: 19px; viewbox-width: 24; viewbox-height: 24;
+    commands: glyph; stroke: ink; stroke-width: 1.6px;
+}
+export component Chevron inherits Path {
+    in property <bool> expanded;
+    in property <bool> down-when-closed;
+    in property <color> ink: Style.muted;
+    private property <float> turn: expanded ? 1 : 0;
+    animate turn {duration: Style.travel ? Style.feedback : 0ms; easing: ease-out;}
+    width: 10px; height: 10px; viewbox-width: 12; viewbox-height: 12;
+    stroke: ink; stroke-width: 1.5px;
+    MoveTo {x: root.down-when-closed ? 1 : 4 - 3 * root.turn; y: root.down-when-closed ? 4 + 4 * root.turn : 1 + 3 * root.turn;}
+    LineTo {x: root.down-when-closed ? 6 : 9 - 3 * root.turn; y: root.down-when-closed ? 9 - 6 * root.turn : 6 + 3 * root.turn;}
+    LineTo {x: root.down-when-closed ? 11 : 4 + 7 * root.turn; y: root.down-when-closed ? 4 + 4 * root.turn : 11 - 7 * root.turn;}
+}
+export component Hit inherits FocusScope {
+    in property <string> name;
+    in property <bool> available: true;
+    out property <bool> hover: pointer.has-hover && available;
+    out property <bool> down: pointer.pressed && available;
+    // Keep press feedback visible even when release comes before the next frame.
+    private property <float> pulse-goal;
+    private property <float> pulse-position:pulse-goal;
+    animate pulse-position {duration:Style.feedback;easing:ease-out;}
+    out property <float> activation:available ? max(down ? 1 : 0, Style.motion ? clamp(pulse-goal - pulse-position,0,1) : 0) : 0;
+    function activate() {if (root.available) {root.pulse-goal=root.pulse-position + 1;root.act();}}
+    in property <length> focus-inset: 0px;
+    in property <length> focus-width: self.width;
+    in property <length> focus-outset: 0px;
+    callback act();
+    enabled: available;
+    accessible-role: button; accessible-label: name;
+    accessible-action-default => {root.activate();}
+    focus-changed-event(reason) => {
+        if (root.has-focus && reason == FocusReason.pointer-click) {Style.keyboard-nav = false;}
+    }
+    key-pressed(e) => {
+        Style.keyboard-nav = true;
+        if (e.text == Key.Return || e.text == " ") { root.activate(); return accept; } return reject;
+    }
+    if root.available && root.has-focus && Style.keyboard-nav: Rectangle {
+        x: root.focus-inset - root.focus-outset; y:-root.focus-outset;
+        width: root.focus-width + 2 * root.focus-outset; height:root.height + 2 * root.focus-outset;
+        border-width: 2px; border-color: Style.accent; border-radius: 6px + root.focus-outset;
+    }
+    pointer := TouchArea { enabled: root.available; mouse-cursor: MouseCursor.pointer;
+        pointer-event(e) => {if (e.kind == PointerEventKind.down) {Style.keyboard-nav = false;}}
+        clicked => { Style.keyboard-nav = false; root.focus(); root.activate(); } }
+}
+export component Checkbox inherits Rectangle {
+    in property <string> caption;
+    in property <length> label-size:12px;
+    in property <bool> checked;
+    in property <bool> available:true;
+    callback toggle();
+    min-width:label.preferred-width + 23px;height:25px;opacity:available?1:0.65;
+    CheckMark {x:0px;y:(parent.height - self.height)/2;checked:root.checked;}
+    label:=Label {x:23px;width:parent.width - self.x;height:parent.height;text:root.caption;font-size:root.label-size;wrap:word-wrap;}
+    Hit {name:root.caption;available:root.available;accessible-role:checkbox;accessible-checkable:true;accessible-checked:root.checked;act=>{root.toggle();}}
+}
+export component Action inherits Rectangle {
+    out property <bool> focused: hit.has-focus;
+    in property <string> caption;
+    in property <bool> primary;
+    in property <bool> plain;
+    in property <bool> selected;
+    in property <bool> available: true;
+    in property <bool> compact;
+    in property <length> caption-size: compact ? 12px : 14px;
+    in property <int> caption-weight: 600;
+    in property <bool> has-menu;
+    in property <bool> menu-open;
+    callback activated();
+    public function take-focus() { hit.focus(); }
+    horizontal-stretch: 0; height: compact ? 28px : 36px; min-width: text.preferred-width + (has-menu ? 40px : 26px); border-radius: 8px;
+    private property <float> highlight: selected || hit.hover ? 1 : 0;
+    private property <float> availability:available?1:0;
+    private property <float> selection: selected ? 1 : 0;
+    animate selection, highlight, availability {duration: Style.feedback;}
+    private property <color> resting: primary ? Style.ink.mix(Style.accent,highlight * 0.09) :
+        plain ? Style.selected.with-alpha(highlight) : Style.selected.mix(Style.panel,highlight);
+    background: Style.ink.mix(resting,hit.activation * 0.18).mix(Style.rail,availability);
+    border-width: primary || plain ? 0px : 1phx; border-color: Style.accent.mix(Style.line,selection);
+    text := Label { x: 0px; width: parent.width - (root.has-menu ? 14px : 0px); text: root.caption; horizontal-alignment: center; font-size: root.caption-size;
+        font-weight: root.caption-weight; color: (root.primary ? Style.panel : Style.accent.mix(Style.ink,root.selection)).mix(Style.muted,root.availability); }
+    if root.has-menu: Chevron {x: parent.width - 18px; width: 9px; height: 9px; down-when-closed: true; expanded: root.menu-open; ink: text.color;}
+    hit := Hit { name: root.caption; available: root.available; act => { root.activated(); } }
+}
+export component TextAction inherits SelectionSurface {
+    in property <string> caption;
+    in property <string> action-name: caption;
+    in property <bool> available: true;
+    in property <bool> disclose;
+    in property <bool> expanded;
+    in property <bool> inline-link;
+    callback activated();
+    public function take-focus() {hit.focus();}
+    width: text.preferred-width + (disclose ? 30px : 16px); height: 28px;
+    border-radius: 6px; highlighted: hit.hover && !inline-link;
+    Rectangle {border-radius:root.border-radius;background:Style.accent.with-alpha(hit.activation * 0.12);}
+    text := Label {x: 8px; width: self.preferred-width; text: root.caption; color: Style.accent; font-size: 12px; font-weight: 550;}
+    if root.inline-link && hit.hover: Rectangle {x: text.x; y: root.height / 2 + 8px; width: text.width; height: 1px; background: Style.accent;}
+    if root.disclose: Chevron {x: text.x + text.width + 5px; width: 9px; height: 9px; ink: Style.accent; expanded: root.expanded;}
+    hit := Hit {name: root.action-name; available: root.available; act => {root.activated();}}
+}
+export component PageHead inherits Rectangle {
+    in property <string> heading;
+    in property <string> summary;
+    in property <bool> stack-summary;
+    height: 44px;
+    HorizontalLayout { spacing: 15px;
+        if !root.stack-summary:Label { text: root.heading; font-size: 29px; font-weight: 700; }
+        if root.width > 630px && !root.stack-summary: Muted { text: root.summary; font-size: 13px; }
+        if root.stack-summary:VerticalLayout {alignment:center;
+            Label {text:root.heading;font-size:22px;font-weight:700;}
+            Muted {text:root.summary;font-size:11px;}}
+        Rectangle { horizontal-stretch: 1; }
+        @children
+    }
+}
+export component Field inherits VerticalLayout {
+    in property <string> caption; in property <string> value; in property <color> ink: Style.ink;
+    spacing: 2px;
+    Muted { text: root.caption; }
+    Label { text: root.value; color: root.ink; font-size: 14px; font-weight: 600; }
+}
+export component DropTrigger inherits Rectangle {
+    in property <bool> available: true;
+    opacity: root.available ? 1 : 0.65;
+    in property <string> caption; in property <bool> expanded;
+    in property <bool> theme-mark; in property <bool> status-mark; in property <bool> connected;
+    out property <length> ideal-width: text.preferred-width + text.x + 27px;
+    private property <bool> header-control: theme-mark || status-mark;
+    callback activated();
+    public function take-focus() { hit.focus(); }
+    horizontal-stretch: 0; height: header-control ? 30px : 36px; border-radius: header-control ? 12px : 8px; border-width: 1px;
+    private property <float> highlight: expanded || hit.hover ? 1 : 0;
+    private property <float> outline: expanded ? 1 : 0;
+    animate highlight, outline {duration: Style.feedback;}
+    border-color: Style.accent.mix(Style.line,outline);
+    background: Style.selected.mix(Style.panel,highlight);
+    if root.theme-mark: ThemeMark {x: 9px;}
+    if root.status-mark: Rectangle {x: 9px; width: 7px; height: 7px; border-radius: 4px; background: root.connected ? Style.online : Style.muted;}
+    text := Label { x: root.theme-mark ? 29px : root.status-mark ? 21px : 12px; width: parent.width - self.x - 21px;
+        text: root.caption; font-size: root.header-control ? 12px : 13px; font-weight: 500; }
+    Chevron { x: parent.width - 17px; width: 9px; height: 9px; expanded: root.expanded; down-when-closed: true; }
+    hit := Hit { name: root.caption; available: root.available; act => {root.activated();} }
+}
+export component Layer inherits Rectangle {
+    in property <bool> opened;
+    out property <float> progress: opened ? 1 : 0;
+    animate progress { duration: root.opened ? Style.enter : Style.exit; easing: ease-out; }
+    opacity: Style.motion ? progress : (opened ? 1 : 0); visible: opened || (Style.motion && progress > 0);
+    out property <length> offset: Style.travel ? (1 - progress) * 6px : 0px;
+}
+
+export component Toggle inherits Rectangle {
+    in property <bool> checked;
+    in property <string> caption;
+    callback activated();
+    width: 38px; height: 22px; border-radius: 11px; border-width: 1px; border-color: Style.muted;
+    background: checked ? Style.accent : Style.rail;
+    Rectangle {width: 14px; height: 14px; x: root.checked ? 20px : 4px; border-radius: 7px;
+        background: root.checked ? Style.panel : Style.muted;
+        animate x {duration: Style.feedback; easing: ease-out;}}
+    Hit {name: root.caption; accessible-role: switch; accessible-checked: root.checked; act => {root.activated();}}
+}

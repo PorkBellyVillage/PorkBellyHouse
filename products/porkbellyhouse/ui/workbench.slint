@@ -1,0 +1,582 @@
+export { ThemeWords } from "theme-words.slint";
+import { SettingsPage } from "settings.slint";
+export { ProductUpdate } from "settings.slint";
+import { Words } from "words.slint";
+import { ScrollSurface } from "table-scroll.slint";
+import { Style, MenuChoice, Palette, Label, Muted, Mono, Icon, Panel, FloatingPanel, Hit, Action, Rule, PageHead, Layer, DropTrigger } from "design.slint";
+import { Receiver, SlotRow, Fact, ReceiverCard, DetailPage, Plots, PairNotice } from "receivers.slint";
+import { SlotDialog } from "slot-dialog.slint";
+import { TimingPage, TimingHeader } from "timing-page.slint";
+export { TimingSurface, TimingCardData, TimingLinkRow, TimingSlice, TimingSummaryRow } from "timing-page.slint";
+import { ChannelPage, ChannelData, TuningHelpDialog } from "channel-page.slint";
+export { ChannelData, ChannelUnit, HopCell, SpectrumBin, AdjustmentEntry } from "channel-page.slint";
+import { RepeaterPage, RepeaterView, RepeaterHeader } from "repeater-page.slint";
+export { RepeaterView, RpDevice, RpPort, RpSlot, RpFact, RpDetail } from "repeater-page.slint";
+import { RadioRangePicker } from "radio-range.slint";
+import { RadioPage } from "radio-page.slint";
+import { ToolMenus, ToolSelect } from "tool-widgets.slint";
+export { ToolMenus } from "tool-widgets.slint";
+import { ReceiverTools, ToolBlock, ToolPlots } from "receiver-tools.slint";
+export { CyclePart, ToolBlock, ToolButton, ToolControls, ToolRow, ToolTrace, ToolPlots } from "receiver-tools.slint";
+import { WorkspaceRoutes } from "workspace-routes.slint";
+import { Spatial5Page, Spatial5 } from "spatial5.slint";
+export { Spatial5, SpatialDeviceRow, SpatialBaseRow } from "spatial5.slint";
+export { RoomGeometry, RoomBounds, RoomPin, RoomDrawing, SpatialMapPoint } from "room-map.slint";
+import { Diagnostics5Page, Diagnostics5 } from "diagnostics5.slint";
+export { Diagnostics5, DiagEvent5 } from "diagnostics5.slint";
+import { Firmware5Page, Firmware5 } from "firmware5.slint";
+export { FirmwareGuides, GuideTarget } from "firmware-guides.slint";
+export { Firmware5, Firmware5Target, Firmware5Job } from "firmware5.slint";
+import { LinkBoard, BoardPage, BoardControls } from "link-board.slint";
+export { LinkBoard, BoardPlot, BoardTrace, BoardRow } from "link-board.slint";
+import { Sidebar } from "sidebar.slint";
+import { Appearance, ChoiceMenu } from "appearance.slint";
+import { RepairPhase, RackPage, InstallInspection, RepairPage, ConfirmDialog, InstallLocation } from "maintenance.slint";
+export { RepairPhase, MenuChoice, Palette, Receiver, SlotRow, Fact, Plots, PairNotice }
+export component Workbench inherits Window {
+    in-out property <[Fact]> firmware-confirm-facts;
+    title: @tr("workbench" => "PorkBellyHouse · 设备工作台");
+    icon: @image-url("assets/brand.svg");
+    preferred-width: 1250px; preferred-height: 870px; min-width: 650px; min-height: 490px;
+    default-font-family: "Microsoft YaHei UI"; background: Style.bg;
+    out property <bool> board-narrow: stage.width < 760px;
+    private property <bool> board-wrap-toolbar: stage.width < 640px;
+    out property <string> page-title: root.route == "board" ? @tr("Link dashboard") : WorkspaceRoutes.contains(root.route) ? WorkspaceRoutes.title(root.route) : root.route == "radio" ? @tr("workbench" => "射频") : root.route == "channels" ? @tr("Channels") : root.route == "timing" ? @tr("Timing") : root.route == "repeater" ? @tr("Repeater") : root.route == "settings" ? @tr("Settings") : root.route == "overview" ? @tr("workbench" => "接收器总览") : root.route == "slots" ? @tr("workbench" => "槽位与配对") : root.route == "detail" ? @tr("workbench" => "设备详情") : root.route == "maintenance" ? @tr("workbench" => "安装与维护") : root.route=="uninstall" ? @tr("Uninstall Driver") : @tr("Install or Update Driver");
+    private property <bool> tool-page: route=="radio" || route=="channels" || route=="timing" || route=="repeater";
+    in property <[ToolBlock]> tool-blocks;
+    in property <[ToolBlock]> tool-feedback;
+    in property <bool> tool-has-devices;
+    changed tool-has-devices => {
+        if (!root.tool-has-devices && (root.route == "radio" || root.route == "channels") &&
+            (root.overlay == "radio-range" || root.overlay == "tool-options")) {
+            root.close-layer();
+            sources.take-focus();
+        }
+    }
+    in property <string> tool-summary;
+    in property <[MenuChoice]> tool-menu-choices;
+    in property <[string]> tool-menu-actions;
+    in property <int> tool-menu-current;
+    public function open-tool-menu(right:length, bottom:length) {
+        root.menu-right=right; root.menu-bottom=bottom; root.open-layer("tool-options");
+    }
+    pure callback parse-radio-duration(string,string,string) -> int;
+    private property <int> radio-window;
+    public function open-radio-range(right:length, bottom:length, current:int) {
+        root.menu-right = right; root.menu-bottom = bottom; root.radio-window = current;
+        root.open-layer("radio-range");
+        range-picker.begin(current);
+    }
+    callback tool-action(string);
+    callback refresh-tools();
+    callback relabel-tools();
+    changed language-index => {if root.tool-page {root.relabel-tools();}}
+    in property <bool> tool-busy;
+    in property <string> tool-prompt;
+    in property <string> tool-target;
+    in property <string> tool-explanation;
+    in property <[Receiver]> receivers;
+    in property <[Palette]> themes;
+    in-out property <int> theme-index;
+    in-out property <bool> motion: true;
+    in property <bool> reduced;
+    in property <[MenuChoice]> language-choices;
+    in property <int> language-index;
+    in property <string> version;
+    in property <bool> expand-first: false;
+    in property <bool> slot-empty: true;
+    in property <bool> overview-empty;
+    in-out property <int> empty-revision;
+    pure callback empty-choice(string,bool,int) -> bool;
+    callback remember-empty(string,bool,bool);
+    callback choose-language(int);
+    callback set-slot-options(bool,bool,bool);
+    private property <int> language-focus-request;
+    in-out property <int> scenario;
+    property <bool> live: scenario == 5;
+    in property <int> live-count;
+    in property <int> live-paired;
+    in property <int> live-online;
+    in property <string> native-state;
+    in property <bool> operations;
+    in property <bool> work-active;
+    in property <bool> workspace-busy;
+    in property <string> repair-reason;
+    in property <string> repair-detail;
+    in property <string> repair-path;
+    in property <[string]> repair-processes;
+    private property <string> unpair-serial;
+    private property <int> unpair-slot;
+    private property <string> unpair-id;
+    private property <string> unpair-session;
+    private property <string> unpair-name;
+    private property <string> picker-session;
+    callback forget(string,string,int,string);
+    callback slot-operation(string,string,int,string,string,string);
+    pure callback alias-byte-count(string) -> int;
+    private property <int> slot-unit;
+    private property <int> slot-index:-1;
+    private property <string> slot-kind;
+    private property <string> slot-pair;
+    private property <Receiver> slot-device;
+    private property <SlotRow> slot-row;
+    private property <Receiver> current-unit:root.receivers[root.slot-unit];
+    private property <SlotRow> current-slot:root.current-unit.slots[max(0,root.slot-index)];
+    private property <int> slot-focus-request;
+    private property <int> slot-focus-unit:-1;
+    private property <int> slot-focus-index:-1;
+    private property <string> slot-focus-kind;
+    private property <bool> slot-valid:root.route == "slots" && (!root.live || root.operations) &&
+        root.current-unit.connected && !root.current-unit.denied && !root.current-unit.pending &&
+        (root.slot-kind == "more" || (!root.current-unit.command-busy && !root.current-unit.pairing)) && root.current-unit.serial == root.slot-device.serial &&
+        root.current-unit.session-key == root.slot-device.session-key &&
+        (root.slot-kind == "forget-all" ? root.current-unit.bulk-count > 0 && root.slot-pair != "" && root.current-unit.bulk-signature == root.slot-pair :
+        root.slot-index >= 0 && root.current-slot.paired && root.current-slot.pair-id == root.slot-pair &&
+        (root.slot-kind != "replace" || !root.current-unit.first-free-only));
+    changed slot-valid => {if (!root.slot-valid && root.overlay == "slot-actions") {root.close-layer();}}
+    function open-slot-action(unit:int, index:int, kind:string) {
+        root.slot-unit=unit; root.slot-index=index; root.slot-kind=kind;
+        root.slot-device=root.receivers[unit];
+        if (kind == "pair-slot") {
+            if (index >= 0 && !root.slot-device.slots[index].paired && !root.slot-device.first-free-only &&
+                    !root.slot-device.pairing && !root.slot-device.command-busy) {
+                root.slot-operation(root.slot-device.serial,root.slot-device.session-key,index,"",kind,"");
+                root.focus-pair(unit,false);
+            }
+            return;
+        }
+        if (kind == "forget-all") {root.slot-pair=root.slot-device.bulk-signature;}
+        else {root.slot-row=root.slot-device.slots[index]; root.slot-pair=root.slot-row.pair-id;}
+        if (root.slot-valid) {slot-dialog.alias=root.slot-row.nickname; root.open-layer("slot-actions");}
+    }
+    in property <string> install-path;
+    in property <string> install-kind;
+    in property <string> install-version;
+    in property <string> busy-processes;
+    in property <[MenuChoice]> live-filter-options;
+    callback prepare-filter();
+    public pure function filter-caption(n: int) -> string {
+        return n == 0 ? @tr("workbench" => "全部接收器") : Words.dongle(root.receivers[n - 1].letter);
+    }
+    private property <string> source-label: root.operations ? @tr("workbench" => "真实设备") : @tr("workbench" => "真实设备 · 只读");
+    private property <string> driver-status: root.native-state == "starting" ? @tr("workbench" => "正在检测接收器") :
+        root.native-state == "error" ? @tr("workbench" => "读取器未连接，请从接收器菜单重试") :
+        root.native-state == "live" ? @tr("workbench" => "驱动遥测已连接") :
+        root.native-state == "stale" ? @tr("workbench" => "驱动遥测已过期") : @tr("workbench" => "驱动遥测未连接");
+    private property <string> install-status: root.native-state == "error" ? root.driver-status :
+        root.install-kind == "" ? @tr("workbench" => "正在检测") :
+        root.install-kind == "error" ? @tr("workbench" => "无法读取安装状态") :
+        root.install-path == "" ? @tr("workbench" => "未找到 SteamVR") :
+        root.install-kind == "lighthouse" ? "SteamVR Lighthouse" :
+        root.install-kind == "missing" ? @tr("workbench" => "未检测到驱动文件") :
+        "openhouse" + (root.install-version == "" ? "" : " v" + root.install-version);
+    in-out property <int> filter;
+    in-out property <string> route: "overview";
+    in-out property <bool> repair-removing;
+    in property <bool> supports-uninstall;
+    in property <string> repair-intent;
+    in property <string> checked-version;
+    in-out property <bool> demo-stock;
+    private property <bool> driver-page: WorkspaceRoutes.driver(root.route);
+    private property <bool> stock-driver: root.live ? root.install-kind=="lighthouse" : root.demo-stock;
+    private property <string> driver-action: root.route=="uninstall" ? @tr("Uninstall Driver") :
+        (root.live && root.repair-intent!="" ? root.repair-intent=="install" : root.stock-driver) ? @tr("Install Driver") : root.live && root.repair-intent=="update" ? @tr("Update Driver") : @tr("Reinstall Driver");
+    out property <bool> driver-running: root.repair-phase==RepairPhase.detecting || root.repair-phase==RepairPhase.rechecking ||
+        root.repair-phase==RepairPhase.closing || root.repair-phase==RepairPhase.backing-up || root.repair-phase==RepairPhase.writing || root.repair-phase==RepairPhase.verifying;
+    in-out property <RepairPhase> repair-phase: RepairPhase.idle;
+    in property <int> repair-percent: -1;
+    callback advance-repair();
+    callback install-repair();
+    in-out property <string> overlay;
+    changed overlay => {if (root.overlay != "") {root.layer-kind = root.overlay;}}
+    private property <string> layer-kind;
+    private property <int> origin-device;
+    private property <int> origin-slot;
+    private property <string> return-page: "overview";
+    private property <int> target-device;
+    private property <int> target-slot: -1;
+    private property <string> target-pair;
+    private property <string> restore-serial;
+    private property <int> restore-index: -1;
+    private property <int> count: live ? live-count : (receivers[0].connected ? 1 : 0) + (receivers[1].connected ? 1 : 0);
+    private property <bool> compact-nav: self.width <= 760px;
+    private property <length> rail-width: compact-nav ? 0px : max(nav.group-width, clamp(146px, self.width * 0.125, 185px));
+    changed compact-nav => {if (!root.compact-nav && root.overlay == "navigation") {root.close-layer();}}
+    private property <length> gutter: clamp(14px, self.width * 0.022, 36px);
+    private property <string> page-scroll-key;
+    private property <int> page-scroll-request;
+    callback choose-theme(int);
+    callback set-motion(bool);
+    callback set-scenario(int);
+    callback pair-action(string,string,int);
+    private property <int> pairing-unit;
+    private property <int> pair-focus-request;
+    private property <int> pair-focus-unit;
+    private property <bool> pair-focus-picker;
+    function focus-pair(unit:int, picker:bool) {
+        root.pair-focus-unit=unit; root.pair-focus-picker=picker; root.pair-focus-request+=1;
+    }
+    private property <length> menu-right;
+    private property <length> menu-bottom;
+    private property <bool> can-pick: receivers[pairing-unit].connected && !receivers[pairing-unit].denied
+        && !receivers[pairing-unit].command-busy && !receivers[pairing-unit].pairing && receivers[pairing-unit].paired < receivers[pairing-unit].slots.length;
+    changed can-pick => {if (!root.can-pick && root.overlay == "pair") {root.close-layer();}}
+    out property <bool> detail-connected: receivers[target-device].connected && !receivers[target-device].denied && (!live || (receivers[target-device].slots[target-slot].paired && receivers[target-device].slots[target-slot].pair-id == target-pair));
+    private property <int> repair-focus-request;
+    // Snapshot the displayed colours so a second selection continues from the current frame.
+    public function transition-theme(n: int) {
+        if (root.theme-index == n) {return;}
+        Style.previous = {bg:Style.bg, rail:Style.rail, panel:Style.panel, text:Style.ink, muted:Style.muted,
+            line:Style.line, accent:Style.accent, selected:Style.selected, one:Style.one, two:Style.two, danger:Style.danger, online:Style.online};
+        Style.start = animation-tick(); Style.blending = root.motion;
+        root.theme-index = n; Style.scheme = root.themes[n]; settle.restart();
+    }
+    settle := Timer { interval: max(1ms, Style.skin); running: false; triggered => {Style.blending = false; self.stop();} }
+    in-out property <string> queue-target;
+    public function show-queue(target: string) {
+        root.navigate("queue");
+        root.queue-target = target;
+    }
+    out property <string> navigation-route: root.route == "detail" ? root.return-page : root.route;
+    out property <bool> release-restart-busy: root.workspace-busy || root.work-active || root.tool-busy || Diagnostics5.exclusive ||
+        (root.scenario != 5 && (Firmware5.working || Firmware5.pending));
+    public function navigate(page: string) {
+        if (page == "queue") {root.queue-target = "";}
+        if (page != root.route) {
+            if (root.overlay == "radio-range" || root.overlay == "tool-options") {
+                root.close-layer();
+            }
+            if (root.driver-page && root.repair-phase == RepairPhase.complete) {root.repair-phase = RepairPhase.idle;}
+            root.route = page;
+            if (page == "board") {LinkBoard.act("refresh");}
+            if (root.tool-page) {root.refresh-tools();}
+            if (WorkspaceRoutes.driver(page)) {
+                back.take-focus();
+                if ((!root.live || root.operations) && (page!="uninstall" || !root.live || root.supports-uninstall) && !root.driver-running && (root.repair-removing!=(page=="uninstall") || root.repair-phase == RepairPhase.idle || (root.live && root.repair-phase == RepairPhase.complete))) {root.advance-repair();}
+            }
+        }
+        if (root.tool-page || page == "board" || page == "overview" || page == "slots") {nav.group = 0;}
+        if (page == "firmware") {nav.group = 0;}
+        if (WorkspaceRoutes.space(page)) {nav.group = 1;}
+        if (page == "maintenance" || WorkspaceRoutes.driver(page) || (WorkspaceRoutes.firmware(page) && page!="firmware")) {nav.group = 2;}
+        if (WorkspaceRoutes.diagnostics(page)) {nav.group = 3;}
+    }
+    public function show-spatial-slot(serial: string, index: int) {
+        root.filter = 0;
+        root.restore-serial = "";
+        root.navigate("slots");
+        root.restore-index = index;
+        root.restore-serial = serial;
+    }
+    function details(unit: int, index: int) {
+        root.restore-serial = ""; root.restore-index = -1;
+        root.target-device = unit; root.target-pair = root.receivers[unit].slots[index].pair-id;
+        root.target-slot = index; root.origin-device = root.target-device; root.origin-slot = index; root.return-page = root.route; root.navigate("detail"); back.take-focus();
+    }
+    public function go-back() {
+        if (root.route == "detail") {
+            root.navigate(root.return-page); root.restore-index = root.origin-slot; root.restore-serial = root.receivers[root.origin-device].serial;
+        } else if (root.driver-page) {root.navigate("maintenance");}
+    }
+    public function open-layer(kind: string) {
+        root.layer-kind = kind; root.overlay = kind;
+        if (kind == "appearance") {appearance.enter-panel();}
+        if (kind == "confirm" || kind == "unpair" || kind=="tune-confirm" || kind=="firmware-confirm") {dialog.enter-panel();}
+        if (kind == "slot-actions") {slot-dialog.enter-panel();}
+        if (kind == "tuning-help") {tune-help.enter-panel();}
+        if (kind == "navigation") {drawer-nav.focus-group();}
+        if (kind == "tool-options" || kind == "language" || kind == "scenario" || kind == "filter" || kind == "pair") {menu.enter-panel();}
+    }
+    public function close-layer() {
+        if (root.overlay == "") {return;}
+        if (root.overlay=="firmware-confirm") {Firmware5.cancel();}
+        root.overlay = "";
+        if (root.layer-kind == "tool-options" || root.layer-kind == "radio-range") { ToolMenus.anchor=""; }
+        if (root.layer-kind == "appearance") {theme-trigger.take-focus();}
+        if (root.layer-kind == "tuning-help") {ChannelData.help-return+=1;}
+        if (root.layer-kind == "navigation") {nav-button.focus();}
+        if (root.layer-kind == "scenario") {sources.take-focus();}
+        if (root.layer-kind == "filter") {filter-trigger.take-focus();}
+        if (root.layer-kind == "language") {root.language-focus-request += 1;}
+        if (root.layer-kind == "slot-actions") {
+            if (!root.current-unit.connected || root.current-unit.pending || root.current-unit.denied ||
+                root.current-unit.session-key != root.slot-device.session-key || root.current-unit.serial != root.slot-device.serial) {
+                filter-trigger.take-focus();
+            } else {
+                root.slot-focus-unit=root.slot-unit; root.slot-focus-index=root.slot-index;
+                root.slot-focus-kind=root.slot-kind; root.slot-focus-request += 1;
+            }
+        }
+        if (root.layer-kind == "pair") {root.focus-pair(root.pairing-unit,true);}
+        if (root.layer-kind == "confirm") {
+            if (root.repair-phase == RepairPhase.ready) {root.repair-focus-request += 1;}
+            else {back.take-focus();}
+        }
+    }
+    changed theme-index => { Style.scheme = root.themes[root.theme-index]; }
+    changed themes => {Style.scheme = root.themes[root.theme-index];}
+    changed motion => {Style.motion = root.motion; if (!root.motion) {Style.blending = false; settle.stop();}}
+    changed reduced => {Style.reduced = root.reduced;}
+    init => {Style.scheme = root.themes[root.theme-index]; all.focus();}
+    all := FocusScope {
+        key-pressed(e) => {
+            Style.keyboard-nav = true;
+            if (e.text == Key.Escape && root.overlay != "") { root.close-layer(); return accept; }
+            if (e.text == Key.Escape && (root.route == "detail" || root.driver-page)) { root.go-back(); return accept; }
+            // Page navigation also works while toolbar or sidebar controls own focus.
+            // The nearer table or scrollable takes the key first when it can move.
+            if (root.overlay == "" && !e.modifiers.alt && !e.modifiers.control && !e.modifiers.meta &&
+                (e.text == Key.PageDown || e.text == Key.PageUp || e.text == Key.Home || e.text == Key.End)) {
+                root.page-scroll-key=e.text; root.page-scroll-request+=1; return accept;
+            }
+            return reject;
+        }
+        base := FocusScope {
+            enabled: root.overlay == "";
+            TouchArea {pointer-event(e) => {if (e.kind == PointerEventKind.down) {Style.keyboard-nav = false;}}}
+            header := Rectangle { y: 0px; height: 58px; background: Style.panel; Rule { y: parent.height - 1px; }
+                HorizontalLayout { padding-left: 20px; padding-right: root.gutter; spacing: 14px;
+                    Rectangle {width: root.compact-nav ? 83px : 37px;
+                        Rectangle {visible: root.compact-nav; x: 0px; width: 32px; height: 30px; background: nav-button.hover ? Style.selected : Style.rail; border-radius: 7px;
+                            Icon {width: 17px; height: 17px; glyph: "M3 6h18 M3 12h18 M3 18h18"; ink: Style.accent;}
+                            nav-button := Hit {available: root.compact-nav; name: @tr("workbench" => "工作台导航"); act => {root.open-layer("navigation");}}}
+                        Image {x: parent.width - self.width; width: 37px; height: 37px; source: root.icon;}
+                    }
+                    Label { text: "PorkBellyHouse"; font-family: "Segoe UI"; font-size: 19px; font-weight: 700; letter-spacing: -0.8px; }
+                    Rectangle { horizontal-stretch: 1; }
+                    Rectangle { width: max(79px,theme-trigger.ideal-width); theme-trigger := DropTrigger { caption: @tr("workbench" => "主题"); theme-mark: true; expanded: root.overlay == "appearance"; activated => {root.open-layer("appearance");} } }
+                    Rectangle { width: max(130px,sources.ideal-width); sources := DropTrigger { available: !root.work-active && !root.workspace-busy && !Diagnostics5.exclusive; caption: @tr("workbench" => "接收器已连接  {}",root.count); status-mark: true; connected: root.count > 0; expanded: root.overlay == "scenario"; activated => {root.open-layer("scenario");} } }
+                }
+            }
+            nav := Sidebar { visible: !root.compact-nav; x: 0px; width: root.rail-width; y: 58px; height: parent.height - self.y - 24px; route: root.navigation-route; navigate(page) => {root.navigate(page);} }
+            stage := Rectangle {
+                x: root.rail-width + root.gutter; width: parent.width - self.x - root.gutter; y: 82px; height: parent.height - self.y - 24px;
+                PageHead { y: 0px;stack-summary:root.route=="repeater" && stage.width<850px;
+                    heading: root.page-title;
+                    summary: root.route=="board" ? "" : root.route=="firmware" ? @tr("{} receivers · USB maintenance",Firmware5.hosts.length) : root.route=="repeater" ? RepeaterView.summary : root.tool-page ? root.tool-summary : root.route == "settings" ? @tr("workbench" => "工作台偏好") : root.route == "overview" ? (root.scenario == 4 ? @tr("workbench" => "2 只接收器   ·   A 读取受限") : @tr("workbench" => "{} 只接收器   ·   {} 个已配对槽位   ·   {} 台在线",root.count, root.live ? root.live-paired : (root.receivers[0].connected ? root.receivers[0].paired : 0) + (root.receivers[1].connected ? root.receivers[1].paired : 0),root.live ? root.live-online : root.receivers[0].online + root.receivers[1].online)) :
+                        root.route == "slots" ? @tr("workbench" => "按接收器分组 · 槽位从 00 开始") :
+                        root.route == "detail" ? Words.dongle(root.receivers[root.target-device].letter) + "  ·  " + @tr("Slot {}",root.receivers[root.target-device].slots[max(0,root.target-slot)].label) :
+                        root.route == "maintenance" ? @tr("workbench" => "SteamVR 驱动与硬件工具") : WorkspaceRoutes.contains(root.route) ? WorkspaceRoutes.subtitle(root.route) : root.live ? root.source-label : "SteamVR  ·  v" + root.version;
+                    if root.route=="firmware" && !root.live: ToolSelect { label:@tr("Simulation scenario");choices:Firmware5.working ? [] : Firmware5.scenes;caption:Firmware5.scene-label; }
+                    if root.route=="timing": TimingHeader {trigger(id)=>{root.tool-action(id);}}
+                    if root.route=="repeater" && RepeaterView.show-scenes: RepeaterHeader {trigger(id)=>{root.tool-action(id);}}
+                    Rectangle { visible: root.route != "board" && root.route != "settings" && !root.tool-page && !WorkspaceRoutes.contains(root.route); width: root.route == "board" || root.tool-page || WorkspaceRoutes.contains(root.route) ? 0px : root.route == "overview" || root.route == "slots" ? max(127px,filter-trigger.ideal-width) : max(112px,back.min-width);
+                    filter-trigger := DropTrigger { visible: root.route == "slots" || root.route == "overview"; caption: root.filter-caption(root.filter); expanded: root.overlay == "filter"; activated => {root.prepare-filter(); root.open-layer("filter");} }
+                    back := Action { visible: root.route == "detail" || root.driver-page; caption: root.driver-page ? @tr("workbench" => "‹  维护首页") : @tr("workbench" => "‹  返回列表"); activated => {root.go-back();} }
+                    }
+                    if root.route=="board" && !root.board-wrap-toolbar: Rectangle {
+                        width:board-filters.preferred-width;
+                        board-filters:=BoardControls { y:(parent.height - self.height)/2; }
+                    }
+                }
+                for view in ["overview","board","slots","detail","maintenance","repair","uninstall","settings","radio","channels","timing","repeater","firmware","flash","restore","queue","converter","devices","bases","room","log","reports","capture","advanced"]: Layer {
+                    x: 0px; y: 60px; width: parent.width + root.gutter; height: parent.height - self.y; opened: root.route == view;
+                    clip: true;
+                    private property <bool> maintenance-view: view == "maintenance" || WorkspaceRoutes.driver(view);
+                    property <bool> tuning-view: view=="radio" || view=="channels" || view=="timing" || view=="repeater";
+
+                    body := ScrollSurface {
+                        property <bool> showing: parent.visible;
+                        enabled:parent.opened; x:0px; y:parent.offset; width:parent.width;
+                        height:parent.height - self.y - (parent.maintenance-view ? 46px : 0px);
+                        natural-height:content.preferred-height; drag-content:false;
+                        private property <int> shortcut:root.page-scroll-request;
+                        changed shortcut => {if (root.route == view) {self.scroll-by-key(root.page-scroll-key,false);}}
+                        content := VerticalLayout {x:0px; y:0px; width:stage.width; height:self.preferred-height; alignment:start; spacing:12px; padding-bottom:16px;
+                            if view == "overview" || view == "slots": VerticalLayout { spacing: 12px; alignment: start;
+                                for unit[i] in root.receivers: Rectangle {
+                                    property <bool> included: unit.connected && (root.filter == 0 || root.filter == i+1);
+                                    visible: included; height: included ? ((unit.denied || unit.pending) ? 108px : card.height) : 0px; clip: true;
+                                    if unit.denied || unit.pending: Panel {VerticalLayout { padding: 15px;
+                                        Label {text: root.live ? Words.dongle(unit.letter) + "  ·  " + unit.serial : @tr("workbench" => "{}  ·  无读取权限",Words.dongle(unit.letter)); font-size: 17px; font-weight: 650;}
+                                        HorizontalLayout {Muted {text: unit.pending ? @tr("workbench" => "正在读取接收器信息") : @tr("workbench" => "USB 已连接，槽位与指标暂不可读。"); horizontal-stretch: 1;}
+                                            if !root.live: Action {caption: @tr("workbench" => "模拟恢复权限"); activated => {root.set-scenario(0);}}}
+                                    }}
+                                    card := ReceiverCard { visible: !unit.denied && !unit.pending; read-only: root.live && !root.operations; simulated: !root.live; device: unit; second: i==1; slot-page: view == "slots"; page-active: root.route == view;
+                                        empty-default: root.empty-choice((root.live ? "usb/" : "demo/") + self.device.serial, view == "slots", root.empty-revision);
+                                        remember-empty(shown) => {root.remember-empty((root.live ? "usb/" : "demo/") + self.device.serial,view == "slots",shown);} expand-first: root.expand-first;
+                                        return-serial: root.restore-serial; return-slot: root.restore-index;
+                                        choosing-slot: root.overlay == "pair" && root.pairing-unit == i;
+                                        pair-focus-request: root.pair-focus-unit == i ? root.pair-focus-request : 0;
+                                        pair-focus-picker:root.pair-focus-picker;
+                                        action-focus-request:view == "slots" && root.slot-focus-unit == i ? root.slot-focus-request : 0;
+                                        action-focus-slot:root.slot-focus-index; action-focus-kind:root.slot-focus-kind;
+                                        slot-action(index,kind) => {root.open-slot-action(i,index,kind);}
+                                        details(serial,n) => {root.details(i,n);} pair(action,slot) => {root.pair-action(unit.serial, action, slot);}
+                                        pick-target(right,bottom) => {root.pairing-unit = i; root.picker-session = unit.session-key; root.menu-right = right; root.menu-bottom = bottom; root.open-layer("pair");} }
+                                }
+                                if root.count == 0 || (root.filter > 0 && !root.receivers[root.filter - 1].connected): Panel {
+                                    height: 144px; VerticalLayout { padding: 20px; alignment: center; spacing: 7px;
+                                        Label { text: root.count == 0 ? @tr("No dongle") : @tr("workbench" => "所选接收器已断开"); font-size: 19px; font-weight: 650; }
+                                        Muted { text: root.live ? (root.native-state == "error" || root.native-state == "starting" ? root.driver-status : @tr("workbench" => "请连接 Doorman USB 接收器。")) : @tr("workbench" => "可从右上角接收器菜单恢复模拟连接。"); }
+                                        HorizontalLayout { alignment: start; Action {caption: @tr("workbench" => "打开安装与维护"); activated => {root.navigate("maintenance");}} }
+                                    }
+                                }
+                            }
+                            if view=="board" && root.route=="board": BoardPage {narrow:root.board-narrow;wrap-toolbar:root.board-wrap-toolbar;}
+                            if view=="radio" && root.route=="radio" && root.tool-has-devices: RadioPage {compact:root.compact-nav; blocks:root.tool-blocks;trigger(id)=>{root.tool-action(id);} scroll-page(dx,dy)=>{return body.scroll-by-delta(dx,dy);}}
+                            if view=="channels" && root.tool-has-devices: ChannelPage {english:root.language-index==1;available-width:stage.width;viewport-width:root.width;blocks:root.tool-blocks;trigger(id)=>{root.tool-action(id);}}
+                            if view=="timing" && root.tool-has-devices: TimingPage {available-width:stage.width;blocks:root.tool-blocks;trigger(id)=>{root.tool-action(id);}}
+                            if view=="repeater" && root.tool-has-devices: RepeaterPage {blocks:root.tool-blocks;trigger(id)=>{root.tool-action(id);}}
+                            if view==root.route && root.tool-page: ReceiverTools {visible:root.tool-feedback.length>0 || self.preferred-height>0px;scope:view=="channels"?view+ChannelData.tab:view;blocks:root.tool-feedback;trigger(id)=>{root.tool-action(id);}}
+                            if view == "settings": SettingsPage { live: root.live; operations: root.operations;
+                                busy:root.release-restart-busy;
+                                language-name: root.language-choices[root.language-index].label; choosing-language: root.overlay == "language";
+                                version: root.version; expand-first: root.expand-first; slot-empty: root.slot-empty; overview-empty: root.overview-empty;
+                                focus-request: root.language-focus-request;
+                                pick-language(right,bottom) => {root.menu-right = right; root.menu-bottom = bottom; root.open-layer("language");}
+                                set-options(first,slots,overview) => {root.set-slot-options(first,slots,overview);}
+                            }
+                            if view == "detail": DetailPage {can-unpair: !root.live || root.operations;
+                                firmware(target) => {root.show-queue(target);}
+                                spatial(serial) => {root.navigate("devices"); Spatial5.act("select",serial,"");}
+                                unpair => {
+                                    root.unpair-serial = root.receivers[root.target-device].serial;
+                                    root.unpair-session = root.receivers[root.target-device].session-key;
+                                    root.unpair-slot = root.target-slot;
+                                    root.unpair-id = root.target-pair;
+                                    root.unpair-name = root.receivers[root.target-device].slots[root.target-slot].device;
+                                    root.open-layer("unpair");
+                                }
+                                receivers: root.receivers; selected-device: root.target-device; selected-slot: root.target-slot;
+                                select(unit,slot) => {root.target-device = unit; root.target-pair = root.receivers[unit].slots[slot].pair-id; root.target-slot = slot;}}
+
+                            if view == "maintenance": RackPage { navigate(p) => {root.navigate(p);} }
+                            if body.showing && WorkspaceRoutes.firmware(view): Firmware5Page {route:view;scroll-page(dx,dy)=>{return body.scroll-by-delta(dx,dy);} queue-target:root.queue-target; clear-target=>{root.queue-target="";}}
+                            if body.showing && WorkspaceRoutes.space(view): Spatial5Page {route:view;}
+                            if body.showing && WorkspaceRoutes.diagnostics(view): Diagnostics5Page {route:view;}
+                            if WorkspaceRoutes.driver(view) && root.live && (!root.operations || (view=="uninstall" && !root.supports-uninstall)): InstallInspection {
+                                status: root.install-status; path: root.install-path; busy: root.busy-processes;
+                                checking: root.native-state == "starting"; active: root.route == view;
+                                unavailable: root.install-kind == "error" || root.native-state == "error";
+                                version: root.version;
+                            }
+                            if WorkspaceRoutes.driver(view) && (!root.live || (root.operations && (view!="uninstall" || root.supports-uninstall))) && root.repair-removing!=(view=="uninstall"): Panel {
+                                height:106px;
+                                HorizontalLayout {padding:16px;spacing:12px;
+                                    Muted {horizontal-stretch:1;wrap:word-wrap;text:root.driver-running ? @tr("Another driver task is running.") : @tr("Check the installed driver before continuing.");}
+                                    Action {caption:root.driver-running ? @tr("View active task") : @tr("Check driver"); activated=>{
+                                        if (root.driver-running) {root.navigate(root.repair-removing?"uninstall":"repair");} else {root.advance-repair();}
+                                    }}
+                                }
+                            }
+                            if WorkspaceRoutes.driver(view) && root.repair-removing==(view=="uninstall") && (!root.live || (root.operations && (view!="uninstall" || root.supports-uninstall))): RepairPage {
+                                removing:view=="uninstall"; action-label:root.driver-action;
+                                cleanup:root.live && root.repair-intent=="cleanup";
+                                installed:root.live ? (root.checked-version=="" ? root.install-status : "openhouse v"+root.checked-version) : root.demo-stock ? "SteamVR Lighthouse" : "PorkBellyHouse v"+root.version;
+                                live: root.live; reason: root.repair-reason; diagnostic: root.repair-detail; path: root.repair-path; live-processes: root.repair-processes;short-window: root.height < 610px; focus-request: root.repair-focus-request; version: root.version; phase: root.repair-phase; percent: root.repair-percent; page-active: root.route == view;
+                                confirming: root.overlay == "confirm"; advance => {root.advance-repair();} confirm => {root.open-layer("confirm");} home => {root.navigate("maintenance");}}
+                        }
+                    }
+                    if view == "maintenance" || WorkspaceRoutes.driver(view): InstallLocation {
+                        x: 0px; y: parent.height - self.height; width: parent.width - root.gutter;
+                        live: root.live; stock:root.demo-stock; status: root.install-status; path: root.install-path;
+                        version: root.version;
+                    }
+                }
+            }
+            Rectangle {y: parent.height - 24px; height: 24px; background: Style.panel; Rule {y: 0px;}
+                HorizontalLayout {padding-left: 20px; padding-right: 20px; spacing: 10px;
+                    Rectangle {width: 6px; Rectangle {width: 6px; height: 6px; border-radius: 3px; background: root.count > 0 ? Style.one : Style.muted;}}
+                    Muted {text: root.count > 0 ? @tr("Dongle connected") : @tr("workbench" => "接收器未连接"); font-size: 11px;}
+                    Muted {text: "v" + root.version; font-size: 11px;}
+                    Rectangle {horizontal-stretch: 1;}
+                    Muted {text: root.live ? root.driver-status + "   ·   " + root.source-label : @tr("workbench" => "模拟数据"); font-size: 11px;}
+                }
+            }
+        }
+        veil := Layer { opened: root.overlay != "";
+            background: root.layer-kind == "confirm" || root.layer-kind == "unpair" || root.layer-kind=="tune-confirm" || root.layer-kind=="firmware-confirm" || root.layer-kind=="tuning-help" || root.layer-kind=="slot-actions" ? #101b2b80 : transparent;
+            TouchArea { clicked => {Style.keyboard-nav = false; if (root.overlay != "") {root.close-layer();}} }
+            tune-help := TuningHelpDialog {visible:root.layer-kind=="tuning-help";width:min(490px,parent.width - 32px);available-height:parent.height - 32px;
+                x:(parent.width - self.width)/2;y:(parent.height - self.height)/2 + veil.offset;close=>{root.close-layer();}}
+            FloatingPanel {visible: root.layer-kind == "navigation"; x: 12px; y: 53px + veil.offset; width: max(210px,drawer-nav.group-width); height: min(600px,parent.height - 70px);
+                drawer-nav := Sidebar {x: 1px; y: 1px; width: parent.width - 2px; height: parent.height - 2px; border-radius: 11px;
+                    group <=> nav.group; route: nav.route;
+                    navigate(page) => {root.navigate(page); root.close-layer();}}
+            }
+            appearance := Appearance { visible: root.layer-kind == "appearance";
+                width: min(534px,parent.width - 28px); x: parent.width - self.width - root.gutter; y: 67px + veil.offset; height: min(parent.height - 77px, self.natural-height);
+                themes: root.themes; current: root.theme-index;
+                pick(n) => {root.choose-theme(n);} motion-change => {root.set-motion(!root.motion);} close => {root.close-layer();} }
+            menu := ChoiceMenu {
+                private property <bool> picking: root.layer-kind == "pair";
+                private property <bool> language-menu: root.layer-kind == "language";
+                private property <bool> tool-menu: root.layer-kind == "tool-options";
+                slot-targets: picking; max-height-available: parent.height - 18px;
+                visible: picking || language-menu || tool-menu || root.layer-kind == "scenario" || root.layer-kind == "filter"; width: max(192px,self.heading-width);
+                x: picking || language-menu || tool-menu ? clamp(8px,root.menu-right - self.width,parent.width - self.width - 8px) :
+                    parent.width - self.width - root.gutter;
+                y: (picking || language-menu || tool-menu ? clamp(8px,root.menu-bottom + 5px + self.height <= parent.height - 8px ?
+                    root.menu-bottom + 5px : root.menu-bottom - 33px - self.height,parent.height - self.height - 8px)
+                    : root.layer-kind == "filter" ? 127px : 52px) + veil.offset;
+                heading: picking ? Words.dongle(root.receivers[root.pairing-unit].letter) + " · " + @tr("workbench" => "选择配对槽位") : "";
+                choices: tool-menu ? root.tool-menu-choices : language-menu ? root.language-choices : picking ? root.receivers[root.pairing-unit].pair-choices : root.layer-kind == "filter" ?
+                    root.live ? root.live-filter-options : [{value:0,label:@tr("workbench" => "全部接收器")},{value:1,label:Words.dongle("A")},{value:2,label:Words.dongle("B")}] :
+                    root.live ? [{value:5,label:root.source-label},{value:0,label:@tr("workbench" => "模拟数据")}] :
+                    [{value:0,label:@tr("workbench" => "模拟数据") + " · " + @tr("workbench" => "连接 A 和 B")},{value:1,label:@tr("workbench" => "仅连接 A")},{value:2,label:@tr("workbench" => "仅连接 B")},{value:3,label:@tr("workbench" => "全部断开")},{value:4,label:@tr("workbench" => "A 无读取权限")},{value:5,label:root.source-label}];
+                current: tool-menu ? root.tool-menu-current : language-menu ? root.language-index : picking ? -1 : root.layer-kind == "filter" ? root.filter : root.scenario;
+                choose(value) => {
+                    if (root.overlay == "tool-options") {
+                        if (root.route=="board") {LinkBoard.act(root.tool-menu-actions[value]);}
+                        else if (WorkspaceRoutes.diagnostics(root.route)) {Diagnostics5.act(root.tool-menu-actions[value]);}
+                        else if (WorkspaceRoutes.firmware(root.route)) { Firmware5.act(root.tool-menu-actions[value],""); }
+                        else {root.tool-action(root.tool-menu-actions[value]);}
+                    }
+                    else if (root.overlay == "language") {root.choose-language(value);}
+                    else if (root.overlay == "pair" && root.can-pick && root.picker-session == root.receivers[root.pairing-unit].session-key) {root.pair-action(root.receivers[root.pairing-unit].serial,"start",value);}
+                    else if (root.overlay == "filter") {root.filter = value;}
+                    else if (root.overlay == "scenario") {root.set-scenario(value);}
+                    root.close-layer();
+                }
+            }
+            range-picker := RadioRangePicker {
+                visible: root.layer-kind == "radio-range"; width:min(348px,parent.width - 20px);
+                x:clamp(root.menu-right - self.width,10px,parent.width - self.width - 10px);
+                y:clamp(root.menu-bottom + self.height + 8px <= parent.height ? root.menu-bottom + 5px :
+                    root.menu-bottom - 40px - self.height,6px,parent.height - self.height - 6px) + veil.offset;
+                presets:root.tool-menu-choices; current:root.radio-window;
+                parse(h,m,s) => {return root.parse-radio-duration(h,m,s);}
+                cancel => {root.close-layer();}
+                apply(seconds) => {
+                    if (root.overlay == "radio-range") {
+                        root.close-layer();
+                        root.tool-action("[\"window\",\"\",\"" + seconds + "\"]");
+                    }
+                }
+            }
+            slot-dialog := SlotDialog {
+                visible:root.layer-kind == "slot-actions"; width:min(450px,parent.width - 32px);
+                x:(parent.width - self.width)/2; y:(parent.height - self.height)/2 + veil.offset;
+                device:root.slot-device; record:root.slot-row; kind:root.slot-kind; simulated:!root.live;
+                valid:root.slot-valid && !root.current-unit.command-busy && !root.current-unit.pairing;
+                online:root.current-slot.online; byte-count:root.alias-byte-count(self.alias);
+                cancel => {root.close-layer();}
+                submit(action,value) => {
+                    if (root.overlay == "slot-actions" && root.slot-valid && !root.current-unit.command-busy && !root.current-unit.pairing &&
+                        ((action != "identify" && action != "off") || root.current-slot.online)) {
+                        root.close-layer();
+                        root.slot-operation(root.slot-device.serial,root.slot-device.session-key,root.slot-index,root.slot-pair,action,value);
+                        if (action == "forget" || action == "forget-all" || action == "replace") {
+                            root.focus-pair(root.slot-unit,false);
+                        }
+                    }
+                }
+            }
+            dialog := ConfirmDialog { property<bool> firmware-confirm:root.layer-kind=="firmware-confirm";
+                tuning: root.layer-kind=="tune-confirm" || firmware-confirm;
+                affirmative:firmware-confirm ? Firmware5.confirm-label : root.layer-kind=="confirm" && root.repair-removing ? @tr("Confirm uninstall") : "";
+                removing:root.repair-removing;driver-action:root.driver-action;
+                firmware-icon:firmware-confirm;
+                firmware-facts:firmware-confirm ? root.firmware-confirm-facts : [];
+                prompt:firmware-confirm ? Firmware5.prompt : root.tool-prompt;
+                target:firmware-confirm ? Firmware5.target : root.tool-target;
+                explanation:firmware-confirm ? Firmware5.explanation : root.tool-explanation; version: root.version; live: root.live; path: root.repair-path;
+                unpair: root.layer-kind == "unpair"; device: root.unpair-name; slot: root.unpair-slot; serial: root.unpair-serial;
+                visible: root.layer-kind == "confirm" || root.layer-kind == "unpair" || root.layer-kind=="tune-confirm" || self.firmware-confirm; width: min(460px,parent.width - 32px);
+                x: (parent.width - self.width)/2; y: (parent.height - self.height)/2 + veil.offset;
+                cancel => {root.close-layer();}
+                confirm => {if (root.overlay=="firmware-confirm") {Firmware5.confirm();root.close-layer();} else if (root.overlay=="tune-confirm") {root.close-layer();root.tool-action("[\"confirm\",\"\",\"\"]");} else if (root.overlay == "confirm" && root.driver-page && root.repair-removing==(root.route=="uninstall") && root.repair-phase == RepairPhase.ready) {root.install-repair(); root.close-layer();} else if (root.overlay == "unpair") {root.close-layer(); root.forget(root.unpair-serial,root.unpair-session,root.unpair-slot,root.unpair-id);}} }
+        }
+    }
+}
