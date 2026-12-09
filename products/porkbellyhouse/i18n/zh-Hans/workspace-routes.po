@@ -1,0 +1,148 @@
+msgid ""
+msgstr ""
+"Content-Type: text/plain; charset=UTF-8\n"
+"Language: zh-Hans\n"
+
+msgid "Receiver update queue"
+msgstr "接收器更新队列"
+
+msgid "Device converter"
+msgstr "设备转换器"
+
+msgid "Diagnostic reports"
+msgstr "故障报告"
+
+msgid "Advanced tools"
+msgstr "高级工具"
+
+msgid "Hardware serial numbers"
+msgstr "按硬件序列号识别设备"
+
+msgid "Top view · metres"
+msgstr "俯视图 · 米"
+
+msgid "Receiver, device radio and repeater firmware"
+msgstr "接收器本体、设备无线电与中继器"
+
+msgid "Current driver session"
+msgstr "当前驱动会话"
+
+msgid "Raw USB capture and session recording"
+msgstr "原始 USB 数据与会话记录"
+
+msgid "Local tools"
+msgstr "本机工具"
+
+msgid "Install or Update Driver"
+msgstr "安装或更新驱动"
+
+msgid "Install, update or reinstall the SteamVR driver"
+msgstr "安装、更新或重新安装 SteamVR 驱动"
+
+msgid "Change a USB device between tracker and controller roles"
+msgstr "在追踪器与控制器角色之间转换 USB 设备"
+
+msgid "USB tracker and controller roles"
+msgstr "USB 追踪器与控制器角色"
+
+msgid "Another driver task is running."
+msgstr "另一项驱动维护任务正在执行。"
+
+msgid "View active task"
+msgstr "查看当前任务"
+
+msgid "Check the installed driver before continuing."
+msgstr "请先检查已安装的驱动。"
+
+msgid "Check driver"
+msgstr "检查驱动"
+
+msgid "Uninstall complete"
+msgstr "卸载完成"
+
+msgid "Restoring the original driver"
+msgstr "正在恢复原版驱动"
+
+msgid "Original driver backup found. Ready to restore."
+msgstr "已找到原版驱动备份，可以开始恢复。"
+
+msgid "SteamVR already uses its original Lighthouse driver."
+msgstr "检测到 SteamVR 已在使用原版 Lighthouse 驱动。"
+
+msgid "The original Lighthouse driver has been restored and verified."
+msgstr "原版 Lighthouse 驱动已恢复并通过校验。"
+
+msgid "Current: {}   →   Target: {}"
+msgstr "当前：{}   →   目标：{}"
+
+msgid "Confirm {}?"
+msgstr "确认{}？"
+
+msgid "Confirm uninstall"
+msgstr "确认卸载"
+
+msgid "Restore the original SteamVR driver and remove the installed driver integration."
+msgstr "将恢复 SteamVR 原版驱动，并移除随驱动安装的组件。"
+
+msgid "The driver will be installed and verified."
+msgstr "确认后将安装驱动并校验结果。"
+
+msgid "Connect the base station"
+msgstr "连接基站"
+
+msgid "Connect the receiver"
+msgstr "连接接收器"
+
+msgid "Connect the wireless device"
+msgstr "连接无线设备"
+
+msgid "Choose a target device"
+msgstr "选择目标设备"
+
+msgid "Select a device to restore its original firmware."
+msgstr "选择需要恢复原厂固件的设备。"
+
+msgid "Select the device you want to install or update."
+msgstr "选择要安装或更新固件的设备。"
+
+msgid "Tracker or controller"
+msgstr "追踪器或控制器"
+
+msgid "Connected receivers"
+msgstr "已连接的接收器"
+
+msgid "No stock image available"
+msgstr "无可用原厂镜像"
+
+msgid "Connect a tracker or controller"
+msgstr "连接追踪器或控制器"
+
+msgid "Connect the tracker or controller by USB. Detect it to read its current role and choose the new role."
+msgstr "用 USB 连接追踪器或控制器，点击「检测 USB 设备」读取当前角色，再选择要转换的角色。"
+
+msgid "Current role: {}"
+msgstr "当前角色：{}"
+
+msgid "The original configuration is backed up before conversion. The new role is verified afterwards."
+msgstr "转换前会备份原配置，转换完成后会重新读取并核对角色。"
+
+msgid "Checking backup"
+msgstr "检查备份"
+
+msgid "Checking the installed driver and the original SteamVR backup."
+msgstr "正在检查已安装的驱动和 SteamVR 原版驱动备份。"
+
+msgid "SteamVR already restored the driver. Remove the remaining integration."
+msgstr "SteamVR 已恢复原版驱动，可以清理剩余的安装组件。"
+
+msgid "Live positions · metres"
+msgstr "实时位置 · 米"
+
+msgid "3D room view"
+msgstr "三维房间视图"
+
+msgid "Fit view"
+msgstr "重置视角"
+
+msgid "Drag to orbit · Scroll to zoom"
+msgstr "拖动旋转 · 滚轮缩放"

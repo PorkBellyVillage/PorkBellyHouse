@@ -1,0 +1,61 @@
+import { Style, Icon, Label, Rule } from "design.slint";
+
+export component StepTrack inherits Rectangle {
+    in property <[string]> steps;
+    in property <int> current-index;
+    in property <bool> complete;
+    in property <bool> failed;
+    in property <bool> compact;
+
+    private property <length> inset: compact ? 15px : 22px;
+    private property <length> inner-width: max(0px,self.width - 2 * inset);
+    private property <int> capacity: max(1,floor(inner-width / 105px));
+    private property <int> rows: ceil(steps.length / capacity);
+    private property <length> row-height: compact ? 54px : 85px;
+    private property <int> current: complete ? steps.length - 1 : current-index;
+    height: rows * row-height;
+
+    for r in root.rows: row := Rectangle {
+        x: root.inset; y: r * root.row-height; width: root.inner-width; height: root.row-height;
+        // Balance rows so a lone trailing step does not occupy a new row unnecessarily.
+        private property <int> first: floor(r * root.steps.length / root.rows);
+        private property <int> count: floor((r + 1) * root.steps.length / root.rows) - first;
+        if row.count > 1: Rectangle {
+            height: 1px; background: Style.line;
+            Rectangle {
+                private property <float> progress: clamp((root.current - row.first) / max(1,row.count - 1),0,1);
+                animate progress {duration: Style.travel ? Style.enter : 0ms; easing: ease-out;}
+                x: 0px; width: parent.width * progress; background: Style.one.mix(Style.line,36%);
+            }
+        }
+        for col in row.count: node := Rectangle {
+            private property <int> index: row.first + col;
+            private property <bool> current: index == root.current;
+            private property <bool> done: root.complete || index < root.current;
+            private property <length> leading: col > 0 ? 8px : 0px;
+            private property <length> trailing: col + 1 < row.count ? 8px : 0px;
+            private property <length> badge-size: root.compact ? 26px : 29px;
+            private property <length> text-start: leading + badge-size + 8px;
+            // Keep a visible connector even when a translated label needs to wrap.
+            private property <length> max-width-per-node: max(0px,row.width / row.count - (row.count > 1 ? 8px : 0px));
+            width: min(max-width-per-node, text-start + caption.preferred-width + trailing);
+            // First and last labels meet the padding. A single label sits at the midpoint.
+            x: (row.width - self.width) * (row.count == 1 ? 0.5 : col / max(1,row.count - 1));
+            height: parent.height; background: Style.panel;
+            Rectangle {
+                x: node.leading; width: node.badge-size; height: self.width; border-radius: self.width / 2;
+                background: node.current ? (root.complete ? Style.one : root.failed ? Style.danger : Style.accent) :
+                    node.done ? Style.one.mix(Style.panel,11%) : Style.rail;
+                if node.done: Icon {width: 17px; height: 17px; ink: node.current ? Style.panel : Style.one; glyph: "M4 12l5 5L20 6";}
+                if node.current && root.failed: Icon {width: 16px; height: 16px; ink: Style.panel; glyph: "M5 5l14 14m0-14L5 19";}
+                if !node.done && !(node.current && root.failed): Label {text: node.index + 1; horizontal-alignment: center; font-weight: 650; color: node.current ? Style.bg : Style.muted;}
+            }
+            caption := Label {
+                x: node.text-start; width: parent.width - self.x - node.trailing;
+                text: root.steps[node.index]; font-size: root.compact ? 13px : 14px;
+                font-weight: node.current ? 700 : 550; color: node.current ? Style.ink : Style.muted; wrap: word-wrap;
+            }
+        }
+    }
+    if root.rows > 0: Rule {y: parent.height - 1px;}
+}

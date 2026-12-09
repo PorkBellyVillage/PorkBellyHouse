@@ -1,0 +1,110 @@
+import { Style, Label, Muted, Icon } from "design.slint";
+
+export enum ProgressKind { busy, waiting, ready, progress, attention, success, warning, failed, cancelled }
+
+export component TaskProgress inherits Rectangle {
+    in property <ProgressKind> kind;
+    in property <string> caption;
+    // A negative value means the job has not reported a measurable total.
+    in property <int> percent: -1;
+    in property <bool> active: true;
+    in property <bool> compact;
+    out property <color> tone: kind == ProgressKind.failed ? Style.danger :
+        kind == ProgressKind.success || kind == ProgressKind.ready ? Style.one :
+        kind == ProgressKind.warning || kind == ProgressKind.attention ? Style.two :
+        kind == ProgressKind.waiting || kind == ProgressKind.cancelled ? Style.muted : Style.accent;
+    private property <bool> measured: kind == ProgressKind.progress && percent >= 0;
+    private property <bool> busy: kind == ProgressKind.busy || (kind == ProgressKind.progress && !measured);
+    private property <float> fraction: clamp(percent / 100, 0, 1);
+    private property <float> check: kind == ProgressKind.success ? 1 : 0;
+    private property <float> drawn: active && Style.travel ? check : 1;
+    animate fraction {duration: active && Style.travel ? Style.feedback : 0ms; easing: ease-out;}
+    animate check {duration: active && Style.travel ? Style.enter * 2 : 0ms; easing: ease-out;}
+    private property <duration> caption-start;
+    changed caption => {
+        if (root.active && Style.motion) { root.caption-start = animation-tick(); reveal.restart(); }
+    }
+    reveal := Timer {running: false; interval: max(1ms,Style.enter); triggered => { self.stop(); } }
+    height: lane.height + 3px + caption-label.preferred-height;
+    lane := Rectangle {
+        y: 0px; width: min(parent.width,root.compact ? 80px : 116px); height: root.compact ? 17px : 20px;
+        if root.busy || root.measured: Rectangle {
+            height: 3px; border-radius: 2px; background: root.tone.with-alpha(20%);
+            Rectangle {
+                width: parent.width * (root.busy ? 0.32 : root.active && Style.travel ? root.fraction : clamp(root.percent / 100,0,1)); height: parent.height; border-radius: 2px;
+                x: root.busy ? (parent.width - self.width) * (root.active && Style.travel ?
+                    (1 - cos(360deg * (animation-tick() / 3300ms))) / 2 : 0.5) : 0px;
+                background: root.tone;
+            }
+        }
+        if !root.busy && !root.measured: Rectangle {
+            for side in 2: Rectangle {
+                width: (parent.width - 23px)/2; height: 2px; border-radius: 1px;
+                x: side == 0 ? 0px : parent.width - self.width;
+                background: root.tone.with-alpha(root.kind == ProgressKind.success ? 55% : 27%);
+            }
+            if root.kind == ProgressKind.success: Path {
+                width: 16px; height: 16px; viewbox-width: 24; viewbox-height: 24; stroke: root.tone; stroke-width: 1.8px;
+                MoveTo { x: 4; y: 12; }
+                LineTo { x: 4 + 5 * min(1,root.drawn * 3); y: 12 + 5 * min(1,root.drawn * 3); }
+                LineTo { x: 4 + 5 * min(1,root.drawn * 3) + 11 * max(0,(root.drawn * 3 - 1)/2);
+                    y: 12 + 5 * min(1,root.drawn * 3) - 11 * max(0,(root.drawn * 3 - 1)/2); }
+            }
+            if root.kind != ProgressKind.success: Icon {
+                width: 16px; height: 16px; ink: root.tone;
+                glyph: root.kind == ProgressKind.waiting ? "M8 6v12m8-12v12" :
+                    root.kind == ProgressKind.ready ? "M17 12a5 5 0 1 1-10 0 5 5 0 1 1 10 0" :
+                    root.kind == ProgressKind.failed ? "M5 5l14 14m0-14L5 19" :
+                    root.kind == ProgressKind.cancelled ? "M6 6h12v12H6z" : "M12 3l9 16H3z M12 9v4m0 2v2";
+            }
+        }
+    }
+    caption-label := Label {
+        y: lane.height + 3px; width: parent.width; height: self.preferred-height; wrap: word-wrap;
+        text: root.measured ? @tr("workbench" => "{} · {}%",root.caption,clamp(root.percent,0,100)) : root.caption;
+        opacity: root.active && Style.motion && reveal.running ?
+            0.45 + 0.55 * clamp((animation-tick() - root.caption-start) / max(1ms,Style.enter),0,1) : 1;
+        color: root.tone; font-size: root.compact ? 11px : 13px; font-weight: 600; horizontal-alignment: center;
+    }
+}
+
+// Identity artwork and the indicator share one status colour and mirror the same horizontal/stacked layout.
+export component TaskIdentity inherits Rectangle {
+    in property <image> artwork;
+    in property <string> title;
+    in property <string> subtitle;
+    in property <ProgressKind> kind;
+    in property <string> caption;
+    in property <int> percent: -1;
+    in property <bool> active: true;
+    in property <bool> compact;
+    in property <bool> horizontal;
+    private property <length> image-height: horizontal ? 62px : compact ? 72px : 110px;
+    private property <length> text-width: horizontal ? self.width - mark.width - indicator.width - 48px : self.width - 16px;
+    private property <length> group-height: image-height + 4px + identity.height + (compact ? 8px : 16px) + indicator.height;
+    private property <color> glow: indicator.tone.with-alpha(14%);
+    animate glow {duration: root.active && !Style.blending ? Style.skin : 0ms; easing: ease-in-out;}
+    background: @linear-gradient(145deg, Style.selected 0%, Style.rail 86%);
+    Rectangle {
+        x: mark.x + (mark.width - self.width)/2; y: mark.y + mark.height * 0.20;
+        width: mark.height; height: self.width;
+        background: @radial-gradient(circle, root.glow 0%, root.glow.with-alpha(0%) 64%);
+    }
+    mark := Image {width: root.horizontal ? 76px : min(parent.width * 0.58,150px); height: root.image-height;
+        x: root.horizontal ? 12px : (parent.width - self.width)/2;
+        y: root.horizontal ? (parent.height - self.height)/2 : (parent.height - root.group-height)/2;
+        source: root.artwork; image-fit: contain;}
+    identity := VerticalLayout {
+        x: root.horizontal ? mark.x + mark.width + 8px : 8px; width: root.text-width;
+        y: root.horizontal ? (parent.height - self.height)/2 : mark.y + mark.height + 4px;
+        height: self.preferred-height; spacing: 3px;
+        Label {text: root.title; font-family: "Segoe UI"; font-size: root.compact ? 16px : 19px; font-weight: 650;
+            horizontal-alignment: root.horizontal ? left : center;}
+        Muted {text: root.subtitle; wrap: word-wrap; horizontal-alignment: root.horizontal ? left : center;}
+    }
+    indicator := TaskProgress {
+        x: root.horizontal ? parent.width - self.width - 16px : 8px; width: root.horizontal ? 118px : parent.width - 16px;
+        y: root.horizontal ? (parent.height - self.height)/2 : identity.y + identity.height + (root.compact ? 8px : 16px);
+        kind: root.kind; caption: root.caption; percent: root.percent; active: root.active; compact: root.compact || root.horizontal;
+    }
+}

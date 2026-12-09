@@ -1,0 +1,33 @@
+export struct MaintenanceLink { route: string, title: string, hint: string, glyph: string }
+export struct MaintenanceGroup { title: string, tasks: [MaintenanceLink] }
+export global WorkspaceRoutes {
+    out property <[MaintenanceGroup]> maintenance: [
+        {title: @tr("workbench" => "驱动管理"), tasks: [
+            {route:"repair", title:@tr("Install or Update Driver"), hint:@tr("Install, update or reinstall the SteamVR driver"), glyph:"M3 5v6h6 M3 11a9 9 0 1 1 2 8"},
+            {route:"uninstall", title:@tr("Uninstall Driver"), hint:@tr("Puts the SteamVR Lighthouse driver back"), glyph:"M3 6h18 M9 6V3h6v3 M6 7l1 14h10l1-14 M10 9v9 M14 9v9"}]},
+        {title: @tr("Device firmware"), tasks: [
+            {route:"flash", title:@tr("Install or Update Firmware"), hint:@tr("workbench" => "选择目标设备和固件来源"), glyph:"M5 5h14v14H5z M8 8h8v8H8z M9 2v3 M15 2v3 M9 19v3 M15 19v3 M2 9h3 M2 15h3 M19 9h3 M19 15h3"},
+            {route:"restore", title:@tr("Restore Firmware"), hint:@tr("workbench" => "恢复原始固件"), glyph:"M3 4v7h7 M3 11a9 9 0 1 1 2 7 M12 6v6l4 2"}]},
+        {title: @tr("workbench" => "接收器与工具"), tasks: [
+            {route:"queue", title:self.title("queue"), hint:@tr("workbench" => "查看接收器、无线电和中继器的更新"), glyph:"M12 3v12 M7 11l5 5 5-5 M3 15v6h18v-6"},
+            {route:"converter", title:@tr("Device converter"), hint:@tr("Change a USB device between tracker and controller roles"), glyph:"M21 4l-5 5-2-1-1-2 5-5a7 7 0 0 0-8 9l-7 7a2 2 0 0 0 3 3l7-7a7 7 0 0 0 8-9"}]}
+    ];
+    public pure function driver(p:string) -> bool { return p=="repair" || p=="uninstall"; }
+    public pure function firmware(p: string) -> bool { return p=="firmware" || p=="flash" || p=="restore" || p=="queue" || p=="converter"; }
+    public pure function space(p: string) -> bool { return p=="devices" || p=="bases" || p=="room"; }
+    public pure function diagnostics(p: string) -> bool { return p=="log" || p=="reports" || p=="capture" || p=="advanced"; }
+    public pure function contains(p: string) -> bool { return self.firmware(p) || self.space(p) || self.diagnostics(p); }
+    public pure function subtitle(p: string) -> string {
+        return p=="devices" ? @tr("Hardware serial numbers") : p=="bases" ? "Lighthouse" : p=="room" ? @tr("Live positions · metres") :
+            p=="queue" ? @tr("Receiver, device radio and repeater firmware") : p=="reports" || p=="log" ? @tr("Current driver session") :
+            p=="capture" ? @tr("Raw USB capture and session recording") : p=="advanced" ? @tr("Local tools") :
+            p=="converter" ? @tr("USB tracker and controller roles") : @tr("Firmware");
+    }
+    public pure function title(p: string) -> string {
+        return p=="firmware" ? @tr("workbench" => "设备固件") : p=="flash" ? @tr("Install or Update Firmware") :
+            p=="restore" ? @tr("Restore Firmware") : p=="queue" ? @tr("Receiver update queue") : p=="converter" ? @tr("Device converter") :
+            p=="devices" ? @tr("workbench" => "追踪设备") : p=="bases" ? @tr("Base stations") : p=="room" ? @tr("Room map") :
+            p=="log" ? @tr("workbench" => "运行日志") : p=="reports" ? @tr("Diagnostic reports") :
+            p=="capture" ? @tr("workbench" => "采集与回放") : p=="advanced" ? @tr("Advanced tools") : @tr("Dongle manager and device converter");
+    }
+}

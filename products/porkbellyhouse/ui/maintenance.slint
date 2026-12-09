@@ -1,0 +1,282 @@
+import { WorkspaceRoutes } from "workspace-routes.slint";
+import { ScrollSurface } from "table-scroll.slint";
+import { Fact } from "slot-model.slint";
+import { ScrollView } from "std-widgets.slint";
+import { ProgressKind, TaskIdentity } from "task-progress.slint";
+import { StepTrack } from "step-track.slint";
+import { Style, Label, Muted, Mono, Panel, FramedPanel, SelectionSurface, Action, Rule, Hit, Icon, FloatingPanel, Chevron } from "design.slint";
+
+export component RackPage inherits VerticalLayout {
+    callback navigate(string);
+    spacing: 12px;
+    for group[i] in WorkspaceRoutes.maintenance: FramedPanel {
+        height: group.tasks.length * (root.width < 630px ? 68px : 72px);
+        clip: true;
+        private property <length> tile-width: clamp(127px,self.width * 0.21,225px);
+        Rectangle {x:0px; y:0px; width:parent.tile-width; height:parent.height; background:Style.rail;
+            VerticalLayout {alignment: center; spacing: 5px;
+                Image {height: 56px; source: i == 0 ? @image-url("assets/driver-c.svg") : i == 1 ? @image-url("assets/firmware-d.svg") : @image-url("assets/receiver-e.svg");}
+                Label {text: group.title; horizontal-alignment: center; font-size: 15px; font-weight: 650;}
+            }
+            Rectangle {x: parent.width - 1phx; width: 1phx; background: Style.line;}
+        }
+        VerticalLayout {x:parent.tile-width; width:parent.width - self.x;
+            for task[j] in group.tasks: SelectionSurface {
+                highlighted: area.hover;
+                HorizontalLayout {padding-left: 17px; padding-right: 16px; spacing: 16px;
+                    Rectangle {width: 17px; Icon {width: 17px; height: 17px; ink: Style.accent; glyph: task.glyph;}}
+                    VerticalLayout {alignment: center; spacing: 3px; horizontal-stretch: 1;
+                        Label {text: task.title; font-weight: 650; wrap: word-wrap;}
+                        Muted {text: task.hint; wrap: word-wrap;}
+                    }
+                    Rectangle {width: 30px;
+                        Rectangle {width: 28px; height: 28px; border-radius: 14px; background: area.hover ? Style.selected : Style.accent.mix(Style.panel,7%);
+                            Chevron {width: 17px; height: 17px; ink: Style.accent;}}
+                    }
+                }
+                Rule { y: parent.height - self.height; visible: j + 1 < group.tasks.length; }
+                area := Hit { name: task.title; act => {root.navigate(task.route);} }
+            }
+        }
+    }
+}
+export component InstallLocation inherits Rectangle {
+    in property <bool> stock;
+    in property <bool> live;
+    in property <string> status;
+    in property <string> path;
+    in property <string> version;
+    height: 46px; background: Style.bg;
+    Rule {y: 0px;}
+    HorizontalLayout {spacing: 10px;
+        Rectangle {width: 18px; Icon {width: 17px; height: 17px; glyph: "M3 6h6l2 2h10v11H3z";}}
+        Muted {horizontal-stretch: 1; text: root.live ? root.status + (root.path == "" ? "" : "    ·    " + root.path) : root.stock ? "SteamVR Lighthouse     ·     D:\\Steam\\steamapps\\common\\SteamVR" : @tr("workbench" => "已安装 v{}     ·     SteamVR    {}",root.version,"D:\\Steam\\steamapps\\common\\SteamVR");}
+    }
+}
+
+export component InstallInspection inherits Panel {
+    in property <string> status;
+    in property <string> path;
+    in property <string> busy;
+    in property <string> version;
+    in property <bool> checking;
+    in property <bool> unavailable;
+    in property <bool> active;
+    private property <bool> narrow: self.width < 670px;
+    height: self.narrow ? 107px + body.height : max(260px, body.height + 2px);
+    identity := TaskIdentity {
+        x: 1px; y: 1px;
+        width: root.narrow ? root.width - 2px : clamp(205px,root.width * 0.28,310px);
+        height: root.narrow ? 105px : root.height - 2px;
+        artwork: @image-url("assets/driver-c.svg"); title: "PorkBellyHouse";
+        subtitle: @tr("workbench" => "目标版本 v{}", root.version);
+        caption: root.checking ? @tr("workbench" => "正在检测") : @tr("workbench" => "真实设备 · 只读");
+        kind: root.checking ? ProgressKind.busy : root.unavailable || root.path == "" ? ProgressKind.attention : root.busy == "" ? ProgressKind.ready : ProgressKind.waiting;
+        active: root.active; horizontal: root.narrow;
+    }
+    body := VerticalLayout {
+        x: root.narrow ? 1px : identity.width + 1px; y: root.narrow ? identity.height + 1px : 1px;
+        width: parent.width - self.x - 1px; height: self.preferred-height;
+        padding: 24px; spacing: 13px;
+        Muted {text: @tr("workbench" => "核对驱动版本");}
+        Label {text: root.status; font-size: 21px; font-weight: 650; wrap: word-wrap;}
+        if root.path != "": Mono {text: root.path; color: Style.muted; wrap: word-wrap;}
+        Rule {}
+        Muted {text: @tr("workbench" => "占用程序");}
+        Mono {text: root.unavailable || root.checking ? "—" : root.busy == "" ? @tr("workbench" => "未检测到占用程序") : root.busy; wrap: word-wrap;}
+    }
+}
+
+export enum RepairPhase { idle, detecting, blocked, closing, closed, rechecking, ready, backing-up, writing, verifying, complete, failed }
+export component RepairPage inherits Panel {
+    in property <bool> live;
+    in property <bool> removing;
+    in property <bool> cleanup;
+    in property <string> action-label;
+    in property <string> installed;
+    private property <string> target-name: root.removing ? "SteamVR Lighthouse" : "PorkBellyHouse v"+root.version;
+    private property <string> done-label: root.removing ? @tr("Uninstall complete") : @tr("workbench" => "安装完成");
+    in property <string> reason;
+    in property <string> diagnostic;
+    in property <string> path;
+    in property <[string]> live-processes;
+    private property <[string]> process-list: root.live ? root.live-processes : ["steam.exe","steamwebhelper.exe"];
+    private property <string> failure: root.reason == "no_path" ? @tr("workbench" => "未找到 SteamVR") :
+        root.reason == "no_driver" ? @tr("workbench" => "未检测到驱动文件") :
+        root.reason == "no_backup" ? @tr("workbench" => "缺少原厂驱动备份，请在 Steam 中验证 SteamVR 文件。") :
+        root.reason == "no_package" ? @tr("workbench" => "缺少匹配版本的完整安装包。") :
+        root.reason == "changed" ? @tr("workbench" => "安装目标已改变，请重新检查。") :
+        root.reason == "verify" ? @tr("workbench" => "驱动校验不一致") :
+        root.diagnostic != "" ? root.diagnostic : @tr("workbench" => "请重新检查安装环境后重试。");
+    in property <string> version;
+    in property <RepairPhase> phase;
+    in property <int> percent: -1;
+    in property <bool> page-active;
+    in property <bool> confirming;
+    callback advance();
+    private property <bool> preflight: phase == RepairPhase.idle || phase == RepairPhase.detecting;
+    private property <bool> processes: phase == RepairPhase.blocked || phase == RepairPhase.closing || phase == RepairPhase.closed || phase == RepairPhase.rechecking;
+    private property <bool> can-act: phase == RepairPhase.blocked || phase == RepairPhase.closed || phase == RepairPhase.ready || phase == RepairPhase.complete || phase == RepairPhase.failed;
+    private property <ProgressKind> kind: confirming || phase == RepairPhase.blocked ? ProgressKind.waiting :
+        phase == RepairPhase.ready || phase == RepairPhase.closed || phase == RepairPhase.idle ? ProgressKind.ready :
+        phase == RepairPhase.writing ? (root.live ? ProgressKind.busy : ProgressKind.progress) : phase == RepairPhase.complete ? ProgressKind.success :
+        phase == RepairPhase.failed ? ProgressKind.failed : ProgressKind.busy;
+    private property <string> status: confirming ? @tr("workbench" => "等待确认") : phase == RepairPhase.idle ? @tr("workbench" => "等待检测") :
+        phase == RepairPhase.detecting ? @tr("workbench" => "正在检测") : phase == RepairPhase.blocked ? @tr("workbench" => "等待操作") :
+        phase == RepairPhase.closing ? @tr("workbench" => "正在关闭") : phase == RepairPhase.closed ? @tr("workbench" => "等待复查") :
+        phase == RepairPhase.rechecking ? @tr("workbench" => "正在复查") : phase == RepairPhase.ready ? @tr("workbench" => "准备就绪") :
+        phase == RepairPhase.backing-up ? (root.removing ? @tr("Checking backup") : @tr("workbench" => "准备备份")) : phase == RepairPhase.writing ? @tr("Writing") :
+        phase == RepairPhase.verifying ? @tr("workbench" => "正在校验") : phase == RepairPhase.failed ? (root.live ? @tr("workbench" => "操作失败") : @tr("workbench" => "校验失败")) : root.done-label;
+    in property <int> focus-request;
+    changed focus-request => {if (root.page-active && root.can-act) {next.take-focus();}}
+    callback confirm(); callback home();
+    in property <bool> short-window;
+    private property <bool> narrow: self.width < 710px && !short-window;
+    private property <length> rail-width: clamp(short-window ? 144px : 215px,self.width * 0.28,310px);
+    private property <length> inset: short-window ? 16px : self.narrow ? 20px : 32px;
+    private property <length> detail-height: short-window ? 66px : 106px;
+    private property <bool> show-processes: processes && process-list.length > 0;
+    height: track.height + (narrow ? identity.height : 0px) + task.height + 2px;
+
+    track := StepTrack {
+        x: 1px; y: 1px; width: parent.width - 2px; compact: root.short-window;
+        steps: [@tr("workbench" => "核对驱动版本"), @tr("workbench" => "关闭占用程序"), root.action-label, root.done-label];
+        current-index: root.preflight ? 0 : root.processes ? 1 : root.phase == RepairPhase.complete ? 3 : 2;
+        complete: root.phase == RepairPhase.complete; failed: root.phase == RepairPhase.failed;
+    }
+    identity := TaskIdentity {
+        x: 1px; y: track.y + track.height; width: root.narrow ? parent.width - 2px : root.rail-width;
+        height: root.narrow ? 86px : task.height; border-bottom-left-radius: root.narrow ? 0px : root.border-radius;
+        artwork: @image-url("assets/driver-c.svg"); title: "PorkBellyHouse"; subtitle: root.removing ? root.target-name : @tr("workbench" => "目标版本 v{}",root.version);
+        kind: root.kind; caption: root.status; percent: root.percent; compact: root.short-window; horizontal: root.narrow; active: root.page-active;
+        if root.narrow: Rule {y: parent.height - 1px;}
+        if !root.narrow: Rectangle {x: parent.width - 1px; width: 1px; background: Style.line;}
+    }
+    task := Rectangle {
+        x: root.narrow ? 1px : identity.x + identity.width; y: root.narrow ? identity.y + identity.height : identity.y;
+        width: parent.width - self.x - 1px; height: layout.preferred-height;
+        layout := VerticalLayout {width: parent.width; height: self.preferred-height;
+            padding: root.inset; spacing: root.short-window ? 11px : 22px; alignment: start;
+            VerticalLayout {spacing: 6px;
+                Label {text: root.preflight ? @tr("workbench" => "正在检测驱动版本") :
+                    root.phase == RepairPhase.blocked || root.phase == RepairPhase.closing ? @tr("workbench" => "关闭占用程序") :
+                    root.phase == RepairPhase.closed ? @tr("workbench" => "占用程序已关闭") :
+                    root.phase == RepairPhase.rechecking ? @tr("workbench" => "正在复查安装环境") :
+                    root.phase == RepairPhase.ready ? root.action-label : root.phase == RepairPhase.backing-up ? @tr("workbench" => "正在检查原厂备份") :
+                    root.phase == RepairPhase.writing ? (root.removing ? @tr("Restoring the original driver") : @tr("workbench" => "正在写入驱动")) : root.phase == RepairPhase.verifying ? @tr("workbench" => "正在读回并校验驱动") :
+                    root.phase == RepairPhase.failed ? (root.live ? @tr("workbench" => "操作失败") : @tr("workbench" => "驱动校验不一致")) : root.done-label;
+                    font-size: root.short-window ? 20px : 24px; font-weight: 700; wrap: word-wrap;}
+                Muted {text: root.preflight && root.removing ? @tr("Checking the installed driver and the original SteamVR backup.") : root.preflight ? @tr("workbench" => "正在核对已安装驱动与安装包的版本。") :
+                    root.phase == RepairPhase.blocked ? @tr("workbench" => "请关闭以下程序再继续。") :
+                    root.phase == RepairPhase.closed ? (root.live ? @tr("workbench" => "未检测到占用程序") : @tr("workbench" => "两个模拟进程已退出，可重新检查。")) :
+                    root.phase == RepairPhase.ready && root.cleanup ? @tr("SteamVR already restored the driver. Remove the remaining integration.") :
+                    root.phase == RepairPhase.ready ? (root.removing ? @tr("Original driver backup found. Ready to restore.") : @tr("workbench" => "环境已就绪，可以开始安装。")) :
+                    root.phase == RepairPhase.complete && root.removing ? (root.reason=="already_stock" || root.cleanup ? @tr("SteamVR already uses its original Lighthouse driver.") : @tr("The original Lighthouse driver has been restored and verified.")) :
+                    root.phase == RepairPhase.complete ? (root.live ? @tr("workbench" => "已读回并确认驱动版本 v{}。",root.version) : @tr("workbench" => "模拟驱动 v{} 已读回。",root.version)) :
+                    root.phase == RepairPhase.failed ? @tr("workbench" => "请重新检查安装环境后重试。") : root.target-name;
+                    font-size: 14px; wrap: word-wrap;}
+            }
+            if root.show-processes: Panel {height: root.detail-height; background: Style.bg; border-radius: 9px;
+                process-scroll := ScrollView {
+                    x: 1px; y: 1px; width: parent.width - 2px; height: parent.height - 2px;
+                    horizontal-scrollbar-policy: always-off;
+                    private property <length> row-height: max(root.short-window ? 32px : 38px,self.height / max(1,root.process-list.length));
+                    content-height: self.row-height * root.process-list.length;
+                    for proc[i] in root.process-list: Rectangle {
+                        x: 14px; width: parent.width - 28px; height: process-scroll.row-height; y: i * self.height;
+                        HorizontalLayout {spacing: 12px;
+                            Rectangle {width: 18px; Icon {width: 17px; height: 17px; ink: root.phase == RepairPhase.closed || root.phase == RepairPhase.rechecking ? Style.one : Style.muted; glyph: root.phase == RepairPhase.closed || root.phase == RepairPhase.rechecking ? "M4 12l5 5L20 6" : "M3 5h18v14H3z M3 9h18";}}
+                            Mono {text: proc; horizontal-stretch: 1; font-size: 13px;}
+                        }
+                        if i + 1 < root.process-list.length: Rule {y: parent.height - 1px;}
+                    }
+                }
+            }
+            if !root.show-processes: Rectangle {height: root.detail-height;
+                HorizontalLayout {spacing: 12px;
+                    Rectangle {width: 29px;
+                        Rectangle {width: 29px; height: 29px; border-radius: 15px; background: (root.phase == RepairPhase.failed ? Style.danger : Style.one).mix(Style.panel,12%);
+                            Icon {width: 17px; height: 17px; ink: root.phase == RepairPhase.failed ? Style.danger : Style.one; glyph: root.phase == RepairPhase.failed ? "M5 5l14 14m0-14L5 19" : root.preflight ? "M4 5h16v14H4z M7 9h10 M7 13h6" : "M4 12l5 5L20 6";}}
+                    }
+                    Label {horizontal-stretch: 1; wrap: word-wrap; color: Style.muted;
+                        text: root.phase==RepairPhase.ready ? @tr("Current: {}   →   Target: {}",root.installed,root.target-name) : root.live ? (root.phase == RepairPhase.failed ? root.failure : root.path) : root.preflight ? @tr("workbench" => "核对驱动版本") : root.phase == RepairPhase.failed ? @tr("workbench" => "校验失败") : @tr("workbench" => "SteamVR 目录可以写入。");}
+                }
+            }
+            Rule {}
+            HorizontalLayout {alignment: end;
+                next := Action {primary: true; available: root.can-act; caption: root.phase == RepairPhase.blocked ? @tr("workbench" => "关闭占用程序") :
+                    root.phase == RepairPhase.closed || root.phase == RepairPhase.failed ? @tr("workbench" => "重新检查") :
+                    root.phase == RepairPhase.ready ? root.action-label : root.phase == RepairPhase.complete ? @tr("workbench" => "返回维护首页") : root.status;
+                    activated => {
+                        if (root.phase == RepairPhase.ready) {root.confirm();}
+                        else if (root.phase == RepairPhase.complete) {root.home();}
+                        else {root.advance();}
+                    }}
+            }
+        }
+    }
+}
+export component ConfirmDialog inherits FloatingPanel {
+    in property <bool> live;
+    in property <bool> removing;
+    in property <string> driver-action;
+    in property <bool> unpair;
+    in property <bool> tuning;
+    in property <bool> firmware-icon;
+    in property <[Fact]> firmware-facts;
+    in property <string> affirmative;
+    in property <string> prompt;
+    in property <string> target;
+    in property <string> explanation;
+    in property <string> path;
+    in property <string> device;
+    in property <string> serial;
+    in property <int> slot;
+    in property <string> version;
+    height: max(238px, content.preferred-height);
+    callback cancel(); callback confirm();
+    public function enter-panel() { reject-button.take-focus(); }
+    FocusScope {
+        key-pressed(e) => {
+            if (e.text == Key.Tab) {
+                Style.keyboard-nav = true;
+                if (reject-button.focused) { install-button.take-focus(); } else { reject-button.take-focus(); }
+                return accept;
+            }
+            return reject;
+        }
+        content := VerticalLayout { padding: 24px; spacing: 13px;
+        HorizontalLayout {spacing: 15px;
+            Rectangle {width: 62px; height: 62px; border-radius: 10px; background: Style.selected;
+                Image {width: 54px; height: 50px; source: root.firmware-icon ? @image-url("assets/receiver.svg") : @image-url("assets/driver-c.svg"); image-fit: contain;}}
+            VerticalLayout {alignment: center; spacing: 5px; horizontal-stretch: 1;
+                Label {text: root.tuning ? root.prompt : root.unpair ? @tr("Unpair?") : @tr("Confirm {}?", root.driver-action); font-size: 21px; font-weight: 700; wrap: word-wrap;}
+                Muted {text: root.tuning ? root.target : root.unpair ? root.device + " · " + @tr("Slot {}",root.slot) : root.removing ? "SteamVR Lighthouse" : @tr("workbench" => "目标版本   PorkBellyHouse v{}",root.version); wrap: word-wrap;}
+            }
+        }
+        if root.firmware-facts.length>0: Rectangle {background:Style.well;border-radius:8px;clip:true;height:min(176px,facts.preferred-height);
+            viewport:=ScrollSurface { width:parent.width;height:parent.height;natural-height:facts.preferred-height;
+            facts:=VerticalLayout {width:root.width - 48px;height:self.preferred-height;padding:12px;spacing:7px;
+                for item in root.firmware-facts:HorizontalLayout {spacing:10px;
+                    Muted {width:105px;text:item.kind;wrap:word-wrap;}
+                    Label {text:item.value;horizontal-stretch:1;min-width:0px;wrap:char-wrap;}
+                }
+            }}
+        }
+        VerticalLayout { spacing: 5px; alignment: center;
+            Muted { text: root.tuning ? root.explanation : root.unpair ? root.serial + " · " + @tr("workbench" => "解除配对后，需要重新配对才能连接。") : root.removing ? @tr("Restore the original SteamVR driver and remove the installed driver integration.") : root.live ? @tr("The driver will be installed and verified.") : @tr("workbench" => "当前为模拟环境，确认后演示安装与版本复查。"); wrap: word-wrap; }
+            if root.live && !root.tuning && !root.unpair && root.path != "": ScrollView {
+                horizontal-scrollbar-policy: always-off;
+                height: min(path-label.preferred-height, 132px);
+                content-height: path-label.preferred-height;
+                path-label := Mono { width: parent.width; height: self.preferred-height; text: root.path; wrap: char-wrap; overflow: clip; }
+            }
+        }
+        Rule {}
+        HorizontalLayout { alignment: end; spacing: 8px;
+            reject-button := Action { caption: @tr("Cancel"); activated => {root.cancel();} }
+            install-button := Action { caption: root.affirmative!="" ? root.affirmative : root.tuning ? @tr("workbench" => "确认") : root.unpair ? @tr("Unpair") : @tr("workbench" => "确认安装"); primary: true; activated => {root.confirm();} }
+        }
+        }
+    }
+}
