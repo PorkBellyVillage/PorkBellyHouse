@@ -1,0 +1,116 @@
+import { Style, Label, Mono, Muted, Action, Icon, FramedPanel, Rule } from "design.slint";
+
+export struct SpatialMapPoint {serial:string,name:string,base:bool,x:float,y:float,z:float,qw:float,qx:float,qy:float,qz:float}
+export struct RoomBounds {cx:float,cy:float,cz:float,radius:float,grid:float}
+export struct RoomPin {point:SpatialMapPoint,x:float,y:float,foot-y:float,direction:string}
+export struct RoomDrawing {grid-lines:string,axes:string,ground:string,pins:[RoomPin]}
+export global RoomGeometry {
+    pure callback fit([SpatialMapPoint],float) -> RoomBounds;
+    pure callback project([SpatialMapPoint],RoomBounds,float,float,float,float,float,float) -> RoomDrawing;
+    pure callback nearest([RoomPin],float,float) -> string;
+}
+export component RoomMap inherits FramedPanel {
+    in property <[SpatialMapPoint]> points;
+    in property <float> floor-y;
+    in property <string> room-key;
+    in property <string> marker;
+    callback pick(string);
+    private property <float> yaw:32;
+    private property <float> pitch:27;
+    private property <float> zoom:1;
+    private property <RoomBounds> bounds;
+    private property <bool> populated:points.length>0;
+    function fit-view() {bounds=RoomGeometry.fit(points,floor-y);zoom=1;}
+    function reset-view() {root.yaw=32;root.pitch=27;root.fit-view();}
+    init=>{root.fit-view();}
+    changed room-key=>{root.reset-view();}
+    changed populated=>{if populated {root.fit-view();}}
+    min-width:0px;preferred-width:400px;
+    height:body.preferred-height;
+    body:=VerticalLayout {spacing:0px;
+        HorizontalLayout {height:45px;padding:8px;padding-left:14px;padding-right:14px;spacing:6px;
+            Label {text:@tr("3D room view");font-size:16px;font-weight:650;horizontal-stretch:1;}
+            Action {compact:true;caption:@tr("Top view");selected:root.pitch==90;
+                activated=>{root.pitch=root.pitch==90?27:90;}}
+            Action {compact:true;caption:@tr("Fit view");activated=>{root.reset-view();}}
+        }
+        Rule {}
+        plot:=Rectangle {height:clamp(root.width*0.68,310px,440px);clip:true;background:Style.well;
+            private property <RoomDrawing> drawing:RoomGeometry.project(root.points,root.bounds,root.floor-y,root.yaw,root.pitch,root.zoom,self.width/1px,self.height/1px);
+            Path {width:plot.width;height:plot.height;viewbox-width:plot.width/1px;viewbox-height:plot.height/1px;
+                commands:plot.drawing.ground;fill:Style.one.mix(Style.well,0.045);stroke:Style.line;stroke-width:1phx;}
+            Path {width:plot.width;height:plot.height;viewbox-width:plot.width/1px;viewbox-height:plot.height/1px;
+                commands:plot.drawing.grid-lines;stroke:Style.muted.with-alpha(0.20);stroke-width:1phx;}
+            Path {width:plot.width;height:plot.height;viewbox-width:plot.width/1px;viewbox-height:plot.height/1px;
+                commands:plot.drawing.axes;stroke:Style.one.with-alpha(0.46);stroke-width:1px;}
+            for pin in plot.drawing.pins:node:=Rectangle {
+                x:pin.x*1px;y:pin.y*1px;width:0px;height:0px;
+                private property <color> tone:pin.point.base?Style.one:Style.two;
+                private property <bool> chosen:root.marker==pin.point.serial;
+                private property <length> drop:(pin.foot-y - pin.y)*1px;
+                Rectangle {x:0px;y:min(0px,parent.drop);height:abs(parent.drop);width:1px;background:parent.tone.with-alpha(0.45);}
+                Rectangle {x:-3px;y:parent.drop - 2px;width:6px;height:4px;border-radius:2px;background:parent.tone.with-alpha(0.55);}
+                if pin.direction!="":Path {x:-32px;y:-32px;width:64px;height:64px;viewbox-width:64;viewbox-height:64;
+                    commands:pin.direction;stroke:node.tone;stroke-width:1.55px;}
+                if pin.direction!="" && pin.point.base:Rectangle {x:-3px;y:-3px;width:6px;height:6px;border-radius:2px;background:node.tone;}
+                if pin.direction!="" && node.chosen:Rectangle {x:-20px;y:-20px;width:40px;height:40px;border-radius:20px;border-color:node.tone;border-width:1px;}
+                if pin.direction=="":Rectangle {x:-12px;y:-12px;width:24px;height:24px;border-radius:pin.point.base?6px:12px;
+                    background:Style.panel;border-color:parent.tone;border-width:parent.chosen?2px:1px;
+                    Icon {width:15px;height:15px;ink:node.tone;
+                        glyph:pin.point.base?"M3 6l9-4 9 4v11l-9 5-9-5z M3 6l9 5 9-5 M12 11v11 M15 12l3-1":
+                            "M3 10l5-5h8l5 5-3 7-6 3-6-3z M8 10l4-2 4 2-1 4-3 1-3-1z";}
+                }
+                Label {x:pin.x>plot.width/1px*0.67?-self.width - 24px:24px;y:-10px;height:20px;
+                    width:min(self.preferred-width,plot.width*0.33);text:pin.point.name;font-size:11px;font-weight:parent.chosen?700:550;}
+                // Screen reader and keyboard users can select the same markers.
+                hit:=FocusScope {x:-12px;y:-12px;width:24px;height:24px;
+                    accessible-role:button;accessible-label:pin.point.name;
+                    accessible-action-default=>{root.pick(pin.point.serial);}
+                    key-pressed(e)=>{if e.text==Key.Return || e.text==" " {root.pick(pin.point.serial);return accept;}return reject;}
+                    if self.has-focus && Style.keyboard-nav:Rectangle {border-color:Style.accent;border-width:2px;border-radius:6px;}
+                }
+            }
+            if !root.populated:Label {horizontal-alignment:center;text:@tr("Waiting for valid positions");}
+            gesture:=TouchArea {
+                private property <float> start-yaw;
+                private property <float> start-pitch;
+                private property <length> start-x;
+                private property <length> start-y;
+                private property <bool> dragged;
+                mouse-cursor:self.pressed?MouseCursor.grabbing:MouseCursor.grab;
+                pointer-event(e)=>{
+                    if e.kind==PointerEventKind.down && e.button==PointerEventButton.left {
+                        Style.keyboard-nav=false;self.dragged=false;self.start-x=self.mouse-x;self.start-y=self.mouse-y;
+                        self.start-yaw=root.yaw;self.start-pitch=root.pitch;
+                    }
+                    if e.kind==PointerEventKind.up && e.button==PointerEventButton.left && !self.dragged {
+                        let id=RoomGeometry.nearest(plot.drawing.pins,self.mouse-x/1px,self.mouse-y/1px);
+                        if id!="" {root.pick(id);}
+                    }
+                }
+                moved=>{if self.pressed {
+                    let dx=(self.mouse-x - self.start-x)/1px;let dy=(self.mouse-y - self.start-y)/1px;
+                    if abs(dx)+abs(dy)>4 {self.dragged=true;}
+                    if self.dragged {root.yaw=mod(self.start-yaw - dx*0.45,360);root.pitch=clamp(self.start-pitch+dy*0.4,-12,90);}
+                }}
+                scroll-event(e)=>{if e.delta-y==0px {return reject;}root.zoom=clamp(root.zoom*(1+clamp(e.delta-y/350px,-0.4,0.4)),0.4,4);return accept;}
+            }
+            HorizontalLayout {x:12px;y:10px;width:self.preferred-width;height:26px;spacing:5px;
+                Action {compact:true;caption:"−";available:root.zoom>0.4;activated=>{root.zoom=max(0.4,root.zoom/1.25);}}
+                Action {compact:true;caption:"+";available:root.zoom<4;activated=>{root.zoom=min(4,root.zoom*1.25);}}
+            }
+            Muted {x:12px;y:parent.height - 25px;height:20px;width:parent.width - 24px;text:@tr("Drag to orbit · Scroll to zoom");font-size:11px;}
+        }
+        Rule {}
+        HorizontalLayout {height:35px;padding-left:14px;padding-right:14px;spacing:12px;
+            Muted {text:@tr("Base stations");color:Style.one;horizontal-stretch:0;}
+            Muted {text:@tr("Tracked devices");color:Style.two;horizontal-stretch:0;}
+            Muted {text:@tr("Grid")+"  "+round(root.bounds.grid*100)/100+" m";horizontal-alignment:right;}
+        }
+        for point in root.points:VerticalLayout {
+            if point.serial==root.marker:VerticalLayout {padding-left:14px;padding-right:14px;padding-bottom:10px;
+                Mono {text:point.serial+"   X "+round(point.x*100)/100+"   Y "+round(point.y*100)/100+"   Z "+round(point.z*100)/100+" m";font-size:12px;wrap:word-wrap;}
+            }
+        }
+    }
+}

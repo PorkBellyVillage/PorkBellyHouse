@@ -1,0 +1,271 @@
+msgid ""
+msgstr ""
+"Content-Type: text/plain; charset=UTF-8\n"
+"Language: zh-Hans\n"
+
+msgid "All base stations will be learned again."
+msgstr "所有基站的位置都会清空并重新学习。"
+
+msgid "All off"
+msgstr "全部关闭"
+
+msgid "All on"
+msgstr "全部开启"
+
+msgid "Base station is busy or unreachable"
+msgstr "基站正忙或蓝牙不可达"
+
+msgid "Base station is no longer available"
+msgstr "基站已不可用"
+
+msgid "Base stations"
+msgstr "基站"
+
+msgid "Battery"
+msgstr "电量"
+
+msgid "Bluetooth"
+msgstr "蓝牙"
+
+msgid "Bluetooth adapter ready"
+msgstr "蓝牙适配器已就绪"
+
+msgid "Bluetooth management unavailable"
+msgstr "蓝牙管理不可用"
+
+msgid "Calibrate floor"
+msgstr "校准地面"
+
+msgid "Cancel"
+msgstr "取消"
+
+msgid "Change base station power?"
+msgstr "更改基站电源状态？"
+
+msgid "Channel"
+msgstr "信道"
+
+msgid "Confirm"
+msgstr "确认"
+
+msgid "Connect the driver to see live tracking data"
+msgstr "连接驱动后即可查看实时追踪数据"
+
+msgid "Connected"
+msgstr "已连接"
+
+msgid "Controller"
+msgstr "手柄"
+
+msgid "Device is no longer available"
+msgstr "设备已不可用"
+
+msgid "Device is not connected"
+msgstr "设备未连接"
+
+msgid "Driver acknowledged the command"
+msgstr "驱动已接收指令"
+
+msgid "Driver connection changed"
+msgstr "驱动连接已改变"
+
+msgid "Driver did not confirm the command"
+msgstr "驱动未确认此操作"
+
+msgid "Enabled"
+msgstr "已启用"
+
+msgid "Failed"
+msgstr "失败"
+
+msgid "Faults"
+msgstr "故障"
+
+msgid "Floor height"
+msgstr "地板高度"
+
+msgid "Grid"
+msgstr "每格"
+
+msgid "Headset"
+msgstr "头显"
+
+msgid "Invalid base station channel"
+msgstr "基站信道无效"
+
+msgid "Invalid power state"
+msgstr "电源状态无效"
+
+msgid "Invalid sleep mode"
+msgstr "休眠模式无效"
+
+msgid "Learning"
+msgstr "学习中"
+
+msgid "Manage base stations"
+msgstr "管理基站"
+
+msgid "No Bluetooth adapter found"
+msgstr "未找到蓝牙适配器"
+
+msgid "No available target"
+msgstr "没有可操作的目标"
+
+msgid "No base stations"
+msgstr "没有基站"
+
+msgid "No light observed"
+msgstr "未检测到光信号"
+
+msgid "No tracked devices"
+msgstr "暂无追踪设备"
+
+msgid "No valid pose"
+msgstr "暂无有效位姿"
+
+msgid "Not found over Bluetooth"
+msgstr "蓝牙未找到"
+
+msgid "Observations"
+msgstr "观测次数"
+
+msgid "Off"
+msgstr "关闭"
+
+msgid "Offline"
+msgstr "离线"
+
+msgid "On"
+msgstr "已点亮"
+
+msgid "Only trackers can be renamed"
+msgstr "仅追踪器支持重命名"
+
+msgid "Power off"
+msgstr "关机"
+
+msgid "Power off?"
+msgstr "关机？"
+
+msgid "Primary base"
+msgstr "主基站"
+
+msgid "Put your controllers on the floor"
+msgstr "请把双手柄平放在地面上"
+
+msgid "Ready"
+msgstr "就绪"
+
+msgid "Reset room"
+msgstr "重置房间"
+
+msgid "Reset the room?"
+msgstr "重置房间？"
+
+msgid "Room status"
+msgstr "空间状态"
+
+msgid "Save name"
+msgstr "保存名称"
+
+msgid "Scan again"
+msgstr "重新扫描"
+
+msgid "Scanning..."
+msgstr "正在扫描…"
+
+msgid "Sending…"
+msgstr "正在发送…"
+
+msgid "Set channel"
+msgstr "设置信道"
+
+msgid "Simulation updated"
+msgstr "已更新模拟数据"
+
+msgid "The active room changed"
+msgstr "当前房间已改变"
+
+msgid "The room isn't ready yet"
+msgstr "房间尚未就绪"
+
+msgid "Top view"
+msgstr "俯视图"
+
+msgid "Tracked devices"
+msgstr "追踪设备"
+
+msgid "Tracker"
+msgstr "追踪器"
+
+msgid "Tracker name"
+msgstr "追踪器名称"
+
+msgid "Tracker name is too long"
+msgstr "追踪器名称过长"
+
+msgid "Tracking"
+msgstr "追踪中"
+
+msgid "Tracking state"
+msgstr "追踪状态"
+
+msgid "Turn on and off with openhouse"
+msgstr "随 openhouse 自动开关"
+
+msgid "Unavailable for a headset"
+msgstr "头显不支持此操作"
+
+msgid "Unknown spatial command"
+msgstr "未知空间操作"
+
+msgid "Use SteamVR's Room Setup instead"
+msgstr "改用 SteamVR 的房间设置"
+
+msgid "Vibrate"
+msgstr "振动"
+
+msgid "View on map"
+msgstr "在地图中查看"
+
+msgid "Waiting for driver reply"
+msgstr "等待驱动响应"
+
+msgid "Waiting for valid positions"
+msgstr "等待有效位置"
+
+msgid "Wake"
+msgstr "唤醒"
+
+msgid "base stations placed"
+msgstr "个基站已定位"
+
+msgid "sensors"
+msgstr "个传感器"
+
+msgid "stations discovered"
+msgstr "个已发现基站"
+
+msgid "sweeps"
+msgstr "次扫描"
+
+msgid "Origin"
+msgstr "参考原点"
+
+msgid "Locked"
+msgstr "已锁定"
+
+msgid "Learned"
+msgstr "已学习"
+
+msgid "Visible to"
+msgstr "可见设备"
+
+msgid "Receiver log"
+msgstr "查看接收器日志"
+
+msgid "Locate slot"
+msgstr "定位到槽位"
+
+msgid "Driver devices"
+msgstr "驱动设备"
