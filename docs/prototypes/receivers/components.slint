@@ -1,0 +1,178 @@
+import { Sample, Receiver, Slot } from "data.slint";
+
+export global Ink {
+    out property <color> bg: #101625;
+    out property <color> panel: #1b2438;
+    out property <color> side: #222f47;
+    out property <color> edge: #35435c;
+    out property <color> line: #303d54;
+    out property <color> text: #ecf1fc;
+    out property <color> muted: #b0bed4;
+    out property <color> soft: #95a8c4;
+    out property <color> blue: #adc4ff;
+    out property <color> mint: #88d9b0;
+    out property <color> selected: #2b3c58;
+}
+
+export component Label inherits Text {
+    color: Ink.text; font-family: "Microsoft YaHei UI"; font-size: 14px;
+    vertical-alignment: center; overflow: elide;
+}
+export component Code inherits Label { font-family: "Consolas"; }
+export component Hairline inherits Rectangle { height: 1px; background: Ink.line; }
+export component Spacer inherits Rectangle { horizontal-stretch: 1; }
+export component Dot inherits Rectangle { width: 7px; height: 7px; border-radius: 4px; background: Ink.mint; }
+export component StateMark inherits HorizontalLayout {
+    in property <bool> online;
+    width: 48px; spacing: 7px; alignment: start;
+    dot := Dot { y: (parent.height - self.height) / 2; background: root.online ? Ink.mint : #8595af; }
+    Label { text: root.online ? "在线" : "离线"; color: root.online ? Ink.mint : Ink.muted; font-size: 13px; }
+}
+export component Arrow inherits Path {
+    in property <bool> expanded;
+    width: 12px; height: 12px; viewbox-width: 12; viewbox-height: 12;
+    commands: root.expanded ? "M2 4 L6 8 L10 4" : "M4 2 L8 6 L4 10";
+    stroke: Ink.blue; stroke-width: 1.5px;
+}
+export component BrandMark inherits Rectangle {
+    width: 39px; height: 39px;
+    for axis in [{path:"M20 23V4", ink:#70bd96}, {path:"M20 23L4 33", ink:#60a6dc}, {path:"M20 23L36 33", ink:#e78b70}]: Path {
+        viewbox-width: 40; viewbox-height: 40;
+        commands: axis.path; stroke: axis.ink; stroke-width: 2.4px;
+    }
+    Image { x: 8px; y: 11px; width: 23px; height: 23px; source: @image-url("../installer/pig.svg"); }
+}
+component DisplayOption inherits Rectangle {
+    in property <string> value;
+    height: 29px; border-radius: 6px; border-width: 1px;
+    border-color: Ink.edge; background: Ink.panel;
+    HorizontalLayout {
+        padding-left: 10px; padding-right: 9px; spacing: 8px;
+        Label { text: root.value; font-size: 12px; horizontal-stretch: 1; }
+        Rectangle { width: 9px; Path {
+            width: 9px; height: 7px; viewbox-width: 10; viewbox-height: 7;
+            commands: "M1 1L5 5L9 1"; stroke: Ink.muted; stroke-width: 1px;
+        } }
+    }
+}
+export component AppHeader inherits Rectangle {
+    height: 60px;
+    HorizontalLayout {
+        padding-left: 19px; padding-right: 22px; spacing: 11px;
+        Rectangle { width: 39px; BrandMark {} }
+        Label { text: "PorkBellyHouse"; font-family: "Segoe UI"; font-weight: 700; font-size: 24px; letter-spacing: -1px; }
+        Rectangle { width: 1px; Rectangle { height: 22px; background: Ink.edge; } }
+        Label { text: "设备管理"; color: Ink.muted; }
+        Spacer {}
+        Rectangle { width: 86px; DisplayOption { value: "简体中文"; } }
+        Rectangle { width: 104px; DisplayOption { value: "自动 (150%)"; } }
+    }
+    Hairline { y: parent.height - self.height; }
+}
+component Stat inherits VerticalLayout {
+    in property <string> value;
+    in property <string> caption;
+    alignment: center;
+    Code { text: root.value; font-size: 24px; font-weight: 600; }
+    Label { text: root.caption; font-size: 12px; color: Ink.muted; }
+}
+export component PageHeading inherits Rectangle {
+    height: 71px;
+    HorizontalLayout {
+        spacing: 20px;
+        VerticalLayout {
+            alignment: center; spacing: 2px;
+            Label { text: "接收器总览"; font-size: 29px; font-weight: 700; }
+            Label { text: "Doorman 接收器与配对设备"; font-size: 13px; color: Ink.muted; }
+        }
+        Spacer {}
+        for stat in [
+            {value:"0" + Sample.receivers.length, caption:"USB 接收器"},
+            {value:"0" + (Sample.receivers[0].slots.length + Sample.receivers[1].slots.length), caption:"已配对设备"},
+            {value:"0" + (Sample.receivers[0].online + Sample.receivers[1].online), caption:"在线设备"}
+        ]: HorizontalLayout {
+            spacing: 16px; width: 100px;
+            Rectangle { width: 1px; Rectangle { height: 30px; background: Ink.edge; } }
+            Stat { value: stat.value; caption: stat.caption; }
+        }
+    }
+}
+export component Panel inherits Rectangle {
+    background: Ink.panel; border-color: Ink.edge; border-width: 1px; border-radius: 10px; clip: true;
+}
+export component Tag inherits Rectangle {
+    in property <string> caption;
+    height: 22px; width: 68px; border-radius: 5px; background: #263d42;
+    Label { text: root.caption; horizontal-alignment: center; font-size: 12px; color: Ink.mint; }
+}
+export component Footer inherits Rectangle {
+    height: 36px;
+    Hairline { y: 0px; }
+    HorizontalLayout {
+        padding-left: 23px; padding-right: 22px; spacing: 9px;
+        Rectangle { width: 7px; Dot {} }
+        Label { text: "驱动已连接"; color: Ink.mint; font-size: 12px; }
+        Rectangle { width: 1px; Rectangle { height: 12px; background: Ink.edge; } }
+        Code { text: "v1.0.5"; color: Ink.soft; font-size: 12px; }
+        Spacer {}
+        Label { text: "模拟数据"; color: Ink.muted; font-size: 12px; }
+    }
+}
+export component Metric inherits VerticalLayout {
+    in property <string> caption;
+    in property <string> value;
+    alignment: center; spacing: 2px;
+    Label { text: root.caption; color: Ink.soft; font-size: 12px; }
+    Code { text: root.value; color: Ink.text; font-size: 15px; }
+}
+component SignalTrace inherits Rectangle {
+    in property <Slot> slot;
+    background: #172134; border-radius: 5px;
+    HorizontalLayout {
+        padding-left: 10px; padding-right: 10px; spacing: 13px;
+        Label { text: "信号 · 近 30 秒"; font-size: 12px; color: Ink.soft; }
+        if !root.slot.online: Label { text: "设备离线，暂无采样"; horizontal-alignment: right; horizontal-stretch: 1; color: Ink.muted; font-size: 12px; }
+        if root.slot.online: Rectangle {
+            horizontal-stretch: 1;
+            Rectangle { height: 1px; background: Ink.line; }
+            Path {
+                height: 24px; viewbox-width: 260; viewbox-height: 24;
+                commands: root.slot.signal == "−57" ? "M0 17 L15 17 L22 14 L34 14 L42 18 L55 18 L61 15 L74 15 L82 11 L94 11 L99 13 L115 13 L122 7 L135 7 L144 12 L156 12 L165 9 L177 9 L184 6 L196 6 L204 9 L216 9 L228 5 L238 5 L246 8 L260 8" : "M0 14 L18 14 L26 10 L38 10 L51 15 L64 15 L74 12 L90 12 L102 16 L119 16 L127 12 L142 12 L150 8 L166 8 L175 13 L190 13 L203 16 L218 16 L234 11 L245 11 L260 13";
+                stroke-width: 1.5px; stroke: Ink.mint;
+            }
+        }
+    }
+}
+export component SlotData inherits Rectangle {
+    in property <Receiver> receiver;
+    in property <int> number;
+    in property <bool> inline-view;
+    in property <Slot> slot: receiver.slots[number];
+    background: root.inline-view ? #202d43 : Ink.panel;
+    if root.inline-view: Rectangle { x: 0px; width: 2px; background: Ink.blue; }
+    if root.inline-view: HorizontalLayout {
+        padding-left: 17px; padding-right: 12px; spacing: 13px;
+        Metric { caption: "设备序列号"; value: root.slot.device-id; horizontal-stretch: 2; }
+        Metric { caption: "接收器序列号"; value: root.receiver.serial; horizontal-stretch: 1; }
+        Metric { caption: "接收器固件"; value: "v" + root.receiver.fw; horizontal-stretch: 1; }
+    }
+    if !root.inline-view: VerticalLayout {
+        padding: 17px; spacing: 5px;
+        HorizontalLayout {
+            spacing: 8px;
+            Label { text: root.receiver.name + "  /  槽位 0" + root.number; font-size: 13px; color: Ink.blue; }
+            Spacer {}
+            StateMark { online: root.slot.online; }
+        }
+        Label { text: root.slot.model; font-size: 22px; font-weight: 600; }
+        Code { text: root.slot.device-id; color: Ink.muted; }
+        Hairline {}
+        HorizontalLayout {
+            spacing: 12px;
+            Metric { caption: "信号 (dBm)"; value: root.slot.signal; horizontal-stretch: 1; }
+            Metric { caption: "丢包 (%)"; value: root.slot.loss; horizontal-stretch: 1; }
+            Metric { caption: "速率 (kB/s)"; value: root.slot.rate; horizontal-stretch: 1; }
+        }
+        SignalTrace { slot: root.slot; height: 34px; }
+    }
+}

@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 124 96" fill="none" stroke="#b3c5df" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round">
+  <title>插槽式驱动盒</title>
+  <style>.top{fill:#25334b}.edge{fill:#202d43}.shadow{stroke:#687e9a;stroke-width:1.15}.etch{stroke:#8298b6;stroke-width:.95}</style>
+  <path d="M61 37.97 L109 61.49 L63 84.03 L15 60.51 Z" class="shadow"/>
+  <path d="M104.24 44.98 L104.1 45.52 L103.67 46.02 L103 46.45 L67 64.09 L66.12 64.42 L65.1 64.63 L64 64.7 L62.9 64.63 L61.88 64.42 L61 64.09 L21 44.49 L20.33 44.06 L19.9 43.56 L19.76 43.02 L19.76 50.02 L19.9 50.56 L20.33 51.06 L21 51.49 L61 71.09 L61.88 71.42 L62.9 71.63 L64 71.7 L65.1 71.63 L66.12 71.42 L67 71.09 L103 53.45 L103.67 53.02 L104.1 52.52 L104.24 51.98 Z" class="edge"/>
+  <path d="M103 43.51 L103.67 43.94 L104.1 44.44 L104.24 44.98 L104.1 45.52 L103.67 46.02 L103 46.45 L67 64.09 L66.12 64.42 L65.1 64.63 L64 64.7 L62.9 64.63 L61.88 64.42 L61 64.09 L21 44.49 L20.33 44.06 L19.9 43.56 L19.76 43.02 L19.9 42.48 L20.33 41.98 L21 41.55 L57 23.91 L57.88 23.58 L58.9 23.37 L60 23.3 L61.1 23.37 L62.12 23.58 L63 23.91 Z" class="top"/>
+  <path d="M53 31.75 L87 48.41 L75 54.29 L41 37.63 Z" class="edge"/>
+  <path d="M82 22.9 L75 26.33 L45 11.63 L45 37.63 L75 52.33 L82 48.9 Z" class="edge"/>
+  <path d="M52 8.2 L82 22.9 L75 26.33 L45 11.63 Z" class="top"/>
+  <path d="M75 52.33 L75 26.33"/>
+  <path d="M54 10.16 L78 21.92 L74 23.88 L50 12.12 Z" class="etch"/>
+  <path d="M50 22.08 L50 28.08 L69 37.39" class="etch"/>
+  <path d="M66 32.92 L69 37.39 L66 38.92" class="etch"/>
+  <path d="M34 43.02 L43 47.43" class="etch"/>
+</svg>

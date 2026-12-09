@@ -1,0 +1,25 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 124 96" fill="none" stroke="#b3c5df" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round">
+  <title>设备固件</title>
+  <style>.top{fill:#25334b}.edge{fill:#202d43}.shadow{stroke:#687e9a;stroke-width:1.15}.etch{stroke:#8298b6;stroke-width:.95}</style>
+  <path d="M62 34.54 L116 61 L62 87.46 L8 61 Z" class="shadow"/>
+  <path d="M112 45 L62 69.5 L62 75.5 L112 51 Z" class="edge"/>
+  <path d="M62 69.5 L12 45 L12 51 L62 75.5 Z" class="edge"/>
+  <path d="M62 20.5 L112 45 L62 69.5 L12 45 Z" class="top"/>
+  <path d="M67 32.69 L69 34.71 L73 32.75" class="etch"/>
+  <path d="M57 32.69 L55 34.71 L51 32.75" class="etch"/>
+  <path d="M43 44.45 L41 48.43 L37 50.39" class="etch"/>
+  <path d="M81 44.45 L83 48.43 L87 50.39" class="etch"/>
+  <path d="M74 36.12 L76 38.14 L80 36.18" class="etch"/>
+  <path d="M50 36.12 L48 38.14 L44 36.18" class="etch"/>
+  <path d="M50 47.88 L48 51.86 L44 53.82" class="etch"/>
+  <path d="M74 47.88 L76 51.86 L80 53.82" class="etch"/>
+  <path d="M81 39.55 L83 41.57 L87 39.61" class="etch"/>
+  <path d="M43 39.55 L41 41.57 L37 39.61" class="etch"/>
+  <path d="M57 51.31 L55 55.29 L51 57.25" class="etch"/>
+  <path d="M67 51.31 L69 55.29 L73 57.25" class="etch"/>
+  <path d="M86 32 L62 43.76 L62 54.76 L86 43 Z" class="edge"/>
+  <path d="M62 43.76 L38 32 L38 43 L62 54.76 Z" class="edge"/>
+  <path d="M62 20.24 L86 32 L62 43.76 L38 32 Z" class="top"/>
+  <path d="M63 28.57 L69 31.51 L61 35.43 L55 32.49 Z" />
+  <path d="M23 42.55 L28 45 L25 46.47 L32 49.9" class="etch"/>
+</svg>

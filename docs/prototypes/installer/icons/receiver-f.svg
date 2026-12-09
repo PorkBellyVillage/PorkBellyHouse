@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 124 96" fill="none" stroke="#b3c5df" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+  <title>接收器调校台</title>
+  <style>
+    .lid { fill:#25334b } .wall { fill:#202d43 } .socket { fill:#19263b }
+    .etch { stroke:#8298b6; stroke-width:.95 } .shadow { stroke:#687e9a; stroke-width:1.15 }
+  </style>
+  <path class="shadow" d="m12 60 55-27 44 22-55 27z"/>
+  <path class="wall" d="m12 48 54-26 46 22v10L57 81 12 59z"/>
+  <path class="lid" d="m12 48 54-26 46 22-55 27z"/><path d="M57 71v10"/>
+  <!-- Upright nano receiver in the left-hand port. -->
+  <path class="socket" d="m24 48 16-8 15 7-16 8z"/>
+  <path class="wall" d="M28 27 41 20l12 6v21l-13 6-12-6z"/>
+  <path class="lid" d="m28 27 13-7 12 6-13 7z"/><path d="M40 33v20"/>
+  <path class="lid" d="M30 30v-9l11-5 10 5v8l-11 5z"/>
+  <path d="m30 21 10 5 11-5m-11 5v8"/><path class="etch" d="m33 25 3 1m-3 2 3 1"/>
+  <!-- Two parallel faders with handles at different positions. -->
+  <path d="m50 54 29-14m-19 19 29-14"/>
+  <path class="wall" d="m58 47 5-2 8 4v3l-5 2-8-4z"/>
+  <path class="lid" d="m58 47 5-2 8 4-5 2z"/>
+  <path class="wall" d="m76 48 5-2 8 4v3l-5 2-8-4z"/>
+  <path class="lid" d="m76 48 5-2 8 4-5 2z"/>
+  <path class="etch" d="m21 57 9 4m35 11 5-2"/>
+</svg>

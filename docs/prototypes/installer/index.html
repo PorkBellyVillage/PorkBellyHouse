@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="zh-Hans">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>PorkBellyHouse · 安装器布局对比</title>
+<link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="midnight.css">
+<link rel="stylesheet" href="repair-layouts.css">
+<header class="review">
+  <strong>午夜蓝 · 首页对比</strong>
+  <nav aria-label="选择布局">
+    <a data-style="atlas" href="#atlas/home">A1 · 图鉴卡片</a>
+    <a data-style="duo" href="#duo/home">A2 · 双主入口</a>
+    <a data-style="rack" href="#rack/home">A3 · 分组面板</a>
+  </nav>
+  <nav aria-label="预览页面"><a data-page="home" href="#orbit/home">首页</a><a data-page="repair" href="#orbit/repair">重装页</a></nav>
+</header>
+<div class="icon-review" id="icon-review">
+  <label>分组图标 <select id="study"><option value="reference">参考图重绘</option><option value="objects">A · 硬件实物</option><option value="actions">B · 操作示意</option><option value="symbols">C · 功能符号</option><option value="original">上一版</option></select></label>
+  <a id="shape-picker" href="shapes.html">并排挑选图标造型 ↗</a>
+</div>
+<nav class="icon-review" id="repair-review" aria-label="重装页方案" hidden>
+  <strong>重装页方案</strong>
+  <a href="#rack/repair/split" data-layout="split">A · 双栏</a>
+  <a href="#rack/repair/steps" data-layout="steps">B · 步骤</a>
+  <a href="#rack/repair/sheet" data-layout="sheet">C · 核对单</a>
+  <a href="repair-options.html">并排对照 ↗</a>
+</nav>
+<nav class="icon-review" id="step-review" aria-label="步骤状态预览" hidden>
+  <strong>静态状态</strong>
+  <a data-state="blocked" href="#rack/repair/steps/blocked">进程占用</a>
+  <a data-state="closed" href="#rack/repair/steps/closed">程序已关闭</a>
+  <a data-state="ready" href="#rack/repair/steps/ready">可以开始安装</a>
+  <a data-state="complete" href="#rack/repair/steps/complete">安装完成</a>
+  <a href="step-states.html">四态对照 ↗</a>
+</nav>
+<main id="app"></main>
+<script src="icon-studies.js"></script>
+<script src="midnight.js"></script>
+<script src="repair-layouts.js"></script>
+<script src="prototype.js"></script>
+</html>

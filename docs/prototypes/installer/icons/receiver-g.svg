@@ -1,0 +1,28 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 124 96" fill="none" stroke="#b3c5df" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+  <title>接收器维护盒</title>
+  <style>
+    .lid { fill:#25334b } .wall { fill:#202d43 } .socket { fill:#19263b }
+    .etch { stroke:#8298b6; stroke-width:.95 } .shadow { stroke:#687e9a; stroke-width:1.15 }
+  </style>
+  <path class="shadow" d="m8 60 58-28 49 24-58 29z"/>
+  <!-- Hinged lid, open towards the back. -->
+  <path class="wall" d="m13 49-3-21 58-28 5 2 3 23z"/>
+  <path class="lid" d="m16 48-3-18L72 2l3 21z"/>
+  <path class="etch" d="m21 41-1-8 46-22 1 8z"/>
+  <path class="wall" d="m11 48 59-29 43 21v14L54 83 11 62z"/>
+  <path class="lid" d="m11 48 59-29 43 21-59 29z"/><path d="M54 69v14"/>
+  <path class="socket" d="m18 48 50-24 16 8-50 24z"/>
+  <path class="socket" d="m38 58 50-24 17 8-50 24z"/>
+  <g transform="matrix(.55 0 0 .55 15 15)"><!-- USB shell, two retention holes, and a recessed pairing button. -->
+    <path class="wall" d="m49 27 22-11 17 8v7L66 42l-17-8Z"/>
+    <path class="lid" d="m49 27 22-11 17 8-22 11Z"/>
+    <path class="socket" d="m67 20 4 2-4 2-4-2zm8 4 4 2-4 2-4-2z" stroke-width="1"/>
+    <path class="wall" d="m11 48 39-19 21 10v11L34 68q-2 1-4 0L13 60q-2-1-2-3Z"/>
+    <path class="lid" d="m13 46 35-17q2-1 4 0l17 8q4 2 0 4L34 58q-2 1-4 0l-17-8q-4-2 0-4Z"/>
+    <path class="etch" d="m16 54 13 6m16-8 15-7"/>
+    <path d="m25 47 5 2.5 7-3.5-5-2.5z" stroke-width="1.05"/></g>
+  <!-- Driver handle, collar and shaft in the second recess. -->
+  <path class="lid" d="m47 57 20-10q2-1 4 0l5 2q2 2 0 3L56 62q-2 1-4 0l-5-2q-2-1 0-3Z"/>
+  <path d="m73 49 18-9 3 1-18 9"/><path class="etch" d="m53 57 13-6"/>
+  <path class="lid" d="m77 60 8-4v5l-8 4z"/>
+</svg>

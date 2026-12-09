@@ -1,0 +1,175 @@
+:root {
+  --motion-press: 80ms;
+  --motion-exit: 120ms;
+  --motion-feedback: 160ms;
+  --motion-enter: 200ms;
+  --motion-skin: 240ms;
+  --notice-read-ms: 5000;
+  --motion-ease-in: cubic-bezier(.22,1,.36,1);
+  --motion-ease-out: cubic-bezier(.4,0,1,1);
+  --motion-ease-change: cubic-bezier(.2,0,.2,1);
+  --layer-offset: 6px;
+}
+:root[data-motion=reduced] {
+  --motion-enter: var(--motion-exit);
+  --motion-skin: var(--motion-exit);
+  --layer-offset: 0px;
+}
+:root[data-motion=off] {
+  --motion-press: 0s; --motion-exit: 0s; --motion-feedback: 0s;
+  --motion-enter: 0s; --motion-skin: 0s; --layer-offset: 0px;
+}
+:root:not([data-motion=full]) .tm-track.playing::after {animation: none; display:none}
+
+/* The browser positions the select's picker in the top layer, including inside another popover. */
+@media (forced-colors: none) {
+  :is(.night-app,.ui-dialog) select {
+    &::picker-icon {transition: rotate var(--motion-feedback) var(--motion-ease-change)}
+    &::picker(select) {
+      opacity: 0; translate: 0 calc(-1 * var(--layer-offset));
+      transition: opacity var(--motion-exit), translate var(--motion-exit),
+                  display var(--motion-exit) allow-discrete, overlay var(--motion-exit) allow-discrete;
+      transition-timing-function: var(--motion-ease-out);
+    }
+    &:open::picker(select) {
+      opacity: 1; translate: none; transition-duration: var(--motion-enter); transition-timing-function: var(--motion-ease-in);
+    }
+    &:not(:open)::picker(select) {pointer-events: none}
+    @starting-style {
+      &:open::picker(select) {opacity: 0; translate: 0 calc(-1 * var(--layer-offset))}
+    }
+  }
+  :root:not([data-motion=full]) select::picker-icon {transition: none}
+}
+
+main > [data-motion-leaving][hidden] {
+  display: block !important;
+  position: fixed; left: var(--leave-left); top: var(--leave-top); width: var(--leave-width);
+  pointer-events: none; user-select: none; z-index: 1; margin: 0; background: var(--bg);
+}
+
+/* The fold clips a full-width list, so its labels keep their natural size during reversal. */
+.desk-fold {
+  display:grid; grid-template-rows:1fr; opacity:1;
+  transition: grid-template-rows var(--motion-enter) var(--motion-ease-in), opacity var(--motion-feedback);
+}
+.desk-fold[inert] {grid-template-rows:0fr; opacity:0; transition-duration:var(--motion-exit)}
+.desk-fold-clip {min-height:0; overflow:clip}
+.desk-section svg:last-child {transition:transform var(--motion-feedback) var(--motion-ease-change)}
+.night-app #desk-nav .nav-item {
+  position:relative;
+  transition:background-color var(--motion-feedback),color var(--motion-feedback);
+}
+.night-app #desk-nav .nav-item:hover:not([aria-current]) {
+  background:color-mix(in srgb,var(--blue) 7%,var(--rail)); color:var(--text);
+}
+.night-app #desk-nav .nav-item::before {
+  content:""; display:block; position:absolute; left:1px; top:50%; margin-top:-7px; width:2px; height:14px;
+  border-radius:2px; background:var(--blue); opacity:0; transform:scaleY(.4);
+  transition:opacity var(--motion-feedback),transform var(--motion-enter) var(--motion-ease-in);
+}
+.night-app #desk-nav .nav-item[aria-current]::before {opacity:1; transform:none}
+:root:not([data-motion=full]) .desk-fold {transition-property:opacity}
+:root:not([data-motion=full]) .desk-section svg:last-child {transition:none}
+:root:not([data-motion=full]) .night-app #desk-nav .nav-item::before {transform:none}
+@media (max-width:760px) {
+  .night-app aside #desk-nav {
+    opacity:0; transform:translateY(calc(-1 * var(--layer-offset)));
+    transition:opacity var(--motion-exit),transform var(--motion-exit),display var(--motion-exit) allow-discrete;
+  }
+  .night-app aside #desk-nav.desk-nav-open {
+    opacity:1; transform:none; transition-duration:var(--motion-enter); transition-timing-function:var(--motion-ease-in);
+  }
+  @starting-style {
+    .night-app aside #desk-nav.desk-nav-open {opacity:0; transform:translateY(calc(-1 * var(--layer-offset)))}
+  }
+}
+.pair-notice[data-timed] {position:relative}
+.notice-progress {
+  position:absolute; bottom:0; inset-inline:0; height:2px; background:var(--blue);
+  transform:scaleX(0); transform-origin:left; pointer-events:none;
+}
+:root:not([data-motion=full]) .notice-progress {visibility:hidden}
+
+.motion-preference {
+  margin-top: 16px; border-top: 1px solid var(--line); padding: 14px 2px 0;
+  display: flex; align-items: center; justify-content: space-between; gap: 12px;
+  font-size: 14px; font-weight: 600; cursor: pointer;
+}
+.motion-preference small {display:block; font-weight:400; font-size:12px; color:var(--soft)}
+.motion-preference small:empty {display:none}
+.motion-preference input {
+  appearance: none; position: relative; flex: none; width: 38px; height: 22px; margin: 0;
+  border-radius: 20px; border: 1px solid var(--soft); background: var(--rail); cursor: pointer;
+  transition: background-color var(--motion-feedback), border-color var(--motion-feedback);
+}
+.motion-preference input::after {
+  content:""; position:absolute; top:3px; left:3px; width:14px; height:14px;
+  border-radius:50%; background:var(--soft);
+  transition: transform var(--motion-feedback) var(--motion-ease-change);
+}
+.motion-preference input:checked {background:var(--blue);border-color:var(--blue)}
+.motion-preference input:checked::after {background:var(--panel);transform:translateX(16px)}
+.motion-preference input:focus-visible {outline:2px solid var(--blue);outline-offset:3px}
+:root:not([data-motion=full]) .motion-preference input::after {transition:none}
+
+/* Both surfaces use the same entrance and exit. Native popovers also retain their top layer during exit. */
+:is(#appearance-panel,.ui-toolbar-menu[popover],[data-motion-layer=modal]) {
+  opacity:0; transform:var(--layer-from,translateY(var(--layer-offset)));
+  transition: opacity var(--motion-exit) var(--motion-ease-out), transform var(--motion-exit) var(--motion-ease-out);
+}
+:is(#appearance-panel,.ui-toolbar-menu[popover]) {
+  transition-property: opacity, transform, display, overlay;
+  transition-behavior: allow-discrete;
+}
+#appearance-panel:not(:popover-open) {pointer-events:none}
+:is(#appearance-panel:popover-open,.ui-toolbar-menu:popover-open,[data-motion-layer=modal][open]:not([data-leaving])) {
+  opacity:1; transform:none; transition-duration:var(--motion-enter); transition-timing-function:var(--motion-ease-in);
+}
+[data-motion-layer=modal] {--layer-from:translateY(8px) scale(.98)}
+[data-motion-layer=modal][data-leaving] {pointer-events:none}
+[data-motion-layer=modal]::backdrop {
+  opacity:0; transition:opacity var(--motion-exit) var(--motion-ease-out);
+}
+[data-motion-layer=modal][open]:not([data-leaving])::backdrop {
+  opacity:1; transition-duration:var(--motion-enter); transition-timing-function:var(--motion-ease-in);
+}
+@starting-style {
+  :is(#appearance-panel:popover-open,.ui-toolbar-menu:popover-open,[data-motion-layer=modal][open]:not([data-leaving])) {opacity:0; transform:var(--layer-from,translateY(var(--layer-offset)))}
+  [data-motion-layer=modal][open]:not([data-leaving])::backdrop {opacity:0}
+}
+:root:has([data-motion-layer=modal][open]) {overflow:hidden}
+:root:not([data-motion=full]) :is(#appearance-panel,.ui-toolbar-menu[popover],[data-motion-layer=modal]) {transform:none!important}
+
+/* The live picker accepts more input while the rest of the palette changes. */
+:root[data-theme-effect]::view-transition,
+:root[data-theme-effect]::view-transition-group(*),
+:root[data-theme-effect]::view-transition-image-pair(*),
+:root[data-theme-effect]::view-transition-old(*),
+:root[data-theme-effect]::view-transition-new(*) {pointer-events:none}
+:root[data-theme-effect]::view-transition-group(*) {animation:none}
+:root[data-theme-effect]::view-transition-old(root) {animation:none;mix-blend-mode:normal}
+:root[data-theme-effect]::view-transition-new(root) {
+  animation:workbench-palette-in var(--motion-skin) var(--motion-ease-change) both;mix-blend-mode:normal;
+}
+:root[data-theme-effect=reveal]::view-transition-new(root) {animation-name:workbench-palette-reveal}
+@keyframes workbench-palette-in {from {opacity:0} to {opacity:1}}
+@keyframes workbench-palette-reveal {from {clip-path:circle(0 at 90% 0)} to {clip-path:circle(150vmax at 90% 0)}}
+:root[data-theme-effect] #appearance-panel:popover-open {view-transition-name:workbench-picker}
+:root[data-theme-effect]::view-transition-old(workbench-picker) {opacity:0;animation:none}
+:root[data-theme-effect]::view-transition-new(workbench-picker) {animation:none}
+:root[data-theme-fallback] :is(.app-head,.workspace>aside) {
+  transition:background-color var(--motion-skin),border-color var(--motion-skin);
+}
+
+:is(.appearance-trigger,.dismiss-theme,.desk-detail-link,.theme-option,[data-work=to-slot],[data-work=repair-next],[data-motion-layer=modal] button) {
+  transition: background-color var(--motion-feedback), color var(--motion-feedback), opacity var(--motion-press), translate var(--motion-press);
+}
+:is(.desk-detail-link,.theme-option):active {opacity:.78}
+:root[data-motion=full] :is(.appearance-trigger,.dismiss-theme,[data-work=to-slot],[data-work=repair-next],[data-motion-layer=modal] button):active {
+  translate:0 1px;
+}
+@media (forced-colors:active) {
+  .motion-preference input {appearance:auto}
+  .motion-preference input::after {display:none}
+}

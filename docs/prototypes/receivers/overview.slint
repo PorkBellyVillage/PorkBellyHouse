@@ -1,0 +1,273 @@
+import { Sample, Slot, Receiver } from "data.slint";
+import { Ink, Label, Code, Hairline, Spacer, Dot, StateMark, Arrow, AppHeader, PageHeading, Panel, Footer, Tag, SlotData, Metric } from "components.slint";
+import { ScrollView } from "std-widgets.slint";
+import { Sidebar } from "sidebar.slint";
+
+// The review uses fixed paired slots 00–03 and 00–02. Each receiver owns its selection.
+export component Activate inherits FocusScope {
+    in property <string> description;
+    callback activate;
+    accessible-role: button; accessible-label: description;
+    accessible-action-default => { root.activate(); }
+    key-pressed(e) => {
+        if (e.text == Key.Return || e.text == " ") { root.activate(); return accept; }
+        return reject;
+    }
+    if root.has-focus: Rectangle { border-width: 1px; border-color: Ink.blue; border-radius: 4px; }
+    TouchArea {
+        mouse-cursor: pointer;
+        clicked => { root.focus(); root.activate(); }
+    }
+}
+
+component EmptySlots inherits Rectangle {
+    in property <Receiver> device;
+    in-out property <bool> open;
+    background: #182235; height: 31px;
+    HorizontalLayout {
+        padding-left: 13px; padding-right: 13px; spacing: 9px;
+        Label { text: root.open ? "收起空槽" : "查看空槽"; color: Ink.muted; font-size: 12px; }
+        Code { text: root.device.capacity - root.device.slots.length; color: Ink.blue; }
+        if root.open: Label { text: "·"; color: Ink.soft; }
+        if root.open: HorizontalLayout {
+            spacing: 7px;
+            for _[i] in root.device.capacity - root.device.slots.length: Code {
+                text: "0" + (i + root.device.slots.length); color: Ink.muted; font-size: 12px;
+            }
+        }
+        Spacer {}
+        Rectangle { width: 12px; Arrow { expanded: root.open; } }
+    }
+    Activate { description: root.device.name + (root.open ? " 收起空槽" : " 展开空槽"); activate => { root.open = !root.open; } }
+}
+component ReceiverRail inherits Rectangle {
+    in property <Receiver> device;
+    background: Ink.side;
+    VerticalLayout {
+        padding-left: 21px; padding-right: 16px; spacing: 5px; alignment: center;
+        Image { width: 87px; height: 69px; source: root.device.art; }
+        Label { text: root.device.name; font-size: 21px; font-weight: 700; }
+        Label { text: root.device.model; color: Ink.muted; }
+        Code { text: root.device.serial; font-size: 13px; color: Ink.blue; }
+        Rectangle { height: 5px; }
+        Tag { caption: "USB 已连接"; }
+        Label { text: root.device.online + " 在线  /  " + root.device.slots.length + " 已配对"; color: Ink.muted; font-size: 13px; }
+        Label { text: root.device.capacity + " 个槽位"; color: Ink.soft; font-size: 12px; }
+    }
+}
+component TableHeading inherits Rectangle {
+    height: 29px;
+    HorizontalLayout {
+        padding-left: 13px; padding-right: 13px; spacing: 10px;
+        Label { width: 52px; text: "槽位"; color: Ink.soft; font-size: 12px; }
+        Label { horizontal-stretch: 1; text: "已配对设备"; color: Ink.soft; font-size: 12px; }
+        Label { width: 65px; text: "状态"; color: Ink.soft; font-size: 12px; }
+        Label { width: 92px; text: "信号 (dBm)"; color: Ink.soft; font-size: 12px; }
+        Label { width: 80px; text: "丢包 (%)"; color: Ink.soft; font-size: 12px; }
+        Label { width: 84px; text: "速率 (kB/s)"; color: Ink.soft; font-size: 12px; }
+    }
+}
+component WideRow inherits VerticalLayout {
+    in property <Receiver> device;
+    in property <int> number;
+    property <Slot> slot: device.slots[number];
+    property <bool> expanded: number == 0;
+    line := Rectangle {
+        height: 34px; background: root.expanded ? Ink.selected : Ink.panel;
+        HorizontalLayout {
+            padding-left: 13px; padding-right: 13px; spacing: 10px;
+            HorizontalLayout {
+                width: 52px; alignment: start; spacing: 7px;
+                Code { text: "0" + root.number; color: root.expanded ? Ink.blue : Ink.muted; }
+                Rectangle { width: 12px; Arrow { expanded: root.expanded; } }
+            }
+            Label { text: root.slot.model; font-weight: 600; horizontal-stretch: 1; }
+            Rectangle { width: 65px; StateMark { online: root.slot.online; } }
+            Code { width: 92px; text: root.slot.signal; color: root.slot.online ? Ink.text : Ink.soft; }
+            Code { width: 80px; text: root.slot.loss; color: root.slot.online ? Ink.text : Ink.soft; }
+            Code { width: 84px; text: root.slot.rate; color: root.slot.online ? Ink.text : Ink.soft; }
+        }
+        Activate { description: root.device.name + " 槽位 " + root.number + " " + root.slot.model + (root.expanded ? " 收起详情" : " 展开详情"); activate => { root.expanded = !root.expanded; } }
+    }
+    if expanded: SlotData { height: 57px; receiver: root.device; number: root.number; inline-view: true; }
+    Hairline {}
+}
+component GroupTable inherits Panel {
+    in property <Receiver> device;
+    HorizontalLayout {
+        padding: 1px;
+        ReceiverRail { device: root.device; width: 180px; }
+        Rectangle { width: 1px; background: Ink.edge; }
+        VerticalLayout {
+            padding: 13px; alignment: center;
+            TableHeading {}
+            Hairline {}
+            for item[i] in root.device.slots: WideRow { device: root.device; number: i; }
+            EmptySlots { device: root.device; }
+        }
+    }
+}
+component Grouped inherits ScrollView {
+    horizontal-scrollbar-policy: always-off;
+    content-height: max(root.visible-height, groups.min-height);
+    groups := VerticalLayout {
+        spacing: 14px;
+        for device in Sample.receivers: GroupTable { device: device; vertical-stretch: 1; }
+    }
+}
+
+component ColumnHead inherits Rectangle {
+    in property <Receiver> device;
+    background: Ink.side;
+    HorizontalLayout {
+        padding-left: 17px; padding-right: 20px; spacing: 13px;
+        Rectangle { width: 82px; Image { width: 82px; height: 66px; source: root.device.art; } }
+        VerticalLayout {
+            alignment: center; spacing: 3px;
+            Label { text: root.device.name; font-size: 21px; font-weight: 700; }
+            Label { text: root.device.model; color: Ink.muted; }
+            Code { text: root.device.serial; color: Ink.blue; font-size: 13px; }
+        }
+        Spacer {}
+        Rectangle { width: 68px; Tag { caption: "USB 已连接"; } }
+    }
+}
+component SmallRow inherits Rectangle {
+    in property <Slot> slot;
+    in property <int> number;
+    in property <bool> selected;
+    in property <string> receiver-name;
+    callback choose;
+    background: selected ? Ink.selected : Ink.panel;
+    if selected: Rectangle { x: 0px; width: 2px; background: Ink.blue; }
+    HorizontalLayout {
+        padding-left: 13px; padding-right: 12px; spacing: 10px;
+        Code { width: 32px; text: "0" + root.number; color: root.selected ? Ink.blue : Ink.soft; }
+        Label { text: root.slot.model; horizontal-stretch: 1; font-weight: root.selected ? 600 : 400; }
+        StateMark { online: root.slot.online; }
+        Rectangle { width: 12px; Arrow { expanded: root.selected; } }
+    }
+    Activate { description: root.receiver-name + " 槽位 " + root.number + " " + root.slot.model; activate => { root.choose(); } }
+}
+component Column inherits Panel {
+    in property <Receiver> device;
+    property <int> selected: 0;
+    VerticalLayout {
+        padding: 1px;
+        ColumnHead { device: root.device; height: 100px; }
+        Hairline {}
+        HorizontalLayout {
+            height: 40px; spacing: 8px; padding-left: 17px; padding-right: 17px;
+            Label { text: "已配对槽位"; font-weight: 600; }
+            Label { text: root.device.slots.length + " / " + root.device.capacity; color: Ink.soft; }
+            Spacer {}
+            Label { text: root.device.online + " 台在线"; color: root.device.online > 0 ? Ink.mint : Ink.muted; font-size: 13px; }
+        }
+        for item[i] in root.device.slots: SmallRow {
+            height: 39px; slot: item; number: i; receiver-name: root.device.name; selected: root.selected == i; choose => { root.selected = i; }
+        }
+        EmptySlots { device: root.device; }
+        Rectangle { vertical-stretch: 1; }
+        Hairline {}
+        SlotData { receiver: root.device; number: root.selected; height: 224px; }
+    }
+}
+component Columns inherits HorizontalLayout {
+    spacing: 16px;
+    for device in Sample.receivers: Column { device: device; min-width: 420px; preferred-width: 500px; horizontal-stretch: 1; }
+}
+
+component SlotKey inherits Rectangle {
+    in property <int> number;
+    in property <Receiver> device;
+    in property <bool> selected;
+    property <bool> used: number < device.slots.length;
+    property <Slot> slot: used ? device.slots[number] : { model:"", short-name:"", device-id:"", online:false, signal:"", loss:"", rate:"" };
+    callback choose;
+    border-width: 1px; border-radius: 6px;
+    border-color: selected ? Ink.blue : used ? Ink.edge : #2d384e;
+    background: selected ? Ink.selected : used ? #202d43 : #172032;
+    VerticalLayout {
+        padding: 7px; alignment: center; spacing: 3px;
+        Code { text: "0" + root.number; font-size: 16px; font-weight: 600; color: root.selected ? Ink.blue : root.used ? Ink.text : Ink.soft; }
+        Label { text: root.used ? root.slot.short-name : "空槽"; font-size: 12px; color: root.used ? Ink.text : Ink.soft; }
+        if root.used: Label { text: root.slot.online ? "在线" : "离线"; color: root.slot.online ? Ink.mint : Ink.muted; font-size: 12px; }
+        if !root.used: Rectangle { height: 16px; }
+    }
+    if used: Activate { description: root.device.name + " 槽位 " + root.number + " " + root.slot.model; activate => { root.choose(); } }
+}
+component MatrixRow inherits Rectangle {
+    in property <Receiver> device;
+    in-out property <int> selected;
+    HorizontalLayout {
+        padding: 12px; spacing: 7px;
+        VerticalLayout {
+            width: 146px; alignment: center; spacing: 2px;
+            Label { text: root.device.name; font-size: 17px; font-weight: 700; }
+            Label { text: root.device.model; font-size: 13px; color: Ink.muted; }
+            Code { text: root.device.serial; font-size: 13px; color: Ink.blue; }
+            Label { text: "USB 已连接"; font-size: 12px; color: Ink.mint; }
+        }
+        for _[i] in 10: Rectangle {
+            horizontal-stretch: 1;
+            if i < root.device.capacity: SlotKey { device: root.device; number: i; selected: root.selected == i; choose => { root.selected = i; } }
+        }
+    }
+}
+component Matrix inherits VerticalLayout {
+    property <int> first: 0;
+    property <int> second: 0;
+    spacing: 14px;
+    Panel {
+        height: 249px;
+        VerticalLayout {
+            padding: 7px;
+            MatrixRow { device: Sample.receivers[0]; selected <=> root.first; vertical-stretch: 1; }
+            Hairline {}
+            MatrixRow { device: Sample.receivers[1]; selected <=> root.second; vertical-stretch: 1; }
+        }
+    }
+    Label { height: 25px; text: "槽位详情"; font-size: 17px; font-weight: 600; }
+    HorizontalLayout {
+        spacing: 16px; vertical-stretch: 1;
+        for device[i] in Sample.receivers: Panel {
+            min-width: 420px; preferred-width: 500px; horizontal-stretch: 1;
+            VerticalLayout {
+                padding: 1px;
+                HorizontalLayout {
+                    height: 52px; spacing: 9px; padding-left: 19px; padding-right: 16px;
+                    Rectangle { width: 47px; Image { source: device.art; width: 47px; height: 36px; } }
+                    Label { text: device.model; color: Ink.muted; }
+                    Spacer {}
+                    Code { text: device.serial; color: Ink.soft; font-size: 13px; }
+                }
+                Hairline {}
+                SlotData { receiver: device; number: i == 0 ? root.first : root.second; vertical-stretch: 1; }
+            }
+        }
+    }
+}
+
+component Overview inherits Window {
+    in property <int> layout-index;
+    title: "PorkBellyHouse · 接收器总览";
+    preferred-width: 1380px; preferred-height: 820px; background: Ink.bg;
+    VerticalLayout {
+        AppHeader {}
+        HorizontalLayout {
+            Sidebar { variant: root.layout-index; }
+            VerticalLayout {
+                padding-left: 21px; padding-right: 21px; padding-top: 11px; padding-bottom: 18px; spacing: 12px;
+                PageHeading {}
+                if root.layout-index == 0: Grouped {}
+                if root.layout-index == 1: Columns {}
+                if root.layout-index == 2: Matrix {}
+            }
+        }
+        Footer {}
+    }
+}
+
+export component LayoutA inherits Overview {}
+export component LayoutB inherits Overview { layout-index: 1; }
+export component LayoutC inherits Overview { layout-index: 2; }

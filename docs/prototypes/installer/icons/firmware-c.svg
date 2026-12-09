@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 124 96" fill="none" stroke="#b3c5df" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round">
+  <title>固件存储卡</title>
+  <style>.top{fill:#25334b}.edge{fill:#202d43}.shadow{stroke:#687e9a;stroke-width:1.15}.etch{stroke:#8298b6;stroke-width:.95}</style>
+  <path d="M67 41.89 L81 41.89 L107 54.63 L52 81.58 L46 81.58 L16 66.88 L49 50.71 L52 52.18 L60 48.26 L57 46.79 Z" class="shadow"/>
+  <path d="M107 35.63 L52 62.58 L46 62.58 L16 47.88 L16 57.88 L46 72.58 L52 72.58 L107 45.63 Z" class="edge"/>
+  <path d="M60 29.26 L57 27.79 L57 37.79 L60 39.26 Z" class="edge"/>
+  <path d="M67 22.89 L81 22.89 L107 35.63 L52 62.58 L46 62.58 L16 47.88 L49 31.71 L52 33.18 L60 29.26 L57 27.79 Z" class="top"/>
+  <path d="M52 72.58 L52 62.58"/>
+  <path d="M46 72.58 L46 62.58"/>
+  <path d="M78 24.36 L80.6 25.63 L68.6 31.51 L66 30.24 Z" class="edge"/>
+  <path d="M82.7 26.66 L85.3 27.94 L73.3 33.82 L70.7 32.54 Z" class="edge"/>
+  <path d="M87.4 28.97 L90 30.24 L78 36.12 L75.4 34.85 Z" class="edge"/>
+  <path d="M92.1 31.27 L94.7 32.54 L82.7 38.42 L80.1 37.15 Z" class="edge"/>
+  <path d="M96.8 33.57 L99.4 34.85 L87.4 40.73 L84.8 39.45 Z" class="edge"/>
+  <path d="M77 43.47 L77.45 43.76 L77.73 44.09 L77.83 44.45 L77.73 44.81 L77.45 45.14 L77 45.43 L53 57.19 L52.41 57.41 L51.73 57.55 L51 57.6 L50.27 57.55 L49.59 57.41 L49 57.19 L31 48.37 L30.55 48.08 L30.27 47.75 L30.17 47.39 L30.27 47.03 L30.55 46.7 L31 46.41 L55 34.65 L55.59 34.43 L56.27 34.29 L57 34.24 L57.73 34.29 L58.41 34.43 L59 34.65 Z" class="etch"/>
+  <path d="M42 45.92 L53 51.31" class="etch"/>
+  <path d="M38 47.88 L44 50.82" class="etch"/>
+</svg>

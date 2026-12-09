@@ -1,0 +1,84 @@
+import { Sample } from "data.slint";
+import { Ink, Label, Code, Hairline, Dot, Spacer } from "components.slint";
+
+struct NavItem { label: string, symbol: string }
+
+global Icons {
+    out property <string> overview: "M3 3H10V10H3Z M14 3H21V10H14Z M3 14H10V21H3Z M14 14H21V21H14Z";
+    out property <string> slots: "M3 5H21V10H3Z M3 14H21V19H3Z M6 7.5H9 M6 16.5H9";
+    out property <string> radio: "M2 9Q12 -1 22 9 M5 12Q12 5 19 12 M8 15Q12 11 16 15 M11 18Q12 17 13 18L12 19Z";
+    out property <string> channels: "M3 20H21 M5 17V10H8V17 M11 17V4H14V17 M17 17V8H20V17";
+    out property <string> timing: "M10 2H14 M12 2V5 M17.5 6.5L20 4 M12 5A8 8 0 1 0 12 21A8 8 0 1 0 12 5Z M12 13L16 10";
+    out property <string> repeater: "M3 5H9V11H3Z M15 13H21V19H15Z M6 11V16H12 M18 13V8H12";
+    out property <string> firmware: "M6 6H18V18H6Z M9 9H15V15H9Z M9 2V6 M15 2V6 M9 18V22 M15 18V22 M2 9H6 M2 15H6 M18 9H22 M18 15H22";
+    out property <string> install: "M12 2V13 M8 9L12 13L16 9 M4 13V20H20V13";
+    out property <string> settings: "M3 7H9 M13 7H21 M3 17H13 M17 17H21 M13 7A2 2 0 1 1 9 7A2 2 0 1 1 13 7Z M17 17A2 2 0 1 1 13 17A2 2 0 1 1 17 17Z";
+    out property <string> log: "M5 3H16L19 6V21H5Z M15 3V7H19 M8 11H16 M8 15H16";
+}
+
+component SectionLabel inherits Label {
+    height: 27px; font-size: 12px; color: Ink.soft;
+}
+component NavRow inherits Rectangle {
+    in property <NavItem> item;
+    in property <bool> active;
+    in property <string> count;
+    height: 37px; border-radius: 6px;
+    background: active ? Ink.selected : transparent;
+    if active: Rectangle { x: 0px; width: 3px; height: 17px; border-radius: 2px; background: Ink.blue; }
+    HorizontalLayout {
+        padding-left: 12px; padding-right: 10px; spacing: 11px;
+        Rectangle { width: 17px; Path {
+            width: 17px; height: 17px; viewbox-width: 24; viewbox-height: 24;
+            commands: root.item.symbol; stroke-width: 1.4px; stroke: root.active ? Ink.blue : Ink.muted;
+        } }
+        Label { horizontal-stretch: 1; text: root.item.label; color: root.active ? Ink.text : Ink.muted; font-weight: root.active ? 600 : 400; }
+        if root.count != "": Code { text: root.count; color: Ink.blue; font-size: 13px; }
+    }
+}
+
+export component Sidebar inherits Rectangle {
+    in property <int> variant;
+    width: variant == 2 ? 154px : variant == 1 ? 216px : 192px;
+    background: #182133;
+    Rectangle { x: parent.width - 1px; width: 1px; background: Ink.line; }
+    VerticalLayout {
+        padding-left: 13px; padding-right: 13px; padding-top: 16px; padding-bottom: 12px;
+        spacing: 2px;
+        SectionLabel { text: root.variant == 1 ? "工作区" : "接收器管理"; }
+        NavRow { item: {label: root.variant == 1 ? "全部接收器" : "接收器总览", symbol: Icons.overview}; active: true; count: root.variant == 1 ? "" + Sample.receivers.length : ""; }
+        NavRow { item: {label: root.variant == 2 ? "配对槽位" : "槽位与配对", symbol: Icons.slots}; }
+        NavRow { item: {label: root.variant == 0 ? "射频" : "无线诊断", symbol: Icons.radio}; }
+        if root.variant == 0: NavRow { item: {label:"信道", symbol:Icons.channels}; }
+        if root.variant == 0: NavRow { item: {label:"时序", symbol:Icons.timing}; }
+        NavRow { item: {label:"中继器", symbol:Icons.repeater}; }
+        if root.variant == 1: Rectangle { height: 11px; }
+        if root.variant == 1: Hairline {}
+        if root.variant == 1: SectionLabel { text: "已连接接收器"; }
+        if root.variant == 1: VerticalLayout {
+            spacing: 6px;
+            for device in Sample.receivers: Rectangle {
+                height: 50px;
+                HorizontalLayout {
+                    padding-left: 8px; spacing: 10px;
+                    Rectangle { width: 36px; Image { width: 36px; height: 33px; source: device.art; } }
+                    VerticalLayout {
+                        alignment: center; spacing: 1px;
+                        Label { text: device.name; font-size: 13px; }
+                        Code { text: device.serial; color: Ink.soft; font-size: 12px; }
+                    }
+                    Spacer {}
+                }
+            }
+        }
+        Rectangle { height: 12px; }
+        Hairline {}
+        SectionLabel { text: "维护"; }
+        NavRow { item: {label:"设备固件", symbol:Icons.firmware}; }
+        NavRow { item: {label:"安装与维护", symbol:Icons.install}; }
+        Rectangle { vertical-stretch: 1; }
+        Hairline {}
+        NavRow { item: {label:"运行日志", symbol:Icons.log}; }
+        NavRow { item: {label:"设置", symbol:Icons.settings}; }
+    }
+}

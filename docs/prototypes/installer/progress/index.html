@@ -1,0 +1,826 @@
+<!doctype html>
+<html lang="zh-CN" data-mode="light">
+<head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>驱动安装 · 进度预览 | PorkBellyHouse</title>
+  <style>html[data-mode="light"]{--bg:#F4F8FB;--rail:#EBF1F7;--panel:#FFFFFF;--text:#172D40;--muted:#475C6B;--soft:#51697A;--line:#D5E0E9;--accent:#245FA4;--danger:#A13F52;--selected:#DFEDF9;--online:#287353;--one:#007978;--two:#A74F25;--hero:#264F7A;--hero-end:#396C95;--hero-ink:#FFFFFF;color-scheme:light}
+html[data-mode="dark"]{--bg:#101525;--rail:#15182A;--panel:#1A2036;--text:#F5F4FF;--muted:#D0D3E6;--soft:#A8B2CB;--line:#333A53;--accent:#CBB8FF;--danger:#FF9FAE;--selected:#35314E;--online:#86E0BF;--one:#5FE2DA;--two:#FFAB7C;--hero:#524572;--hero-end:#9B6EAF;--hero-ink:#FBF7FF;color-scheme:dark}
+:root {
+  --motion-press: 80ms;
+  --motion-exit: 120ms;
+  --motion-feedback: 160ms;
+  --motion-enter: 200ms;
+  --motion-skin: 240ms;
+  --notice-read-ms: 5000;
+  --motion-ease-in: cubic-bezier(.22,1,.36,1);
+  --motion-ease-out: cubic-bezier(.4,0,1,1);
+  --motion-ease-change: cubic-bezier(.2,0,.2,1);
+  --layer-offset: 6px;
+}
+:root[data-motion=reduced] {
+  --motion-enter: var(--motion-exit);
+  --motion-skin: var(--motion-exit);
+  --layer-offset: 0px;
+}
+:root[data-motion=off] {
+  --motion-press: 0s; --motion-exit: 0s; --motion-feedback: 0s;
+  --motion-enter: 0s; --motion-skin: 0s; --layer-offset: 0px;
+}
+:root:not([data-motion=full]) .tm-track.playing::after {animation: none; display:none}
+
+/* The browser positions the select's picker in the top layer, including inside another popover. */
+@media (forced-colors: none) {
+  :is(.night-app,.ui-dialog) select {
+    &::picker-icon {transition: rotate var(--motion-feedback) var(--motion-ease-change)}
+    &::picker(select) {
+      opacity: 0; translate: 0 calc(-1 * var(--layer-offset));
+      transition: opacity var(--motion-exit), translate var(--motion-exit),
+                  display var(--motion-exit) allow-discrete, overlay var(--motion-exit) allow-discrete;
+      transition-timing-function: var(--motion-ease-out);
+    }
+    &:open::picker(select) {
+      opacity: 1; translate: none; transition-duration: var(--motion-enter); transition-timing-function: var(--motion-ease-in);
+    }
+    &:not(:open)::picker(select) {pointer-events: none}
+    @starting-style {
+      &:open::picker(select) {opacity: 0; translate: 0 calc(-1 * var(--layer-offset))}
+    }
+  }
+  :root:not([data-motion=full]) select::picker-icon {transition: none}
+}
+
+main > [data-motion-leaving][hidden] {
+  display: block !important;
+  position: fixed; left: var(--leave-left); top: var(--leave-top); width: var(--leave-width);
+  pointer-events: none; user-select: none; z-index: 1; margin: 0; background: var(--bg);
+}
+
+/* The fold clips a full-width list, so its labels keep their natural size during reversal. */
+.desk-fold {
+  display:grid; grid-template-rows:1fr; opacity:1;
+  transition: grid-template-rows var(--motion-enter) var(--motion-ease-in), opacity var(--motion-feedback);
+}
+.desk-fold[inert] {grid-template-rows:0fr; opacity:0; transition-duration:var(--motion-exit)}
+.desk-fold-clip {min-height:0; overflow:clip}
+.desk-section svg:last-child {transition:transform var(--motion-feedback) var(--motion-ease-change)}
+.night-app #desk-nav .nav-item {
+  position:relative;
+  transition:background-color var(--motion-feedback),color var(--motion-feedback);
+}
+.night-app #desk-nav .nav-item:hover:not([aria-current]) {
+  background:color-mix(in srgb,var(--blue) 7%,var(--rail)); color:var(--text);
+}
+.night-app #desk-nav .nav-item::before {
+  content:""; display:block; position:absolute; left:1px; top:50%; margin-top:-7px; width:2px; height:14px;
+  border-radius:2px; background:var(--blue); opacity:0; transform:scaleY(.4);
+  transition:opacity var(--motion-feedback),transform var(--motion-enter) var(--motion-ease-in);
+}
+.night-app #desk-nav .nav-item[aria-current]::before {opacity:1; transform:none}
+:root:not([data-motion=full]) .desk-fold {transition-property:opacity}
+:root:not([data-motion=full]) .desk-section svg:last-child {transition:none}
+:root:not([data-motion=full]) .night-app #desk-nav .nav-item::before {transform:none}
+@media (max-width:760px) {
+  .night-app aside #desk-nav {
+    opacity:0; transform:translateY(calc(-1 * var(--layer-offset)));
+    transition:opacity var(--motion-exit),transform var(--motion-exit),display var(--motion-exit) allow-discrete;
+  }
+  .night-app aside #desk-nav.desk-nav-open {
+    opacity:1; transform:none; transition-duration:var(--motion-enter); transition-timing-function:var(--motion-ease-in);
+  }
+  @starting-style {
+    .night-app aside #desk-nav.desk-nav-open {opacity:0; transform:translateY(calc(-1 * var(--layer-offset)))}
+  }
+}
+.pair-notice[data-timed] {position:relative}
+.notice-progress {
+  position:absolute; bottom:0; inset-inline:0; height:2px; background:var(--blue);
+  transform:scaleX(0); transform-origin:left; pointer-events:none;
+}
+:root:not([data-motion=full]) .notice-progress {visibility:hidden}
+
+.motion-preference {
+  margin-top: 16px; border-top: 1px solid var(--line); padding: 14px 2px 0;
+  display: flex; align-items: center; justify-content: space-between; gap: 12px;
+  font-size: 14px; font-weight: 600; cursor: pointer;
+}
+.motion-preference small {display:block; font-weight:400; font-size:12px; color:var(--soft)}
+.motion-preference small:empty {display:none}
+.motion-preference input {
+  appearance: none; position: relative; flex: none; width: 38px; height: 22px; margin: 0;
+  border-radius: 20px; border: 1px solid var(--soft); background: var(--rail); cursor: pointer;
+  transition: background-color var(--motion-feedback), border-color var(--motion-feedback);
+}
+.motion-preference input::after {
+  content:""; position:absolute; top:3px; left:3px; width:14px; height:14px;
+  border-radius:50%; background:var(--soft);
+  transition: transform var(--motion-feedback) var(--motion-ease-change);
+}
+.motion-preference input:checked {background:var(--blue);border-color:var(--blue)}
+.motion-preference input:checked::after {background:var(--panel);transform:translateX(16px)}
+.motion-preference input:focus-visible {outline:2px solid var(--blue);outline-offset:3px}
+:root:not([data-motion=full]) .motion-preference input::after {transition:none}
+
+/* Both surfaces use the same entrance and exit. Native popovers also retain their top layer during exit. */
+:is(#appearance-panel,.ui-toolbar-menu[popover],[data-motion-layer=modal]) {
+  opacity:0; transform:var(--layer-from,translateY(var(--layer-offset)));
+  transition: opacity var(--motion-exit) var(--motion-ease-out), transform var(--motion-exit) var(--motion-ease-out);
+}
+:is(#appearance-panel,.ui-toolbar-menu[popover]) {
+  transition-property: opacity, transform, display, overlay;
+  transition-behavior: allow-discrete;
+}
+#appearance-panel:not(:popover-open) {pointer-events:none}
+:is(#appearance-panel:popover-open,.ui-toolbar-menu:popover-open,[data-motion-layer=modal][open]:not([data-leaving])) {
+  opacity:1; transform:none; transition-duration:var(--motion-enter); transition-timing-function:var(--motion-ease-in);
+}
+[data-motion-layer=modal] {--layer-from:translateY(8px) scale(.98)}
+[data-motion-layer=modal][data-leaving] {pointer-events:none}
+[data-motion-layer=modal]::backdrop {
+  opacity:0; transition:opacity var(--motion-exit) var(--motion-ease-out);
+}
+[data-motion-layer=modal][open]:not([data-leaving])::backdrop {
+  opacity:1; transition-duration:var(--motion-enter); transition-timing-function:var(--motion-ease-in);
+}
+@starting-style {
+  :is(#appearance-panel:popover-open,.ui-toolbar-menu:popover-open,[data-motion-layer=modal][open]:not([data-leaving])) {opacity:0; transform:var(--layer-from,translateY(var(--layer-offset)))}
+  [data-motion-layer=modal][open]:not([data-leaving])::backdrop {opacity:0}
+}
+:root:has([data-motion-layer=modal][open]) {overflow:hidden}
+:root:not([data-motion=full]) :is(#appearance-panel,.ui-toolbar-menu[popover],[data-motion-layer=modal]) {transform:none!important}
+
+/* The live picker accepts more input while the rest of the palette changes. */
+:root[data-theme-effect]::view-transition,
+:root[data-theme-effect]::view-transition-group(*),
+:root[data-theme-effect]::view-transition-image-pair(*),
+:root[data-theme-effect]::view-transition-old(*),
+:root[data-theme-effect]::view-transition-new(*) {pointer-events:none}
+:root[data-theme-effect]::view-transition-group(*) {animation:none}
+:root[data-theme-effect]::view-transition-old(root) {animation:none;mix-blend-mode:normal}
+:root[data-theme-effect]::view-transition-new(root) {
+  animation:workbench-palette-in var(--motion-skin) var(--motion-ease-change) both;mix-blend-mode:normal;
+}
+:root[data-theme-effect=reveal]::view-transition-new(root) {animation-name:workbench-palette-reveal}
+@keyframes workbench-palette-in {from {opacity:0} to {opacity:1}}
+@keyframes workbench-palette-reveal {from {clip-path:circle(0 at 90% 0)} to {clip-path:circle(150vmax at 90% 0)}}
+:root[data-theme-effect] #appearance-panel:popover-open {view-transition-name:workbench-picker}
+:root[data-theme-effect]::view-transition-old(workbench-picker) {opacity:0;animation:none}
+:root[data-theme-effect]::view-transition-new(workbench-picker) {animation:none}
+:root[data-theme-fallback] :is(.app-head,.workspace>aside) {
+  transition:background-color var(--motion-skin),border-color var(--motion-skin);
+}
+
+:is(.appearance-trigger,.dismiss-theme,.desk-detail-link,.theme-option,[data-work=to-slot],[data-work=repair-next],[data-motion-layer=modal] button) {
+  transition: background-color var(--motion-feedback), color var(--motion-feedback), opacity var(--motion-press), translate var(--motion-press);
+}
+:is(.desk-detail-link,.theme-option):active {opacity:.78}
+:root[data-motion=full] :is(.appearance-trigger,.dismiss-theme,[data-work=to-slot],[data-work=repair-next],[data-motion-layer=modal] button):active {
+  translate:0 1px;
+}
+@media (forced-colors:active) {
+  .motion-preference input {appearance:auto}
+  .motion-preference input::after {display:none}
+}
+
+@property --glow{syntax:"<color>";inherits:true;initial-value:transparent}
+.task-identity{--glow:color-mix(in srgb,var(--tone) 15%,transparent);transition:--glow var(--motion-skin) var(--motion-ease-change)}
+.task-art::before{content:"";position:absolute;z-index:-1;inset:35% -8% -3%;background:radial-gradient(ellipse at center,var(--glow),transparent 69%)}
+.task-indicator{margin-top:18px;display:flex;align-items:center;flex-direction:column;gap:5px;color:var(--tone);min-height:43px}
+.signal,.signal-symbol{display:flex;align-items:center}
+.signal .icon{display:block;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+.signal{position:relative;width:116px;height:20px;justify-content:center;color:var(--tone)}
+.signal::before,.signal::after{content:"";height:2px;flex:1;background:color-mix(in srgb,currentColor 27%,transparent);border-radius:5px}
+.signal-symbol{width:23px;justify-content:center}.signal-symbol .icon{width:16px;height:16px}
+.signal[data-kind=busy]::before,.signal[data-kind=busy]::after,.signal[data-kind=progress]::before,.signal[data-kind=progress]::after{display:none}
+.line-bed{width:100%;height:3px;position:relative;overflow:hidden;background:color-mix(in srgb,currentColor 20%,transparent);border-radius:6px}
+.line-fill{display:block;height:100%;background:currentColor;border-radius:inherit;transform-origin:left}
+.signal[data-kind=busy] .line-fill{width:32%;transform:translateX(105%)}
+html[data-motion=full] .signal[data-kind=busy] .line-fill{animation:sweep 1.65s ease-in-out infinite alternate}
+html[data-motion=full] .offscreen .signal[data-kind=busy] .line-fill,html[data-motion=full][data-page-hidden] .signal[data-kind=busy] .line-fill{animation-play-state:paused}
+@keyframes sweep{from{transform:translateX(0)}to{transform:translateX(212.5%)}}
+.signal[data-kind=progress] .line-fill{transform:scaleX(var(--value,.64));transition:transform var(--motion-feedback) var(--motion-ease-change)}
+html:not([data-motion=full]) .signal[data-kind=progress] .line-fill{transition:none}
+.signal[data-kind=success]::before,.signal[data-kind=success]::after{background:currentColor;opacity:.55}
+html[data-motion=full] .task-indicator .signal[data-kind=success] path{stroke-dasharray:28;animation:tick 380ms var(--motion-ease-in) both}
+@keyframes tick{from{stroke-dashoffset:28}to{stroke-dashoffset:0}}
+.task-indicator .caption{font-size:13px;font-weight:620;letter-spacing:.02em;font-variant-numeric:tabular-nums}
+.task-indicator .caption{animation:show-status var(--motion-enter) var(--motion-ease-in) both}
+@keyframes show-status{from{opacity:.45}to{opacity:1}}
+[data-kind]{--tone:var(--accent,var(--blue))}
+[data-kind=ready],[data-kind=success]{--tone:var(--one)}
+[data-kind=attention],[data-kind=warning]{--tone:var(--two)}
+[data-kind=error]{--tone:var(--danger,var(--skin-danger))}
+[data-kind=wait],[data-kind=cancelled]{--tone:var(--muted)}
+
+*{box-sizing:border-box}
+html{--shadow:0 6px 22px #152f4610}
+html[data-mode=dark]{--shadow:0 6px 22px #08091130}
+body{margin:0;background:var(--bg);color:var(--text);font:15px/1.55 "Segoe UI Variable Text","Segoe UI","Microsoft YaHei UI",sans-serif;-webkit-font-smoothing:antialiased}
+button,input{font:inherit;color:inherit}
+button{cursor:pointer;border:0;background:none}
+button:focus-visible,input:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
+button{touch-action:manipulation}
+button:disabled{cursor:default}
+.sr{position:absolute;width:1px;height:1px;padding:0;overflow:hidden;clip-path:inset(50%)}
+[hidden]{display:none!important}
+.icon{width:18px;height:18px;display:inline-block;flex:none;vertical-align:middle;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+.topbar{display:flex;align-items:center;gap:22px;padding:13px clamp(18px,4vw,70px);border-bottom:1px solid var(--line);background:var(--panel)}
+.brand,.preferences,.page-head,.page-head>div,.atlas-head,.atlas-head>div,.segmented,.play,.task-actions,.signal,.signal-symbol,.case,.stage-heading,footer{display:flex;align-items:center}
+.brand{gap:10px}.brand img{width:34px;height:34px}.brand b{font-size:21px;letter-spacing:-.9px;font-weight:730}
+.workspace-name{color:var(--soft);border-left:1px solid var(--line);padding-left:22px;font-size:13px}
+.preferences{margin-left:auto;gap:20px}.segmented{padding:3px;border:1px solid var(--line);border-radius:11px;background:var(--rail)}
+.segmented button,.play,.action{display:inline-flex;align-items:center;justify-content:center;gap:7px;border-radius:8px;font-size:13px;font-weight:600;transition:background-color var(--motion-feedback),color var(--motion-feedback),border-color var(--motion-feedback)}
+.segmented button{padding:5px 11px;color:var(--soft)}.segmented button[aria-pressed=true]{background:var(--panel);color:var(--accent);box-shadow:0 1px 3px #10253520}
+.segmented .icon,.play .icon,.action .icon{width:16px;height:16px}
+.motion-preference{margin:0;border:0;padding:0;gap:8px;font-size:13px}.motion-preference input:checked{background:var(--accent)}
+main{width:min(1400px,100%);margin:auto;padding:clamp(20px,3vw,40px) clamp(16px,3.6vw,55px) 24px}
+.page-head,.atlas-head{justify-content:space-between;gap:16px}.page-head{margin-bottom:20px}.page-head>div{gap:15px}
+h1,h2,h3,p,ol,dl,dd{margin:0}h1{font-weight:710;font-size:clamp(26px,2.6vw,36px);letter-spacing:-1px;line-height:1.3}
+.page-head span,.atlas-head p,.atlas-head span{color:var(--soft);font-size:13px}
+.play,.action{padding:8px 14px;min-height:36px;background:var(--panel);border:1px solid var(--line)}
+.play:hover,.action:hover{color:var(--accent);border-color:var(--accent)}.play[aria-pressed=true]{color:var(--accent);background:var(--selected)}
+#preview{background:var(--panel);border:1px solid var(--line);border-radius:15px;box-shadow:var(--shadow);overflow:hidden;scroll-margin:12px;outline:none}
+.steps{display:flex;align-items:center;list-style:none;padding:20px clamp(16px,2.4vw,36px);border-bottom:1px solid var(--line)}
+.steps li{display:flex;align-items:center;gap:9px;color:var(--soft);font-weight:600;white-space:nowrap;font-size:14px}
+.steps li:not(:last-child){flex:1}.steps li:not(:last-child)::after{content:"";height:1px;flex:1;margin:0 clamp(8px,1.7vw,26px) 0 clamp(2px,1vw,14px);background:var(--line)}
+.steps li.done::after{background:color-mix(in srgb,var(--one) 46%,var(--line))}
+.step-number{display:grid;place-items:center;width:29px;height:29px;background:var(--rail);border-radius:50%;font-variant-numeric:tabular-nums}
+.steps .done .step-number{color:var(--one);background:color-mix(in srgb,var(--one) 13%,var(--panel))}
+.steps [aria-current=step]{color:var(--text)}.steps [aria-current=step] .step-number{color:var(--panel);background:var(--tone,var(--accent))}
+.split{display:grid;grid-template-columns:minmax(220px,29%) minmax(0,1fr)}
+.identity{position:relative;isolation:isolate;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:19px 16px 22px;border-right:1px solid var(--line);background:linear-gradient(135deg,var(--selected),var(--rail) 82%)}
+.art{position:relative;display:grid;place-items:center;width:172px;height:100px}
+.art img{width:153px;height:118px;object-fit:contain;align-self:end}
+.identity strong{font-size:21px;letter-spacing:-.6px;line-height:1.35}.version{font-size:13px;color:var(--soft);margin-top:1px}.version b{font-weight:500;font-variant-numeric:tabular-nums}
+.task{min-width:0;min-height:282px;padding:clamp(21px,2.2vw,32px) clamp(19px,3vw,42px) 21px;display:flex;flex-direction:column}
+.task h2{font-size:clamp(21px,2vw,28px);line-height:1.4;letter-spacing:-.5px}
+.task p{margin-top:4px;color:var(--muted);line-height:1.65;font-size:14px}
+.task dl{display:grid;grid-template-columns:minmax(100px,.8fr) minmax(100px,1fr);gap:10px;margin:17px 0}
+.task dl>div{border-left:2px solid var(--line);padding:1px 10px;min-width:0}
+.task dt{font-size:12px;color:var(--soft);margin-bottom:3px}.task dd{font-size:14px;font-weight:540;overflow-wrap:anywhere}
+.task dd.file{font-family:Consolas,"Microsoft YaHei UI",monospace;font-size:13px}
+#meter-controls{display:flex;gap:8px;align-items:center;font-size:12px;color:var(--soft);margin:-3px 0 12px}
+#amount{width:130px;max-width:40%;accent-color:var(--tone)}output{font-variant-numeric:tabular-nums}
+.task-actions{margin-top:auto;border-top:1px solid var(--line);padding-top:14px;justify-content:flex-end;gap:8px;flex-wrap:wrap}
+.action.primary{border-color:var(--accent);background:var(--accent);color:var(--panel)}
+.action.primary:hover{background:color-mix(in srgb,var(--accent) 86%,var(--text))}
+.atlas{margin-top:clamp(23px,3vw,36px)}.atlas-head{margin-bottom:13px}.atlas-head>div{gap:11px}
+.atlas-head h2{font-size:21px;letter-spacing:-.4px}.atlas-head p{font-size:12px}
+#groups{display:grid;gap:9px}
+.case-group{display:grid;grid-template-columns:145px minmax(0,1fr);background:var(--panel);border:1px solid var(--line);border-radius:12px;overflow:hidden}
+.stage-heading{padding:12px 14px;gap:8px;align-items:center;border-right:1px solid var(--line);background:color-mix(in srgb,var(--rail) 62%,var(--panel))}
+.stage-heading .icon{color:var(--accent);width:17px;height:17px}.stage-heading h3{font-size:14px;font-weight:650}
+.case-list{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:2px 5px;padding:6px 8px}
+.case{width:100%;gap:8px;min-height:36px;text-align:left;border:1px solid transparent;padding:6px 7px;border-radius:7px;color:var(--text);transition:background-color var(--motion-feedback),border-color var(--motion-feedback)}
+.case:hover{background:var(--rail)}.case[aria-pressed=true]{background:var(--selected);border-color:color-mix(in srgb,var(--accent) 46%,var(--line))}
+.case-label{line-height:1.4;font-size:13px}.case .signal{width:26px;flex:none}.case .signal-symbol{width:13px}.case .signal-symbol .icon{width:12px;height:12px}.case .line-bed{height:2px}
+.case .arrow{margin-left:auto;flex:none;width:12px;height:12px;opacity:0;color:var(--accent)}.case:is(:hover,:focus-visible,[aria-pressed=true]) .arrow{opacity:1}
+footer{gap:8px;color:var(--soft);font-size:12px;margin-top:18px}.demo-dot{width:6px;height:6px;background:var(--one);border-radius:50%}
+.footer-sep{color:var(--line)}
+html[data-motion=full] .case:active,html[data-motion=full] .play:active,html[data-motion=full] .action:active{translate:0 1px}
+@media(max-width:1090px){.case-group{grid-template-columns:119px minmax(0,1fr)}.case-list{grid-template-columns:repeat(3,minmax(0,1fr))}.stage-heading{padding:10px}.split{grid-template-columns:26% 1fr}}
+@media(max-width:830px){.case-list{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:660px){
+  main{padding:18px 12px}.topbar{gap:8px;padding:9px 12px;flex-wrap:wrap}.workspace-name{display:none}.preferences{gap:8px}.brand{gap:3px}.brand b{font-size:16px}.brand img{width:27px;height:27px}
+  .segmented button{padding:5px 7px;font-size:12px}.segmented .icon{width:13px;height:13px}.motion-preference{font-size:12px;gap:4px}
+  .page-head{margin-bottom:12px}.page-head>div{gap:7px}.steps{padding:12px 8px;align-items:flex-start}.steps li{position:relative;flex:1;flex-direction:column;gap:4px;font-size:11px;text-align:center}.steps li:not(:last-child)::after{position:absolute;left:calc(50% + 17px);width:calc(100% - 34px);top:12px;margin:0}.step-number{width:25px;height:25px}
+  .split{display:block}.identity{display:grid;grid-template-columns:62px minmax(0,1fr) auto;grid-template-rows:auto auto;align-content:center;align-items:end;column-gap:6px;padding:12px;text-align:left;border-right:0;border-bottom:1px solid var(--line)}
+  .art{grid-row:1/3;width:62px;height:52px}.art img{width:75px;height:58px}.identity strong{font-size:16px}.version{grid-column:2;align-self:start;font-size:11px}
+  .indicator{grid-column:3;grid-row:1/3;align-self:center;justify-self:end;margin:0;gap:0;min-height:0}.indicator .signal{width:70px}.caption{font-size:11px}
+  .task{padding:16px;min-height:208px}.task-actions{padding-top:10px}.atlas-head{gap:6px}.atlas-head h2{font-size:18px}.atlas-head>div{gap:6px}.atlas-head>div span{font-size:11px}.atlas-head p{font-size:11px}
+  #groups{gap:8px}.case-group{display:block}.case-list{grid-template-columns:repeat(2,minmax(0,1fr));padding:5px}.stage-heading{padding:8px 10px;gap:6px;border-right:0;border-bottom:1px solid var(--line)}.stage-heading h3{font-size:13px}.case{padding:6px 4px;gap:5px}.case .signal{width:17px}.case .arrow{display:none}
+}
+@media(max-width:420px){.brand{width:100%}.preferences{margin-left:0;width:100%;justify-content:space-between}.page-head span{font-size:12px}.play{padding:7px 9px}}
+</style><script>// Shared motion policy for the offline workbench. Resolve the preference before first paint.
+(() => {
+  const root = document.documentElement;
+  const settingKey = 'porkbellyhouse.motion.enabled.v1';
+  const reduced = matchMedia('(prefers-reduced-motion: reduce)');
+  root.toggleAttribute('data-theme-fallback', !document.startViewTransition);
+  let enabled = true, mode, stopRoute = null, skin = null;
+  try { enabled = localStorage.getItem(settingKey) !== 'off'; } catch { /* Session only. */ }
+
+  function settleSkin(commit) {
+    const change = skin;
+    if (!change) return;
+    if (commit) change.apply();
+    skin = null;
+    change.transition?.skipTransition();
+    delete root.dataset.themeEffect;
+  }
+  function resolve() {
+    mode = !enabled ? 'off' : reduced.matches ? 'reduced' : 'full';
+    root.dataset.motion = mode;
+    stopRoute?.();
+    settleSkin(true);
+    document.dispatchEvent(new Event('workbench-motion-change'));
+  }
+  function setEnabled(value) {
+    enabled = Boolean(value);
+    try { localStorage.setItem(settingKey, enabled ? 'on' : 'off'); } catch { /* Session only. */ }
+    resolve();
+  }
+  reduced.addEventListener('change', resolve);
+  resolve();
+
+  function theme(nextMode, apply) {
+    settleSkin(false);
+    if (mode === 'off' || !document.startViewTransition) { apply(); return; }
+    root.dataset.themeEffect = mode === 'full' && nextMode !== root.dataset.mode ? 'reveal' : 'blend';
+    let applied = false;
+    const change = {apply() {
+      if (!applied && skin === change) { applied = true; apply(); }
+    }};
+    skin = change;
+    change.transition = document.startViewTransition(change.apply);
+    // Skipping capture still commits the last requested palette.
+    change.transition.ready.catch(() => {});
+    change.transition.finished.finally(() => {
+      if (skin === change) { change.apply(); skin = null; delete root.dataset.themeEffect; }
+    });
+  }
+
+  const slotPages = new Set(['overview','slots']);
+  function prepareRoute(from, to) {
+    if (!from || from === to || mode === 'off' || !document.body.classList.contains('night-app')) { stopRoute?.(); return; }
+    const forward = slotPages.has(from.dataset.page) && to.dataset.page === 'devices';
+    const back = from.dataset.page === 'devices' && slotPages.has(to.dataset.page);
+    const pose = el => {
+      const style = getComputedStyle(el);
+      return {opacity:style.opacity, transform:style.transform};
+    };
+    const start = pose(from), returning = to.hasAttribute('data-motion-leaving') ? pose(to) : null;
+    stopRoute?.();
+    // A drill-down keeps its source in view during the handoff. Sidebar destinations
+    // enter on their own so tables from unrelated pages never overlap.
+    const rect = (forward || back) ? from.getBoundingClientRect() : null;
+    const styles = getComputedStyle(root);
+    const token = name => styles.getPropertyValue('--motion-'+name).trim();
+    const options = (duration, ease) => ({duration:parseFloat(token(duration)),easing:token(ease),fill:'both'});
+    const offset = mode === 'full' ? (back ? -6 : 6) : 0;
+    const translate = x => x ? (forward || back ? 'translateX(' : 'translateY(')+x+'px)' : 'none';
+    return () => {
+      const effects = [];
+      if (rect) {
+        from.inert = true;
+        from.setAttribute('aria-hidden','true');
+        from.dataset.motionLeaving = '';
+        from.style.setProperty('--leave-top',rect.top+'px');
+        from.style.setProperty('--leave-left',rect.left+'px');
+        from.style.setProperty('--leave-width',rect.width+'px');
+        effects.push(from.animate([start,{opacity:0,transform:translate(-offset)}],options('exit','ease-out')));
+      }
+      effects.push(to.animate([returning || {opacity:rect ? 0.15 : 0.55,transform:translate(offset)},{opacity:1,transform:'none'}],
+        options(mode === 'full' ? 'enter' : 'exit','ease-in')));
+      function clean() {
+        if (stopRoute !== clean) return;
+        stopRoute = null;
+        if (rect) {
+          delete from.dataset.motionLeaving;
+          from.inert = false;
+          from.removeAttribute('aria-hidden');
+          for (const key of ['top','left','width']) from.style.removeProperty('--leave-'+key);
+        }
+        effects.forEach(effect=>effect.cancel());
+      }
+      stopRoute = clean;
+      Promise.allSettled(effects.map(effect=>effect.finished)).then(clean);
+    };
+  }
+
+  // Both receiver views share one reading deadline, including when the active view changes.
+  function timedNotice(notes, dismiss) {
+    const style = getComputedStyle(root);
+    const duration = Number(style.getPropertyValue('--notice-read-ms').trim()) || 5000;
+    const bars = notes.map(note => {
+      const bar = document.createElement('span');
+      bar.className = 'notice-progress';
+      bar.setAttribute('aria-hidden','true');
+      note.dataset.timed = '';
+      note.append(bar);
+      return bar;
+    });
+    let remaining = duration, started = performance.now(), paused = false, ended = false, leaving = false;
+    let timer, effects = [];
+    function clearEffects() { effects.forEach(animation => animation.cancel()); effects = []; }
+    function cancel() {
+      ended = true;
+      clearTimeout(timer);
+      clearEffects();
+      document.removeEventListener('workbench-motion-change', sync);
+      for (const note of notes) {
+        delete note.dataset.timed;
+        note.removeEventListener('focusin', focus);
+        note.removeEventListener('focusout', focus);
+      }
+      bars.forEach(bar => bar.remove());
+    }
+    function finish() {
+      if (ended) return;
+      cancel();
+      dismiss();
+    }
+    function expire() {
+      leaving = true;
+      if (mode === 'off') { finish(); return; }
+      const ms = parseFloat(style.getPropertyValue('--motion-exit')) || 0;
+      const exits = notes.filter(note => note.getClientRects().length).map(note =>
+        note.animate([{opacity:1},{opacity:0}],{duration:ms,fill:'forwards'}));
+      effects.push(...exits);
+      Promise.allSettled(exits.map(a => a.finished)).then(finish);
+    }
+    function sync() {
+      if (ended) return;
+      if (leaving) { finish(); return; }
+      clearEffects();
+      if (mode !== 'full') return;
+      effects = bars.map(bar => {
+        const progress = bar.animate([{transform:'scaleX(0)'},{transform:'scaleX(1)'}],{duration,fill:'both'});
+        progress.currentTime = duration - remaining + (paused ? 0 : performance.now() - started);
+        if (paused) progress.pause();
+        return progress;
+      });
+    }
+    // Give a keyboard user time to follow the new device's detail link.
+    function focus() {
+      queueMicrotask(() => {
+        if (ended || leaving) return;
+        const hasFocus = notes.some(note => note.contains(document.activeElement));
+        if (hasFocus === paused) return;
+        paused = hasFocus;
+        if (paused) {
+          clearTimeout(timer);
+          remaining = Math.max(0,remaining - (performance.now()-started));
+        } else {
+          started = performance.now();
+          timer = setTimeout(expire, remaining);
+        }
+        sync();
+      });
+    }
+    document.addEventListener('workbench-motion-change', sync);
+    for (const note of notes) {
+      note.addEventListener('focusin', focus);
+      note.addEventListener('focusout', focus);
+    }
+    sync();
+    timer = setTimeout(expire, duration);
+    return cancel;
+  }
+
+  function modal(dialog) {
+    let closing = null, trigger = null, accepted = null, route = null;
+    dialog.dataset.motionLayer = 'modal';
+    function finish(request) {
+      if (!request || closing !== request) return;
+      closing = null;
+      const callback = request.onAccept || accepted;
+      accepted = null;
+      dialog.close(request.value);
+      delete dialog.dataset.leaving;
+      if (route !== null && route === location.hash) {
+        if (trigger?.isConnected) trigger.focus({preventScroll:true});
+        if (request.value === 'ok') callback?.();
+      }
+    }
+    function close(value, onAccept) {
+      if (!dialog.open || closing) return;
+      const request = closing = {value, onAccept};
+      dialog.dataset.leaving = '';
+      const effects = dialog.getAnimations().filter(a => a.effect?.target === dialog);
+      if (mode === 'off' || !effects.length) finish(request);
+      else Promise.allSettled(effects.map(a => a.finished)).then(() => finish(request));
+    }
+    dialog.addEventListener('submit', e => {
+      if (e.target.method !== 'dialog') return;
+      e.preventDefault();
+      close(e.submitter?.value || 'cancel');
+    });
+    dialog.addEventListener('cancel', e => { e.preventDefault(); close('cancel'); });
+    window.addEventListener('hashchange', () => {
+      if (dialog.open && location.hash !== route) {
+        route = null;
+        close('cancel');
+      }
+    });
+    document.addEventListener('workbench-motion-change', () => finish(closing));
+    return {
+      open(onAccept, source = document.activeElement) {
+        closing = null;
+        delete dialog.dataset.leaving;
+        accepted = onAccept;
+        if (!dialog.open) { route = location.hash; trigger = source; dialog.returnValue = ''; dialog.showModal(); }
+        const initial = dialog.querySelector('input:not([type="hidden"])') || dialog.querySelector('[data-dialog-result="cancel"]');
+        initial?.focus({preventScroll:true});
+      },
+      close
+    };
+  }
+
+  window.WorkbenchMotion = {get enabled(){return enabled;},get mode(){return mode;},setEnabled,theme,finishTheme:()=>settleSkin(true),prepareRoute,modal,timedNotice};
+})();
+</script>
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand"><img src="data:image/svg+xml;base64,PD94bWwgdmVyc2lvbj0iMS4wIiBlbmNvZGluZz0idXRmLTgiPz4KPHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSIyNTYiIGhlaWdodD0iMjU2IiB2aWV3Qm94PSIwIDAgNDAgNDAiPgogIDxnIGZpbGw9Im5vbmUiIHN0cm9rZS13aWR0aD0iMi40IiBzdHJva2UtbGluZWNhcD0icm91bmQiPgogICAgPHBhdGggZD0iTTIwIDIzVjQiIHN0cm9rZT0iIzcwQkQ5NiIvPgogICAgPHBhdGggZD0iTTIwIDIzTDQgMzMiIHN0cm9rZT0iIzYwQTZEQyIvPgogICAgPHBhdGggZD0iTTIwIDIzTDM2IDMzIiBzdHJva2U9IiNFNzhCNzAiLz4KICA8L2c+CiAgPGcgdHJhbnNmb3JtPSJ0cmFuc2xhdGUoOCAxMC41KSBzY2FsZSguMTg3NSkiPgogIDxwYXRoIGZpbGw9IiNGRkE4QTciIGQ9Ik03MC41MiA5My45OGMwIDEuNS40NCA1LjI2LjQ0IDYuNzZzLjk0IDQuNSA1LjAyIDQuOTNjNi4zMS42NSA3Ljg2LTIuNjQgOC41OS02LjQ4Ljk5LTUuMjEuNDEtMTEuNC40MS0xMS40bC0xNC40NiA2LjE5WiIvPgogIDxwYXRoIGZpbGw9IiNGRkQyQjEiIGQ9Ik0xMTkuNzkgMTkuNjVjMS43OC0uMzggNC4xMy4xOSA0LjIyLTEuNi4xMS0yLjE2LTIuNjMtMy41Ny01LjkxLTIuNjMtMy4yNy45My00LjMyIDMuNzUtNC4zMiAzLjc1cy0zLjcxLTEuNzMtNi45NS44NGMtMy42NiAyLjkxLTMuOTQgOS4wMS0zLjk0IDkuMDFsNS4xNiA0Ljk3cy4xMy01Ljc2Ljk0LTcuODhjMS4wMy0yLjcyIDIuODItMi4yNSAyLjgyLTIuMjVzLTEuOTcgNS40NC43NSA4LjczYzMuMjYgMy45NCAxMC41MSAyLjI1IDkuNDgtNC40MS0uNjEtMy45Ni00LjQxLTYuMzgtNC40MS02LjM4cy44Mi0xLjg3IDIuMTYtMi4xNVptLTIuNzIgMTEuMTdjLTIuOTkuMzQtMi4wNi00Ljg4LTEuNS02LjM4IDIuNDQgMS4wMyAzLjk0IDYuMDkgMS41IDYuMzhaIi8+CiAgPHBhdGggZmlsbD0iI0ZGRDJCMSIgZD0iTTQ1Ljk3IDI0Ljg2YzE4LjE5LTcuNCA1NC4wNS05LjA4IDY2LjE3IDEwLjI4IDEyLjI1IDE5LjU3IDMuOCAzMi4xIDIuMzkgMzUuNjItMi4wMiA1LjA1LTMuOCAxMS41NC00LjIyIDE0LjkyLS41IDMuOTctMS4xMyAxNC4yMi0xLjU1IDE2LjMzLS40MiAyLjExLTQuMDggNS4yMS03Ljg4IDQuOTMtMy44LS4yOC02LjktMi42Ny03LjE4LTQuOTMtLjI4LTIuMjUuODQtNy44OC0xLjgzLTkuODUtMi42Ny0xLjk3LTEwLjctLjctMTUuNDkgMS44M3MtMjcuNCAxNC4zMi01Mi42NSAzLjI0Qy0xLjYxIDg2LjEgNC4zIDYyLjAyIDEwLjUgNTQuOThzNS40OS04LjQ1IDUuNDktOC40NS02LjE5IDEuNTUtMy44LTMuMzggOC41OS0xMy4wOSA5LjcxLTEzLjhjMS4xMy0uNyA0Ljc5LTEuODMgNi43Ni0uNTYgMS45NyAxLjI3IDEuOTcgMy4xIDEuOTcgMy4xczMuMjQtMi4xMSAxNS4zNC03LjAzWiIvPgogIDxwYXRoIGZpbGw9IiNGRkQyQjEiIGQ9Ik0yMC43NyA5My44NHMuMjggOS44NS40MiAxMi4yNS40NyA2LjI5Ljg0IDguMTdjLjQyIDIuMTEgMi4xMiAzLjMyIDUuNDkgMy41MiA0LjY1LjI4IDYuOS0xLjY5IDcuMzItMy4zOC40Mi0xLjY5Ljg0LTE2Ljg5Ljg0LTE2Ljg5bC0xNC45MS0zLjY3Wk00Ny4xIDk4LjJzLS4wNCA0LjkzLjE0IDkuODVjLjE0IDMuOC4xNCA4LjE3LjU2IDkuMjkuNyAxLjg3IDQuMDggMi45NiA3LjA0IDMuMSAzLjI0LjE1IDUuNDItMS40OCA2Ljc2LTIuODIuNy0uNy43LTQuMjIuODQtOS4yOS4wOC0yLjk2LjI4LTExLjY4LjI4LTExLjY4TDQ3LjEgOTguMloiLz4KICA8cGF0aCBmaWxsPSIjRTY1MDhGIiBkPSJNNjIuODIgNDMuNThjLS43NS0xLjYzLTQuNTggMC01LjU0IDIuNDQtMS4yMiAzLjEgMCA2LjEgMS43OCA5LjQ4IDEuMjIgMi4zMSA2Ljc2IDkuNDggMTMuMTQgNy45OCA3LjQyLTEuNzUgNS4zNS0xMy4zMyA1LjA3LTE0LjY0LS4yOC0xLjMxLTEuMTctMy4wNi0yLjcyLTIuODItMS43OC4yOC0uOTMgMy4yNC0uODQgNS40NC4wOSAyLjQ0LjE5IDYuNTctMi43MiA3LjIzLTMuMTEuNy01LjMxLTEuMzQtNy4wNC00LjEzLTEuNjktMi43Mi0zLjY2LTQuNzktMy4xLTcuMzIuMzUtMS41NiAyLjUzLTIuNDQgMS45Ny0zLjY2Wk0yNC44MSA0MC40OGMtMS40Mi0uNTUtMy4xIDEuNi00LjY5IDIuOTFzLTQuNSAzLTUuNjMgMS42Yy0xLjE3LTEuNDcgMi41Mi01LjMyIDQuNjktOS4wMSAxLjg4LTMuMTkgMy42NC02Ljg1IDYuMS03LjA0IDMuNjYtLjI4LjgxLTEuOTItMS44OC0xLjQxLTEuOTcuMzgtNC42OSAyLjE2LTYuMTkgNS4xNlM4LjU3IDQzLjMgMTAuOTIgNDYuNzdjMi43IDQgOC42MyAyLjE2IDExLjI2IDAgMi42My0yLjE2IDQuMzItNS42MyAyLjYzLTYuMjlaIi8+CiAgPHBhdGggZmlsbD0iI0ZGN0Q4NiIgZD0iTTI5LjUgNjkuMmMtNS4xNi0uOTQtMTMuMzguNS0xMy45OCA2LjI5LS40NyA0LjUgMi40NCA5Ljk1IDExLjkyIDEyLjAxIDkuNDggMi4wNiAxNC4xNy0xLjUgMTQuNjQtNi41Ny40Ny01LjA2LTQuODgtMTAuMzItMTIuNTgtMTEuNzNaIi8+CiAgPHBhdGggZmlsbD0iIzJEMkQyQiIgZD0iTTI2LjIyIDc3LjI3Yy4yIDIuMjctLjQyIDMuOTEtMS43OCA0LjA0LTEuMzYuMTItMy4yNy0xLjQ4LTMuNDctMy43NS0uMi0yLjI3LjQtNC4xMyAyLjE2LTQuMTMgMS4zNiAwIDIuODggMS41NyAzLjA5IDMuODRaIi8+CiAgPGVsbGlwc2UgdHJhbnNmb3JtPSJtYXRyaXgoLjA5NDEgLS45OTU2IC45OTU2IC4wOTQxIC00OS4yOTkxIDEwMy43MzgpIiBmaWxsPSIjMkQyRDJCIiBjeD0iMzIuMzUiIGN5PSI3OC45NiIgcng9IjMuOTQiIHJ5PSIyLjYyIi8+CiAgPGVsbGlwc2UgdHJhbnNmb3JtPSJtYXRyaXgoLjA5ODUgLS45OTUxIC45OTUxIC4wOTg1IC0xOC40NDU5IDExMi4xMDgxKSIgZmlsbD0iIzJEMkQyQiIgY3g9IjUyLjY1IiBjeT0iNjYuMjMiIHJ4PSI0LjgzIiByeT0iNC4xIi8+CiAgPGVsbGlwc2UgdHJhbnNmb3JtPSJtYXRyaXgoLjA5ODUgLS45OTUxIC45OTUxIC4wOTg1IC0zOS4zMDQgNzYuOTk2KSIgZmlsbD0iIzJEMkQyQiIgY3g9IjIyLjg0IiBjeT0iNjAuMTkiIHJ4PSI0Ljc4IiByeT0iNC4yMyIvPgogIDwvZz4KPC9zdmc+Cg==" alt=""><b>PorkBellyHouse</b></div>
+    <span class="workspace-name">安装与维护</span>
+    <div class="preferences">
+      <div class="segmented" role="group" aria-label="主题">
+        <button type="button" data-theme="light" aria-pressed="true"><i data-icon="sun"></i>潮汐蓝</button>
+        <button type="button" data-theme="dark" aria-pressed="false"><i data-icon="moon"></i>远航星</button>
+      </div>
+      <label class="motion-preference"><span>动效</span><input type="checkbox" role="switch" aria-label="界面动效" id="motion"></label>
+    </div>
+  </header>
+  <main>
+    <header class="page-head">
+      <div><h1>驱动安装</h1><span>进度预览</span></div>
+      <button class="play" id="play" type="button"></button>
+    </header>
+    <section id="preview" aria-label="安装进度预览" tabindex="-1">
+      <ol class="steps" aria-label="安装步骤"></ol>
+      <div class="split">
+        <section class="identity task-identity" aria-label="目标与当前状态">
+          <div class="art task-art"><img src="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAxMjQgOTYiIGZpbGw9Im5vbmUiIHN0cm9rZT0iI2IzYzVkZiIgc3Ryb2tlLXdpZHRoPSIxLjUiIHN0cm9rZS1saW5lam9pbj0icm91bmQiIHN0cm9rZS1saW5lY2FwPSJyb3VuZCI+CiAgPHRpdGxlPumpseWKqOaooeWdlzwvdGl0bGU+CiAgPHN0eWxlPi50b3B7ZmlsbDojMjUzMzRifS5lZGdle2ZpbGw6IzIwMmQ0M30uc2hhZG93e3N0cm9rZTojNjg3ZTlhO3N0cm9rZS13aWR0aDoxLjE1fS5ldGNoe3N0cm9rZTojODI5OGI2O3N0cm9rZS13aWR0aDouOTV9PC9zdHlsZT4KICA8cGF0aCBkPSJNNTkgNDEuODkgTDcyIDQ4LjI2IEw3MiA0OC4yNiBMNzMuMjMgNDcuNzQgTDc0LjYgNDcuMzEgTDc2LjA1IDQ2Ljk4IEw3Ny41NiA0Ni43NyBMNzkuMDkgNDYuNjkgTDgwLjU4IDQ2LjcyIEw4MiA0Ni44OCBMODMuMzEgNDcuMTUgTDg0LjQ4IDQ3LjU0IEw4NS40NyA0OC4wMiBMODYuMjYgNDguNiBMODYuODIgNDkuMjQgTDg3LjE0IDQ5Ljk0IEw4Ny4yMSA1MC42NyBMODcuMDMgNTEuNDEgTDg2LjYxIDUyLjE1IEw4NS45NSA1Mi44NyBMODUuMDcgNTMuNTQgTDg0IDU0LjE0IEw5OCA2MSBMODUgNjcuMzcgTDg1IDY3LjM3IEw4Ni4xOCA2OC4wNSBMODcuMTIgNjguODEgTDg3Ljc5IDY5LjYyIEw4OC4xNSA3MC40NSBMODguMiA3MS4yOCBMODcuOTQgNzIuMDcgTDg3LjM3IDcyLjggTDg2LjUyIDczLjQ1IEw4NS40MiA3NCBMODQuMDkgNzQuNDEgTDgyLjU5IDc0LjY5IEw4MC45NyA3NC44MiBMNzkuMjggNzQuNzkgTDc3LjU4IDc0LjYyIEw3NS45MyA3NC4yOSBMNzQuMzkgNzMuODMgTDczIDczLjI1IEw2MSA3OS4xMyBMNDggNzIuNzYgTDQ4IDcyLjc2IEw0OS4xOCA3Mi4wOCBMNTAuMTIgNzEuMzIgTDUwLjc5IDcwLjUxIEw1MS4xNSA2OS42OCBMNTEuMiA2OC44NSBMNTAuOTQgNjguMDYgTDUwLjM3IDY3LjMzIEw0OS41MiA2Ni42OCBMNDguNDIgNjYuMTMgTDQ3LjA5IDY1LjcyIEw0NS41OSA2NS40NCBMNDMuOTcgNjUuMzEgTDQyLjI4IDY1LjM0IEw0MC41OCA2NS41MSBMMzguOTMgNjUuODQgTDM3LjM5IDY2LjMgTDM2IDY2Ljg4IEwyMiA2MC4wMiBaIiBjbGFzcz0ic2hhZG93Ii8+CiAgPHBhdGggZD0iTTg3LjIxIDI2LjY3IEw4Ny4wMyAyNy40MSBMODYuNjEgMjguMTUgTDg1Ljk1IDI4Ljg3IEw4NS4wNyAyOS41NCBMODQgMzAuMTQgTDg0IDQyLjE0IEw4NS4wNyA0MS41NCBMODUuOTUgNDAuODcgTDg2LjYxIDQwLjE1IEw4Ny4wMyAzOS40MSBMODcuMjEgMzguNjcgWiIgY2xhc3M9ImVkZ2UiLz4KICA8cGF0aCBkPSJNOTggMzcgTDg1IDQzLjM3IEw4NSA1NS4zNyBMOTggNDkgWiIgY2xhc3M9ImVkZ2UiLz4KICA8cGF0aCBkPSJNODguMiA0Ny4yOCBMODcuOTQgNDguMDcgTDg3LjM3IDQ4LjggTDg2LjUyIDQ5LjQ1IEw4NS40MiA1MCBMODQuMDkgNTAuNDEgTDgyLjU5IDUwLjY5IEw4MC45NyA1MC44MiBMNzkuMjggNTAuNzkgTDc3LjU4IDUwLjYyIEw3NS45MyA1MC4yOSBMNzQuMzkgNDkuODMgTDczIDQ5LjI1IEw2MSA1NS4xMyBMNDggNDguNzYgTDQ4IDYwLjc2IEw2MSA2Ny4xMyBMNzMgNjEuMjUgTDc0LjM5IDYxLjgzIEw3NS45MyA2Mi4yOSBMNzcuNTggNjIuNjIgTDc5LjI4IDYyLjc5IEw4MC45NyA2Mi44MiBMODIuNTkgNjIuNjkgTDg0LjA5IDYyLjQxIEw4NS40MiA2MiBMODYuNTIgNjEuNDUgTDg3LjM3IDYwLjggTDg3Ljk0IDYwLjA3IEw4OC4yIDU5LjI4IFoiIGNsYXNzPSJlZGdlIi8+CiAgPHBhdGggZD0iTTUxLjIgNDQuODUgTDUwLjk0IDQ0LjA2IEw1MC4zNyA0My4zMyBMNDkuNTIgNDIuNjggTDQ4LjQyIDQyLjEzIEw0Ny4wOSA0MS43MiBMNDUuNTkgNDEuNDQgTDQzLjk3IDQxLjMxIEw0Mi4yOCA0MS4zNCBMNDAuNTggNDEuNTEgTDM4LjkzIDQxLjg0IEwzNy4zOSA0Mi4zIEwzNiA0Mi44OCBMMjIgMzYuMDIgTDIyIDQ4LjAyIEwzNiA1NC44OCBMMzcuMzkgNTQuMyBMMzguOTMgNTMuODQgTDQwLjU4IDUzLjUxIEw0Mi4yOCA1My4zNCBMNDMuOTcgNTMuMzEgTDQ1LjU5IDUzLjQ0IEw0Ny4wOSA1My43MiBMNDguNDIgNTQuMTMgTDQ5LjUyIDU0LjY4IEw1MC4zNyA1NS4zMyBMNTAuOTQgNTYuMDYgTDUxLjIgNTYuODUgWiIgY2xhc3M9ImVkZ2UiLz4KICA8cGF0aCBkPSJNNTkgMTcuODkgTDcyIDI0LjI2IEw3MiAyNC4yNiBMNzMuMjMgMjMuNzQgTDc0LjYgMjMuMzEgTDc2LjA1IDIyLjk4IEw3Ny41NiAyMi43NyBMNzkuMDkgMjIuNjkgTDgwLjU4IDIyLjcyIEw4MiAyMi44OCBMODMuMzEgMjMuMTUgTDg0LjQ4IDIzLjU0IEw4NS40NyAyNC4wMiBMODYuMjYgMjQuNiBMODYuODIgMjUuMjQgTDg3LjE0IDI1Ljk0IEw4Ny4yMSAyNi42NyBMODcuMDMgMjcuNDEgTDg2LjYxIDI4LjE1IEw4NS45NSAyOC44NyBMODUuMDcgMjkuNTQgTDg0IDMwLjE0IEw5OCAzNyBMODUgNDMuMzcgTDg1IDQzLjM3IEw4Ni4xOCA0NC4wNSBMODcuMTIgNDQuODEgTDg3Ljc5IDQ1LjYyIEw4OC4xNSA0Ni40NSBMODguMiA0Ny4yOCBMODcuOTQgNDguMDcgTDg3LjM3IDQ4LjggTDg2LjUyIDQ5LjQ1IEw4NS40MiA1MCBMODQuMDkgNTAuNDEgTDgyLjU5IDUwLjY5IEw4MC45NyA1MC44MiBMNzkuMjggNTAuNzkgTDc3LjU4IDUwLjYyIEw3NS45MyA1MC4yOSBMNzQuMzkgNDkuODMgTDczIDQ5LjI1IEw2MSA1NS4xMyBMNDggNDguNzYgTDQ4IDQ4Ljc2IEw0OS4xOCA0OC4wOCBMNTAuMTIgNDcuMzIgTDUwLjc5IDQ2LjUxIEw1MS4xNSA0NS42OCBMNTEuMiA0NC44NSBMNTAuOTQgNDQuMDYgTDUwLjM3IDQzLjMzIEw0OS41MiA0Mi42OCBMNDguNDIgNDIuMTMgTDQ3LjA5IDQxLjcyIEw0NS41OSA0MS40NCBMNDMuOTcgNDEuMzEgTDQyLjI4IDQxLjM0IEw0MC41OCA0MS41MSBMMzguOTMgNDEuODQgTDM3LjM5IDQyLjMgTDM2IDQyLjg4IEwyMiAzNi4wMiBaIiBjbGFzcz0idG9wIi8+CiAgPHBhdGggZD0iTTczIDYxLjI1IEw3MyA0OS4yNSIvPgogIDxwYXRoIGQ9Ik02MSA2Ny4xMyBMNjEgNTUuMTMiLz4KICA8cGF0aCBkPSJNMzYgNTQuODggTDM2IDQyLjg4Ii8+CiAgPHBhdGggZD0iTTU0IDI3LjIgTDQ1IDMxLjYxIEw1MiAzNS4wNCIgY2xhc3M9ImV0Y2giLz4KICA8cGF0aCBkPSJNNTkgMjguNjcgTDUzIDMxLjYxIEw1NyAzMy41NyIgY2xhc3M9ImV0Y2giLz4KPC9zdmc+Cg==" alt=""></div>
+          <strong>PorkBellyHouse</strong><span class="version">目标版本 <b>v1.0.5</b></span>
+          <div class="indicator" id="indicator"></div>
+        </section>
+        <section class="task" aria-labelledby="task-title">
+          <div class="task-head"><h2 id="task-title"></h2><p id="description"></p></div>
+          <dl id="evidence"></dl>
+          <div id="meter-controls" hidden><label for="amount">模拟写入进度</label><input id="amount" type="range" min="0" max="100" value="64"><output for="amount">64%</output></div>
+          <div class="task-actions" id="actions"></div>
+        </section>
+      </div>
+    </section>
+    <section class="atlas" aria-labelledby="atlas-title">
+      <div class="atlas-head"><div><h2 id="atlas-title">状态对照</h2><span id="total"></span></div><p>选择任一状态预览动效</p></div>
+      <div id="groups"></div>
+    </section>
+    <footer><span class="demo-dot"></span>模拟安装流程<span class="footer-sep">·</span>所有操作仅作用于预览</footer>
+    <span class="sr" role="status" id="announcement"></span>
+  </main>
+  <script>// Both the workbench and the comparison sheet render this indicator from job data.
+window.TaskProgress = (() => {
+  const paths = {
+    ready:'M17 12a5 5 0 1 1-10 0 5 5 0 1 1 10 0', wait:'M8 6v12m8-12v12',
+    attention:'m12 3 9 16H3Zm0 6v4m0 3v.1', success:'m4 12 5 5L20 6',
+    error:'M5 5 19 19M19 5 5 19', cancelled:'M6 6h12v12H6Z'
+  };
+  function signal(kind, value) {
+    if (kind === 'progress' && (!Number.isFinite(value) || value < 0)) kind = 'busy';
+    const measured = kind === 'progress';
+    const pct = measured ? Math.min(100,value) / 100 : 0;
+    const inside = kind === 'busy' || measured ? '<span class="line-bed"><span class="line-fill"></span></span>'
+      : '<span class="signal-symbol"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="'+
+        paths[kind === 'warning' ? 'attention' : kind]+'"/></svg></span>';
+    return '<span class="signal" data-kind="'+kind+'" style="--value:'+pct+'" aria-hidden="true">'+inside+'</span>';
+  }
+  function render(target,kind,label,percent) {
+    target.classList.add('task-indicator');
+    target.dataset.kind = kind;
+    target.innerHTML = signal(kind,percent)+'<span class="caption"></span>';
+    update(target,label,percent);
+  }
+  function update(target,label,percent) {
+    const rail = target.querySelector('.signal');
+    if (rail.dataset.kind === 'progress') {
+      const value = Math.round(Math.min(100,Math.max(0,percent)));
+      rail.style.setProperty('--value',value / 100);
+      label += ' · '+value+'%';
+    }
+    target.querySelector('.caption').textContent = label;
+  }
+  return {signal,render,update};
+})();
+
+window.RepairScenarios = (() => {
+// Each state owns its evidence and available transitions. Percentages are explicit mock samples.
+const stages = ['核对驱动版本', '关闭占用程序', '安装驱动', '安装完成'];
+const cases = [];
+function group(stage, rows) {
+  for (const [id, kind, title, status, description, evidence, action, alternate] of rows) {
+    cases.push({ id, stage, kind, title, status, description, evidence, action, alternate });
+  }
+}
+const checkAgain = ['重新检查', 'detect'];
+const nextCheck = ['检查占用程序', 'scan'];
+const tryAgain = ['重新检查安装环境', 'detect'];
+const cancel = ['取消安装', 'cancelled'];
+group(0, [
+  ['idle','ready','准备检测驱动版本','等待检测','开始后将读取本机驱动，核对目标版本。',['目标组件','SteamVR Lighthouse','安装包版本','v1.0.5'],['开始检测','detect'],cancel],
+  ['detect','busy','正在检测驱动版本','正在检测','读取 SteamVR 目录，核对已安装驱动与安装包的版本。',['目标组件','SteamVR Lighthouse','目标版本','v1.0.5'],['查看检测结果','matched'],cancel],
+  ['matched','ready','驱动版本已核对','版本一致','当前驱动与安装包版本一致，可以重新安装。',['已安装','v1.0.5','目标版本','v1.0.5'],nextCheck,cancel],
+  ['absent','ready','尚未安装驱动','可首次安装','检测到 SteamVR 原厂驱动，可以首次安装 PorkBellyHouse。',['当前驱动','SteamVR Lighthouse','目标版本','v1.0.5'],nextCheck,cancel],
+  ['older','ready','可更新驱动','发现更新','安装包版本高于已安装版本。',['已安装','v1.0.4','目标版本','v1.0.5'],nextCheck,cancel],
+  ['newer','attention','已安装版本较新','等待确认','继续将以安装包中的版本覆盖当前版本。',['已安装','v1.0.6','目标版本','v1.0.5'],['仍使用此安装包','scan'],cancel],
+  ['replaced','attention','驱动已被 SteamVR 替换','可修复','检测到先前的安装记录，当前加载的是 SteamVR 原厂驱动。',['当前驱动','SteamVR Lighthouse','操作','恢复 PorkBellyHouse 驱动'],nextCheck,cancel],
+  ['unranked','attention','无法比较两个构建的先后','等待选择','已读到构建标识，但无法确认版本顺序。可以重新检测，或确认使用当前安装包。',['本机驱动','开发构建','安装包','v1.0.5'],['使用此安装包','scan'],checkAgain],
+  ['version-error','error','无法读取驱动版本','检测失败','读取版本信息失败。请检查文件是否可访问，再重新检测。',['失败位置','版本检测','目标文件','driver_lighthouse.dll'],checkAgain],
+  ['no-steamvr','error','未找到 SteamVR','目录缺失','确认 SteamVR 已安装，再选择它的安装目录。',['检查项','SteamVR 安装目录','结果','未找到有效路径'],['模拟选定目录后复查','detect']],
+  ['no-target','error','未找到 Lighthouse 驱动','驱动缺失','目录中缺少原厂驱动，请核对路径或在 Steam 中验证 SteamVR 文件。',['检查项','Lighthouse 驱动','目标文件','driver_lighthouse.dll'],checkAgain],
+  ['package','error','安装包缺少驱动','安装包不完整','请完整解压安装包，再重新检查。',['检查项','安装源','缺少文件','driver_lighthouse.dll'],checkAgain],
+]);
+group(1, [
+  ['scan','busy','正在检查占用程序','检查占用','查找正在使用驱动文件的 Steam 和 SteamVR 进程。',['检查范围','Steam / SteamVR','目标文件','driver_lighthouse.dll'],['查看检查结果','blocked'],cancel],
+  ['blocked','wait','关闭占用程序','等待操作','请关闭以下程序再继续。',['占用程序','steam.exe','占用程序','steamwebhelper.exe'],['关闭占用程序','closing'],cancel],
+  ['closing','busy','正在关闭占用程序','正在关闭','已请求程序退出，等待进程释放驱动文件。',['已退出','steam.exe','等待退出','steamwebhelper.exe'],['查看关闭结果','closed']],
+  ['closed','ready','占用程序已关闭','等待复查','两个进程已退出，可重新检查占用。',['已退出','steam.exe','已退出','steamwebhelper.exe'],['重新检查','recheck'],cancel],
+  ['recheck','busy','正在复查安装环境','正在复查','重新检查进程占用，并确认目标目录可以写入。',['检查项','进程与文件占用','目标目录','SteamVR'],['查看复查结果','ready'],cancel],
+  ['still-busy','attention','程序仍在占用驱动','等待释放','请退出仍在运行的程序，然后复查。',['占用程序','vrserver.exe','检查项','进程仍在运行'],['重新检查','recheck'],cancel],
+  ['close-failed','error','无法关闭占用程序','关闭失败','关闭请求未成功。请手动退出程序后重试。',['目标进程','steam.exe','系统返回','拒绝访问'],['重新检查','recheck'],cancel],
+  ['no-access','error','SteamVR 目录不可写','权限不足','请检查目标目录的写入权限，然后重新检查。',['目标目录','SteamVR / drivers','结果','写入访问被拒绝'],['重新检查','recheck'],cancel],
+]);
+group(2, [
+  ['ready','ready','可以开始安装','准备就绪','环境已就绪，可以开始安装。',['进程占用','已释放','目录检查','SteamVR 目录可以写入。'],['开始安装','confirm'],cancel],
+  ['confirm','wait','确认重新安装驱动','等待确认','确认后，将把安装包中的 PorkBellyHouse 驱动写入 SteamVR。',['目标组件','SteamVR Lighthouse','安装版本','v1.0.5'],['确认安装','backup'],['取消确认','ready']],
+  ['backup','busy','正在检查原厂备份','准备备份','检查已有备份；首次安装时会先保存原厂驱动。',['备份对象','SteamVR 原厂驱动','目标文件','driver_lighthouse.dll.stock'],['预览写入','writing']],
+  ['writing','progress','正在写入驱动','正在写入','按已写入的数据量显示当前进度。',['目标文件','driver_lighthouse.dll','安装版本','v1.0.5'],['预览读回校验','verify']],
+  ['writing-busy','busy','正在复制驱动文件','正在写入','此操作只报告执行状态，完成后进入读回校验。',['目标文件','driver_lighthouse.dll','安装版本','v1.0.5'],['预览读回校验','verify']],
+  ['verify','busy','正在读回并校验驱动','正在校验','写入已结束，正在核对目标文件与安装包内容。',['写入','已完成','校验对象','已安装驱动与安装包'],['查看安装结果','success']],
+  ['no-backup','error','缺少原厂驱动备份','备份缺失','检测到已有安装，却找不到原厂备份。请先在 Steam 中验证 SteamVR 文件。',['备份文件','driver_lighthouse.dll.stock','安装写入','尚未开始'],tryAgain],
+  ['backup-error','error','无法保存原厂备份','备份失败','备份未成功，请检查目标目录的空间及权限。',['失败阶段','备份原厂驱动','安装写入','尚未开始'],tryAgain],
+  ['locked','error','写入时文件被占用','写入受阻','驱动文件被重新打开。退出对应程序后，请重新检查。',['目标文件','driver_lighthouse.dll','系统返回','共享冲突'],['重新检查占用','recheck']],
+  ['disk-full','error','磁盘空间不足','写入失败','请释放目标磁盘空间，并重新检查安装环境。',['目标磁盘','SteamVR 所在磁盘','系统返回','可用空间不足'],tryAgain],
+  ['write-error','error','驱动写入失败','写入失败','复制目标文件失败。重新检测当前安装状态后再决定是否重试。',['失败阶段','复制驱动文件','目标文件','driver_lighthouse.dll'],tryAgain],
+  ['readback-error','error','无法读回已写入文件','读回失败','目标文件无法读取，当前安装结果尚未确认。',['写入','已结束','读回','未能打开目标文件'],['重试校验','verify'],tryAgain],
+  ['mismatch','error','驱动校验不一致','校验失败','已安装文件与安装包内容不一致，请关闭 Steam 与 SteamVR 后重试。',['目标版本','v1.0.5','内容校验','与安装包不一致'],tryAgain],
+  ['config-error','error','安装配置写入失败','配置失败','驱动文件已复制，但配置未能写入。请检查目录权限后重新检测。',['驱动文件','已复制','失败阶段','登记组件配置'],tryAgain],
+  ['interrupted','attention','安装意外中断','需要复查','上一次安装未正常结束。请检测本机驱动，再决定是否继续。',['中断位置','写入过程中','目标驱动','状态待确认'],tryAgain],
+  ['unknown','error','安装遇到未识别错误','安装失败','请保留错误信息并重新检测当前驱动。',['失败阶段','安装驱动','错误信息','未分类的系统错误'],tryAgain],
+]);
+group(3, [
+  ['success','success','安装完成','安装完成','已读回 PorkBellyHouse v1.0.5，可以重新启动 SteamVR。',['当前驱动','PorkBellyHouse v1.0.5','文件校验','与安装包一致'],['重新演示','detect']],
+  ['tools-warning','warning','安装完成，工具未更新','完成，有提示','驱动已通过校验。部分配套工具可能正在运行，可关闭后再次安装。',['驱动校验','通过','配套工具','接收器管理器未更新'],['重新演示','detect']],
+  ['shortcut-warning','warning','安装完成，快捷方式未添加','完成，有提示','驱动已安装，可从安装目录打开工具。',['驱动校验','通过','菜单快捷方式','创建失败'],['重新演示','detect']],
+  ['link-warning','warning','安装完成，更新入口未注册','完成，有提示','驱动已安装。可从工作台进入设备固件页进行更新。',['驱动校验','通过','SteamVR 更新入口','注册失败'],['重新演示','detect']],
+]);
+// Cancellation happens before writing. The active marker stays at the point of cancellation.
+cases.push({id:'cancelled',stage:2,kind:'cancelled',title:'安装已取消',status:'已取消',
+  description:'本次模拟安装已结束，驱动写入尚未开始。',evidence:['驱动写入','尚未开始','原有安装','保留'],
+  action:['重新开始','detect']});
+
+return {stages,cases};
+})();
+
+(() => {
+  const $ = selector => document.querySelector(selector);
+  const {stages,cases} = window.RepairScenarios;
+  const byId = new Map(cases.map(item => [item.id, item]));
+  const paths = {
+    sun:'M12 3v2m0 14v2M3 12h2m14 0h2M5.6 5.6 7 7m10 10 1.4 1.4m0-12.8L17 7M7 17l-1.4 1.4 M16 12a4 4 0 1 1-8 0 4 4 0 1 1 8 0',
+    moon:'M20 14a8.5 8.5 0 0 1-10-11 9 9 0 1 0 10 11Z',
+    play:'m7 4 12 8-12 8Z', pause:'M8 6v12m8-12v12', next:'m9 5 7 7-7 7',
+    ok:'m4 12 5 5L20 6', ready:'M17 12a5 5 0 1 1-10 0 5 5 0 1 1 10 0',
+    warn:'m12 3 9 16H3Zm0 6v4m0 3v.1', error:'M5 5 19 19M19 5 5 19', stop:'M6 6h12v12H6Z',
+    package:'m3 7 9-4 9 4v10l-9 4-9-4Zm0 0 9 4 9-4m-9 4v10',
+    apps:'M3 5h14v11H3Zm0 4h14m3 0v11H7', install:'M12 3v12m-5-5 5 5 5-5M4 16v4h16v-4',
+    finish:'M20 12a8 8 0 1 1-4-7m-8 7 3 3 9-9'
+  };
+  function icon(key, cls='') {
+    return '<svg class="icon '+cls+'" viewBox="0 0 24 24" aria-hidden="true"><path d="'+paths[key]+'"/></svg>';
+  }
+  document.querySelectorAll('[data-icon]').forEach(place => place.replaceWith(
+    document.createRange().createContextualFragment(icon(place.dataset.icon))));
+
+  const stageIcons = ['package','apps','install','finish'];
+  const {signal} = TaskProgress;
+  const reviewed = new URLSearchParams(location.search);
+  const initial = byId.has(reviewed.get('state')) ? reviewed.get('state') : 'detect';
+  const groups = $('#groups');
+  const choices = new Map();
+  const visibility = new IntersectionObserver(entries => {
+    for (const {target,isIntersecting} of entries) target.classList.toggle('offscreen',!isIntersecting);
+  });
+  visibility.observe($('#indicator'));
+  document.addEventListener('visibilitychange', () => document.documentElement.toggleAttribute('data-page-hidden',document.hidden));
+  const motion = window.WorkbenchMotion;
+  let selected, progress = 64, timer = null, paused = false, cancelStage = 2;
+  let chosenTheme = reviewed.get('theme');
+  if (!['light','dark'].includes(chosenTheme)) {
+    try { chosenTheme = localStorage.getItem('pbh-install-preview-theme'); } catch {}
+  }
+
+  function setTheme(mode) {
+    document.documentElement.dataset.mode = mode;
+    document.querySelectorAll('[data-theme]').forEach(b => b.setAttribute('aria-pressed', b.dataset.theme === mode));
+  }
+  setTheme(chosenTheme === 'dark' ? 'dark' : 'light');
+  document.querySelectorAll('[data-theme]').forEach(b => b.addEventListener('click', () => {
+    motion.theme(b.dataset.theme, () => {
+      setTheme(b.dataset.theme);
+      try { localStorage.setItem('pbh-install-preview-theme', b.dataset.theme); } catch {}
+    });
+  }));
+  const motionToggle = $('#motion');
+  const syncMotion = () => { motionToggle.checked = motion.enabled; };
+  syncMotion();
+  motionToggle.addEventListener('change', () => motion.setEnabled(motionToggle.checked));
+  document.addEventListener('workbench-motion-change',syncMotion);
+
+  function groupButton(item) {
+    const b = document.createElement('button');
+    b.type = 'button'; b.className = 'case'; b.dataset.case = item.id;
+    b.innerHTML = signal(item.kind,64)+'<span class="case-label">'+item.title+'</span>'+icon('next','arrow');
+    b.setAttribute('aria-pressed','false'); b.setAttribute('aria-controls','preview');
+    b.addEventListener('click', () => {
+      stop(); cancelStage = 2; show(item.id);
+      if ($('#preview').getBoundingClientRect().top < -16) {
+        $('#preview').focus({preventScroll:true});
+        $('#preview').scrollIntoView({block:'start',behavior:'instant'});
+      }
+    });
+    choices.set(item.id,b);
+    if (item.kind === 'busy') visibility.observe(b);
+    return b;
+  }
+  stages.forEach((name, stage) => {
+    const section = document.createElement('section');
+    section.className = 'case-group';
+    section.innerHTML = '<header class="stage-heading">'+icon(stageIcons[stage])+'<h3>'+name+'</h3></header><div class="case-list"></div>';
+    section.querySelector('.case-list').append(...cases.filter(c => c.stage === stage).map(groupButton));
+    groups.append(section);
+  });
+  $('#total').textContent = cases.length+' 种状态';
+
+  function syncPlay() {
+    const playing = timer !== null;
+    $('#play').innerHTML = icon(playing ? 'pause' : 'play') + (playing ? '暂停演示' : paused ? '继续播放' : '播放完整流程');
+    $('#play').setAttribute('aria-pressed', playing);
+  }
+  function stop(canResume=false) { clearInterval(timer); timer = null; paused=canResume; syncPlay(); }
+  function showProgress(value) {
+    progress = value;
+    $('#amount').value = value;
+    $('#meter-controls output').textContent = value+'%';
+    TaskProgress.update($('#indicator'),selected.status,value);
+  }
+  $('#amount').addEventListener('input', e => { stop(); showProgress(Number(e.target.value)); });
+
+  function show(id, fromPlay=false) {
+    const item = byId.get(id);
+    if (selected) choices.get(selected.id).setAttribute('aria-pressed','false');
+    selected = item;
+    choices.get(id).setAttribute('aria-pressed','true');
+    const stage = item.kind === 'cancelled' ? cancelStage : item.stage;
+    const terminal = item.kind === 'success' || item.kind === 'warning';
+    $('.steps').innerHTML = stages.map((name,i) => {
+      const done = i < stage || (i === stage && terminal);
+      const mark = i === stage && item.kind === 'error' ? icon('error') : done ? icon('ok') : i+1;
+      return '<li'+(done?' class="done"':'')+(i===stage?' aria-current="step" data-kind="'+item.kind+'"':'')+'><span class="step-number">'+mark+'</span>'+name+'</li>';
+    }).join('');
+    $('.identity').dataset.kind = item.kind;
+    $('#task-title').textContent = item.title;
+    $('#description').textContent = item.description;
+    $('#evidence').innerHTML = '';
+    for (let i=0; i<item.evidence.length; i+=2) {
+      const row=document.createElement('div'), key=document.createElement('dt'), value=document.createElement('dd');
+      key.textContent=item.evidence[i]; value.textContent=item.evidence[i+1];
+      if (/\.dll|\.exe|^v\d/.test(value.textContent)) value.className='file';
+      row.append(key,value); $('#evidence').append(row);
+    }
+    const indication = $('#indicator');
+    TaskProgress.render(indication,item.kind,item.status,fromPlay ? 0 : 64);
+    $('#meter-controls').hidden = item.kind !== 'progress';
+    if (item.kind === 'progress') showProgress(fromPlay ? 0 : 64);
+    const actions = $('#actions');
+    const restoreFocus = actions.contains(document.activeElement);
+    actions.replaceChildren();
+    function addAction(transition,primary) {
+      if (!transition) return;
+      const [caption,to] = transition;
+      const btn = document.createElement('button'); btn.type='button'; btn.className='action'+(primary?' primary':'');
+      btn.textContent=caption;
+      btn.addEventListener('click', () => {
+        stop(); if (to === 'cancelled') cancelStage = stage;
+        show(to);
+      });
+      actions.append(btn);
+    }
+    addAction(item.alternate,false); addAction(item.action,true);
+    if (restoreFocus) actions.querySelector('.primary').focus({preventScroll:true});
+    $('#announcement').textContent = stages[stage]+'。'+item.title;
+  }
+
+  // Timers advance mock data during playback only. Manual samples remain available for inspection.
+  const route = ['detect','matched','scan','blocked','closing','closed','recheck','ready','confirm','backup','writing','verify','success'];
+  let cursor=0, ticks=0;
+  $('#play').addEventListener('click', () => {
+    if (timer !== null) { stop(true); return; }
+    if (!paused) { cursor=0; ticks=0; show(route[cursor],true); }
+    paused=false;
+    timer = setInterval(() => {
+      if (document.hidden) return;
+      if (selected.kind === 'progress' && progress < 100) {
+        showProgress(Math.min(100,progress+8)); return;
+      }
+      if (++ticks < 8) return;
+      ticks=0; show(route[++cursor],true);
+      if (cursor === route.length-1) stop();
+    },220);
+    syncPlay();
+  });
+  show(initial); syncPlay();
+})();
+</script>
+</body></html>

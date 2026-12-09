@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>PorkBellyHouse · 视觉方向对照</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f3f3ed;color:#24332c;font:15px/1.6 "Segoe UI","Noto Sans SC","Microsoft YaHei UI",sans-serif}main{max-width:1900px;margin:auto;padding:clamp(18px,3vw,54px)}header,.head,.switch,.links,footer{display:flex;align-items:center}header{gap:10px;padding-bottom:17px;border-bottom:1px solid #cad3c8}.brand{font-weight:660;letter-spacing:-.4px}.mark{display:grid;place-items:center;width:34px;height:34px;background:#e0e9dc;border-radius:9px}.mark img{width:24px}.head{justify-content:space-between;gap:12px;margin:26px 0 22px}.head h1{font-size:clamp(25px,2.3vw,39px);letter-spacing:-1.3px;margin:0;line-height:1.3}.switch{gap:2px;border:1px solid #c6d0c4;border-radius:7px;padding:3px}.switch button{border:0;border-radius:4px;background:transparent;color:#505f54;padding:6px 12px;cursor:pointer;font:inherit;font-size:13px}.switch button[aria-pressed=true]{background:#284c40;color:white}section{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:clamp(12px,1.7vw,28px)}article{background:#fbfcf7;border:1px solid #cdd5c9;border-radius:13px;overflow:hidden}article a{color:inherit}.preview{display:block;border-bottom:1px solid #d0d6cb;background:#fff}.preview img{width:100%;height:auto;display:block}.copy{padding:15px 19px 18px}.copy h2{display:flex;align-items:center;gap:9px;font-size:20px;font-weight:620;line-height:1.4;margin:0}.sample{width:16px;height:16px;border-radius:4px;background:var(--ink)}.copy p{margin:8px 0 16px;color:#4f5e55;font-size:14px}.links a{font-size:13px;color:var(--ink);font-weight:600;text-underline-offset:4px}.links{justify-content:space-between;gap:8px}.links span{display:flex}.links i{width:14px;height:14px;border-radius:50%;margin-left:-1px;border:1px solid #0002}footer{gap:12px;margin-top:25px;flex-wrap:wrap;color:#58655b;font-size:12px}footer a{color:inherit;text-underline-offset:3px}footer a:first-child{margin-right:auto}a:focus-visible,button:focus-visible{outline:2px solid #245844;outline-offset:3px}@media(max-width:900px){section{grid-template-columns:1fr}.head{align-items:flex-start;flex-wrap:wrap}.copy p{margin-bottom:8px}}@media print{.switch,footer,.links{display:none}}
+</style></head><body><main>
+<header><span class="mark"><img src="../installer/pig.svg" alt=""></span><span class="brand">PorkBellyHouse</span></header>
+<div class="head"><h1>工作台视觉提案</h1><div class="switch" role="group" aria-label="选择对照页面"><button data-page="channels" aria-pressed="true">信道</button><button data-page="overview" aria-pressed="false">接收器总览</button></div></div>
+<section id="variants" aria-label="三版完整窗口"></section>
+<footer><a href="index.html#channels">查看原版原型</a><span>设计参考</span><a href="https://linear.app/now/how-we-redesigned-the-linear-ui">Linear 界面重设计</a><a href="https://brand.design-system.service.gov.uk/data/charts/">GOV.UK 图表指南</a></footer>
+</main><script>
+const drafts=[
+ {id:'A',title:'青瓷',ink:'#275e4d',palette:['#eaf0e9','#214d43','#c78354'],channels:'两点之间的距离就是两只接收器的占用率差；右侧刻度盘跟随选中的频点。',overview:'浅色设备栏与槽位表同组，展开行以青绿色边线标出，适合日常查看。'},
+ {id:'B',title:'远航星',ink:'#574772',palette:['#51467b','#5fe2da','#ffab7c'],channels:'青绿和杏橙各对应一只接收器。点选频谱，或用读数区的箭头逐个核对频点。',overview:'可从窗口右上角直接定位接收器。各自的丢包率曲线沿用设备色，两组槽位详情可以同时展开。'},
+ {id:'C',title:'朱砂',ink:'#94482e',palette:['#34322d','#faf6ec','#b45336'],channels:'频率分为两列，图条紧邻精确百分比；左侧留给当前频点的两份读数。',overview:'槽位清单放在左边，指标放在右边。纸色底与细分隔线方便逐行核对。'}
+];
+function draw(page) {
+ document.querySelectorAll('.switch button').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.page===page)));
+ document.querySelector('#variants').innerHTML=drafts.map(d=>{
+  const link=(d.id==='B'?'night.html':'visual-study.html?variant='+d.id)+'#'+page, name=d.id+' · '+d.title;
+  const shot='visual-'+d.id.toLowerCase()+(page==='overview'?'-overview':'')+'.png';
+  return `<article style="--ink:${d.ink}"><a class="preview" href="${link}" aria-label="打开${name}"><img src="${shot}" width="1440" height="820" alt="${name} · ${page==='overview'?'接收器总览':'信道'}完整窗口"></a><div class="copy"><h2><i class="sample"></i>${name}</h2><p>${d[page]}</p><div class="links"><a href="${link}">打开交互稿 →</a><span aria-hidden="true">${d.palette.map(c=>`<i style="background:${c}"></i>`).join('')}</span></div></div></article>`;
+ }).join('');
+}
+document.querySelector('.switch').addEventListener('click',e=>{if(e.target.dataset.page)draw(e.target.dataset.page)});
+draw(location.hash==='#overview'?'overview':'channels');
+</script></body></html>

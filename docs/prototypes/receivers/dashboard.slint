@@ -1,0 +1,232 @@
+import { Sample, Receiver, Slot } from "data.slint";
+import { Ink, Label, Code, Hairline, Spacer, Dot, StateMark, Arrow, AppHeader, Footer, Panel } from "components.slint";
+import { Sidebar } from "sidebar.slint";
+import { Activate } from "overview.slint";
+import { ScrollView } from "std-widgets.slint";
+
+component Quiet inherits Label { color: Ink.muted; font-size: 12px; }
+component Value inherits Code { font-size: 21px; color: Ink.text; }
+component Counter inherits VerticalLayout {
+    in property <string> title;
+    in property <string> value;
+    in property <string> unit;
+    in property <color> ink: Ink.text;
+    alignment: center; spacing: 1px;
+    Quiet { text: root.title; }
+    HorizontalLayout {
+        alignment: start; spacing: 4px; height: 25px;
+        Value { text: root.value; color: root.ink; }
+        Quiet { text: root.unit; }
+    }
+}
+component LossPlot inherits Rectangle {
+    in property <[float]> samples;
+    in property <color> ink;
+    private property <length> stride: plot.width / max(1, samples.length - 1);
+    Rectangle {
+        x: 0px; y: 0px; width: parent.width; height: 17px;
+        Quiet { x: 0px; width: parent.width; text: "射频丢包率 · 60 秒"; }
+        Code { x: 0px; width: parent.width; text: "0–1%"; color: Ink.soft; font-size: 11px; horizontal-alignment: right; }
+    }
+    plot := Rectangle {
+        x: 0px; y: 22px; width: parent.width; height: parent.height - 37px;
+        for level in [0,1,2]: Rectangle { y: level * (plot.height - 2px) / 2; height: 1px; background: Ink.line; }
+        if root.samples.length == 0: Quiet { text: "暂无丢包率采样"; horizontal-alignment: center; }
+        for value[i] in root.samples: Rectangle {
+            x: i * root.stride; y: 0px; width: root.stride; height: plot.height;
+            if i + 1 < root.samples.length: Path {
+                x: 0px; y: 0px; width: root.stride; height: plot.height;
+                viewbox-width: root.stride / 1px; viewbox-height: plot.height / 1px;
+                fill: root.ink.with-alpha(0.14);
+                MoveTo { x: 0; y: plot.height / 1px; }
+                LineTo { x: 0; y: (1 - value) * (plot.height / 1px - 2); }
+                LineTo { x: root.stride / 1px; y: (1 - root.samples[i+1]) * (plot.height / 1px - 2); }
+                LineTo { x: root.stride / 1px; y: plot.height / 1px; }
+                Close {}
+            }
+            if i + 1 < root.samples.length: Path {
+                x: 0px; y: 0px; width: root.stride; height: plot.height;
+                viewbox-width: root.stride / 1px; viewbox-height: plot.height / 1px;
+                stroke: root.ink; stroke-width: 1.5px;
+                MoveTo { x: 0; y: (1 - value) * (plot.height / 1px - 2); }
+                LineTo { x: root.stride / 1px; y: (1 - root.samples[i+1]) * (plot.height / 1px - 2); }
+            }
+        }
+    }
+    Code { x: 0px; width: parent.width; y: parent.height - 14px; height: 14px; text: "−60 s"; color: Ink.soft; font-size: 11px; }
+    Quiet { x: 0px; width: parent.width; y: parent.height - 14px; height: 14px; text: "现在"; horizontal-alignment: right; font-size: 11px; }
+}
+component Telemetry inherits Rectangle {
+    in property <Receiver> device;
+    background: #1d2a40; width: 264px;
+    VerticalLayout {
+        padding: 13px; spacing: 5px; alignment: center;
+        HorizontalLayout {
+            height: 44px;
+            Counter { width: 119px; title: "已连接设备"; value: "" + root.device.online; unit: "/ " + root.device.capacity; }
+            Counter { title: "已配对槽位"; value: "" + root.device.slots.length; }
+        }
+        HorizontalLayout {
+            height: 44px;
+            Counter { width: 119px; title: "设备传入"; value: root.device.online == 0 ? "0.0" : "" + root.device.diagnostics.rx-history[root.device.diagnostics.rx-history.length - 1]; unit: "kB/s"; ink: root.device.online > 0 ? Ink.mint : Ink.text; }
+            Counter { title: "射频丢包（已重发）"; value: root.device.diagnostics.loss; unit: root.device.diagnostics.loss == "—" ? "" : "%"; }
+        }
+        Hairline {}
+        LossPlot { samples: root.device.diagnostics.loss-history; ink: root.device.online > 0 ? Ink.mint : Ink.soft; height: 78px; }
+    }
+}
+component MetaCell inherits VerticalLayout {
+    in property <string> name;
+    in property <string> value;
+    alignment: center;
+    Quiet { text: root.name; color: Ink.soft; font-size: 11px; }
+    Label { text: root.value; font-size: 13px; }
+}
+component Metadata inherits Rectangle {
+    in property <Receiver> device;
+    height: 47px; background: #192335;
+    HorizontalLayout {
+        padding-left: 15px; padding-right: 15px; spacing: 10px;
+        for item in [
+            {name:"射频信道", value:root.device.diagnostics.channels + " / 16"},
+            {name:"当前频率", value:root.device.diagnostics.mhz + " MHz"},
+            {name:"应答大小", value:root.device.diagnostics.answer-bytes + " B"},
+            {name:"周期", value:root.device.diagnostics.cycle-ms + " ms"},
+            {name:"饱和度", value:root.device.diagnostics.saturation + "%"},
+            {name:"时序模式", value:root.device.diagnostics.timing + (root.device.diagnostics.default-mode ? "（默认）" : "")},
+            {name:"固件版本", value:root.device.fw},
+            {name:"运行时间", value:root.device.diagnostics.uptime}
+        ]: MetaCell { name: item.name; value: item.value; horizontal-stretch: 1; }
+    }
+}
+component SlotLine inherits VerticalLayout {
+    in property <Receiver> device;
+    in property <int> number;
+    private property <Slot> slot: device.slots[number];
+    private property <bool> open: number == 0;
+    Rectangle {
+        height: 27px; background: root.open ? Ink.selected : Ink.panel;
+        HorizontalLayout {
+            padding-left: 10px; padding-right: 10px; spacing: 8px;
+            HorizontalLayout { width: 42px; spacing: 5px; Code { text: "0"+root.number; color: Ink.blue; } Rectangle { width: 10px; Arrow { expanded: root.open; width: 10px; height: 10px; } } }
+            Label { text: root.slot.model; font-size: 13px; horizontal-stretch: 1; }
+            Code { width: 111px; text: root.slot.device-id; color: Ink.muted; font-size: 12px; }
+            Rectangle { width: 57px; StateMark { online: root.slot.online; } }
+            Code { width: 64px; text: root.slot.signal; font-size: 13px; }
+            Code { width: 55px; text: root.slot.loss; font-size: 13px; }
+            Code { width: 73px; text: root.slot.rate; font-size: 13px; }
+        }
+        Activate { description: root.device.name + " 槽位 " + root.number + (root.open ? " 收起详情" : " 展开详情"); activate => { root.open = !root.open; } }
+    }
+    if open: Rectangle {
+        height: 33px; background: #202e45;
+        Rectangle { x: 0px; width: 2px; background: Ink.blue; }
+        HorizontalLayout {
+            padding-left: 12px; padding-right: 10px; spacing: 7px;
+            Quiet { text: "配对 ID"; } Code { text: root.device.pair-ids[root.number]; font-size: 12px; }
+            Spacer {}
+            Quiet { text: "设备端信号"; } Code { text: root.device.device-rssi[root.number] + (root.slot.online ? " dBm" : ""); font-size: 12px; }
+            Spacer {}
+            Quiet { text: "最近响应"; } Code { text: root.device.last-response[root.number]; font-size: 12px; }
+        }
+    }
+    Hairline {}
+}
+component SlotList inherits VerticalLayout {
+    in property <Receiver> device;
+    private property <bool> show-empty;
+    padding: 9px; alignment: start;
+    HorizontalLayout {
+        height: 24px; padding-left: 10px; padding-right: 10px; spacing: 8px;
+        Quiet { width: 42px; text: "槽位"; }
+        Quiet { horizontal-stretch: 1; text: "设备"; }
+        Quiet { width: 111px; text: "设备序列号"; }
+        Quiet { width: 57px; text: "状态"; }
+        Quiet { width: 64px; text: "信号 dBm"; }
+        Quiet { width: 55px; text: "丢包 %"; }
+        Quiet { width: 73px; text: "数据 kB/s"; }
+    }
+    for slot[i] in root.device.slots: SlotLine { device: root.device; number: i; }
+    Rectangle {
+        height: 25px;
+        Quiet { x: 10px; text: (root.show-empty ? "收起" : "显示") + (root.device.capacity - root.device.slots.length) + " 个空槽"; color: Ink.blue; }
+        Activate { description: root.device.name + " 空槽"; activate => {root.show-empty = !root.show-empty;} }
+    }
+    if show-empty: VerticalLayout {
+        for slot[i] in root.device.capacity - root.device.slots.length: Quiet {
+            height: 24px; text: "   0" + (i + root.device.slots.length) + "      空槽 · 未配对";
+        }
+    }
+}
+component ReceiverCard inherits Panel {
+    in property <Receiver> device;
+    private property <bool> pairing;
+    VerticalLayout {
+        padding: 1px;
+        Rectangle {
+            height: 44px; background: #233149;
+            HorizontalLayout {
+                padding-left: 12px; padding-right: 13px; spacing: 10px;
+                Rectangle { width: 46px; Image { source: root.device.art; width: 46px; height: 36px; } }
+                Label { text: root.device.name; font-size: 18px; font-weight: 600; }
+                Label { text: root.device.model; color: Ink.muted; font-size: 13px; }
+                Code { text: root.device.serial; color: Ink.blue; font-size: 12px; }
+                Spacer {}
+                Quiet { text: "槽位"; font-size: 11px; }
+                HorizontalLayout {
+                    spacing: 3px;
+                    for cell[i] in root.device.capacity: Rectangle {
+                        width: 5px;
+                        Rectangle {
+                            height: 10px; border-radius: 2px; border-width: 1px;
+                            background: i >= root.device.slots.length ? Ink.bg : root.device.slots[i].online ? Ink.mint : #8ea7ce;
+                            border-color: i >= root.device.slots.length ? #485974 : self.background;
+                        }
+                    }
+                }
+                Quiet { text: "USB 已连接"; color: Ink.mint; }
+                Rectangle { width: 100px; Rectangle {
+                    height: 26px; border-radius: 5px; border-width: 1px; border-color: #455d7f; background: #2c3e59;
+                    Label { text: root.pairing ? "停止模拟配对" : "配对设备"; horizontal-alignment: center; font-size: 12px; }
+                    Activate { description: root.device.name + " 模拟配对"; activate => {root.pairing = !root.pairing;} }
+                } }
+            }
+        }
+        Hairline {}
+        HorizontalLayout {
+            Telemetry { device: root.device; }
+            Rectangle { width: 1px; background: Ink.line; }
+            SlotList { device: root.device; horizontal-stretch: 1; }
+        }
+        Hairline {}
+        Metadata { device: root.device; }
+    }
+}
+export component Dashboard inherits Window {
+    title: "PorkBellyHouse · 接收器总览"; background: Ink.bg;
+    preferred-width: 1380px; preferred-height: 820px;
+    VerticalLayout {
+        AppHeader {}
+        HorizontalLayout {
+            Sidebar {}
+            VerticalLayout {
+                padding-left: 19px; padding-right: 19px; padding-top: 6px; padding-bottom: 14px; spacing: 7px;
+                HorizontalLayout {
+                    height: 47px; spacing: 12px;
+                    Label { text: "接收器总览"; font-size: 25px; font-weight: 650; }
+                    Spacer {}
+                    Quiet { text: Sample.receivers.length + " 只接收器   ·   " + (Sample.receivers[0].slots.length + Sample.receivers[1].slots.length) + " 个已配对槽位   ·   " + (Sample.receivers[0].online + Sample.receivers[1].online) + " 台设备在线"; }
+                }
+                scroller := ScrollView {
+                    horizontal-scrollbar-policy: always-off;
+                    content-height: max(scroller.visible-height, cards.min-height);
+                    cards := VerticalLayout {
+                        alignment: start; spacing: 11px;
+                        for device in Sample.receivers: ReceiverCard { device: device; }
+                    }
+                }
+            }
+        }
+        Footer {}
+    }
+}

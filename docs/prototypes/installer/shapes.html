@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="zh-Hans">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>PorkBellyHouse · 分组图标选型</title>
+<style>
+* { box-sizing:border-box; }
+body { margin:0; background:#101625; color:#eaf1fc; font:15px/1.5 "Segoe UI","Microsoft YaHei UI",sans-serif; }
+main { max-width:960px; margin:auto; padding:24px; }
+header,footer { display:flex; align-items:center; justify-content:space-between; gap:12px; }
+h1 { font-size:22px; margin:0; font-weight:600; } header span,p { color:#acbad1; font-size:13px; }
+.group { margin:18px 0; } h2 { margin:0 0 8px; font-size:16px; font-weight:600; }
+.choices { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:10px; }
+label { position:relative; display:grid; justify-items:center; gap:5px; background:#223049; border:1px solid #35435a; border-radius:9px; padding:12px 4px 10px; cursor:pointer; }
+label:has(:checked) { border-color:#a2b9dc; background:#283851; }
+label:focus-within { outline:2px solid #b3caff; outline-offset:2px; }
+input { position:absolute; right:8px; top:8px; accent-color:#9db2d4; }
+img { width:min(128px,85%); aspect-ratio:124/96; }
+label span { font-size:14px; } label b { font-size:11px; font-weight:500; color:#a4b5cd; margin-right:5px; }
+footer { border-top:1px solid #334259; padding-top:12px; } footer p { margin:0; }
+a { white-space:nowrap; padding:8px 14px; background:#c0d0ec; border-radius:6px; color:#172236; text-decoration:none; font-weight:600; }
+@media(max-width:600px) { main{padding:14px}.choices{grid-template-columns:repeat(2,minmax(0,1fr))}header{flex-wrap:wrap} }
+</style>
+<main>
+  <header><h1>分组图标选型</h1><span>PorkBellyHouse</span></header>
+  <div id="groups"></div>
+  <footer><p>首页默认使用 1C、2D、3E。每组选一枚可预览其他组合。</p><a id="preview" href="index.html#rack/home">预览组合 →</a></footer>
+</main>
+<script>
+const rows = [
+  ['驱动管理','driver',['叠层驱动','安装光盘','拼接模块','插槽式驱动盒']],
+  ['设备固件','firmware',['板载芯片','直插式芯片','固件存储卡','微控制器板']],
+  ['接收器与工具','receiver',['长柄接收器','迷你接收器','圆盘接收站','内置天线接收座','接收器与扳手','接收器调校台','接收器维护盒','接收器与配置面板']]
+];
+const query = new URLSearchParams(location.search).get('icons');
+const selection = /^[a-d]{2}[a-h]$/.test(query) ? query : 'cde';
+document.querySelector('#groups').innerHTML = rows.map(([title,file,labels],i) =>
+  `<section id="${file}" class="group" role="group" aria-labelledby="group-${i}"><h2 id="group-${i}">${title}</h2><div class="choices">` +
+  labels.map((label,j) => {
+    const letter = 'abcdefgh'[j];
+    return `<label><input type="radio" name="${file}" value="${letter}" ${selection[i] === letter ? 'checked' : ''}><img alt="" src="icons/${file}${j ? '-'+letter : ''}.svg"><span><b>${i+1}${letter.toUpperCase()}</b>${label}</span></label>`;
+  }).join('') + '</div></section>').join('');
+function updateSelection() {
+  const icons = [...document.querySelectorAll('input:checked')].map(input=>input.value).join('');
+  document.querySelector('#preview').href = 'index.html?icons='+icons+'#rack/home';
+}
+document.querySelector('#groups').addEventListener('change',updateSelection);
+updateSelection();
+</script>
+</html>

@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="zh-CN" data-mode="light">
+<head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>驱动安装 · 进度预览 | PorkBellyHouse</title>
+  <style><!--@styles--></style><script><!--@motion--></script>
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand"><img src="<!--@brand-->" alt=""><b>PorkBellyHouse</b></div>
+    <span class="workspace-name">安装与维护</span>
+    <div class="preferences">
+      <div class="segmented" role="group" aria-label="主题">
+        <button type="button" data-theme="light" aria-pressed="true"><i data-icon="sun"></i>潮汐蓝</button>
+        <button type="button" data-theme="dark" aria-pressed="false"><i data-icon="moon"></i>远航星</button>
+      </div>
+      <label class="motion-preference"><span>动效</span><input type="checkbox" role="switch" aria-label="界面动效" id="motion"></label>
+    </div>
+  </header>
+  <main>
+    <header class="page-head">
+      <div><h1>驱动安装</h1><span>进度预览</span></div>
+      <button class="play" id="play" type="button"></button>
+    </header>
+    <section id="preview" aria-label="安装进度预览" tabindex="-1">
+      <ol class="steps" aria-label="安装步骤"></ol>
+      <div class="split">
+        <section class="identity task-identity" aria-label="目标与当前状态">
+          <div class="art task-art"><img src="<!--@driver-->" alt=""></div>
+          <strong>PorkBellyHouse</strong><span class="version">目标版本 <b>v1.0.5</b></span>
+          <div class="indicator" id="indicator"></div>
+        </section>
+        <section class="task" aria-labelledby="task-title">
+          <div class="task-head"><h2 id="task-title"></h2><p id="description"></p></div>
+          <dl id="evidence"></dl>
+          <div id="meter-controls" hidden><label for="amount">模拟写入进度</label><input id="amount" type="range" min="0" max="100" value="64"><output for="amount">64%</output></div>
+          <div class="task-actions" id="actions"></div>
+        </section>
+      </div>
+    </section>
+    <section class="atlas" aria-labelledby="atlas-title">
+      <div class="atlas-head"><div><h2 id="atlas-title">状态对照</h2><span id="total"></span></div><p>选择任一状态预览动效</p></div>
+      <div id="groups"></div>
+    </section>
+    <footer><span class="demo-dot"></span>模拟安装流程<span class="footer-sep">·</span>所有操作仅作用于预览</footer>
+    <span class="sr" role="status" id="announcement"></span>
+  </main>
+  <script><!--@runtime--></script>
+</body></html>

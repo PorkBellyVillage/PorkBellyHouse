@@ -1,0 +1,58 @@
+export struct Slot {
+    model: string, short-name: string, device-id: string,
+    online: bool, signal: string, loss: string, rate: string, imu-hz: int, light-hz: int,
+}
+
+export struct Diagnostics {
+    answer-bytes: int, cycle-ms: string, saturation: int,
+    channels: int, mhz: int, uptime: string, timing: string,
+    default-mode: bool, rx-history: [float], loss-history: [float], loss: string,
+}
+
+export struct Receiver {
+    name: string, model: string, serial: string, fw: string, capacity: int,
+    online: int, slots: [Slot], art: image, diagnostics: Diagnostics,
+    pair-ids: [string], device-rssi: [string], last-response: [string],
+}
+
+export global Sample {
+    out property <[Receiver]> receivers: [
+        {
+            name: "接收器 A", model: "Holyiot 21017", serial: "748DC681",
+            fw: "56", capacity: 10, online: 0,
+            art: @image-url("../installer/icons/receiver.svg"),
+            diagnostics: {
+                answer-bytes: 250, cycle-ms: "0.1", saturation: 0, channels: 5,
+                mhz: 2474, uptime: "20 h 18 min", timing: "3 · 自适应", default-mode: true,
+                rx-history: [0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0], loss: "—",
+                loss-history: [],
+            },
+            pair-ids: ["71AC084DB09F0128","3A46CC82074BD201","641EDCD481048EF2","6F921E023BC6102D"],
+            device-rssi: ["—","—","—","—"], last-response: ["—","—","—","—"],
+            slots: [
+                { model: "VIVE Tracker 3.0 MV", short-name: "Tracker 3.0", device-id: "LHR-B747856C", online: false, signal: "—", loss: "—", rate: "—" },
+                { model: "Knuckles Right", short-name: "Knuckles R", device-id: "LHR-A70E264F", online: false, signal: "—", loss: "—", rate: "—" },
+                { model: "Knuckles Left", short-name: "Knuckles L", device-id: "LHR-600D46C7", online: false, signal: "—", loss: "—", rate: "—" },
+                { model: "VIVE Tracker 3.0 MV", short-name: "Tracker 3.0", device-id: "LHR-A1262339", online: false, signal: "—", loss: "—", rate: "—" },
+            ],
+        },
+        {
+            name: "接收器 B", model: "Pro Micro nRF52840", serial: "9C2F40A7",
+            fw: "56", capacity: 8, online: 2,
+            art: @image-url("../installer/icons/firmware-d.svg"),
+            diagnostics: {
+                answer-bytes: 192, cycle-ms: "3.8", saturation: 6, channels: 8,
+                mhz: 2444, uptime: "6 h 42 min", timing: "3 · 自适应", default-mode: true,
+                rx-history: [12.8,14.1,13.4,16.2,15.9,16.4,20.6,19.3,17.1,18.2,22.8,21.1,21.7,19.9,22.3,25.8,24.2,26.1,22.8,23.6,23.2], loss: "0.3",
+                loss-history: [0.4,0.3,0.25,0.4,0.6,0.5,0.4,0.35,0.25,0.3,0.3],
+            },
+            pair-ids: ["8B04DB26E1739A05","092CE231E56CB385","5B729610D3CB782E"],
+            device-rssi: ["−60","−66","—"], last-response: ["4 ms","7 ms","—"],
+            slots: [
+                { model: "Tundra Tracker", short-name: "Tundra", device-id: "LHR-4F2B16C8", online: true, signal: "−57", loss: "0.2", rate: "12.4", imu-hz: 200, light-hz: 96 },
+                { model: "VIVE Tracker 3.0", short-name: "Tracker 3.0", device-id: "LHR-3D80AA61", online: true, signal: "−64", loss: "0.4", rate: "10.8", imu-hz: 180, light-hz: 84 },
+                { model: "Knuckles Left", short-name: "Knuckles L", device-id: "LHR-6D197B02", online: false, signal: "—", loss: "—", rate: "—" },
+            ],
+        },
+    ];
+}

@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="zh-Hans">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>PorkBellyHouse · 重装步骤状态对照</title>
+<style>
+* { box-sizing:border-box; }
+body { margin:0; background:#101625; color:#ebf0fa; font:15px/1.5 "Segoe UI","Microsoft YaHei UI",sans-serif; }
+main { max-width:1600px; margin:auto; padding:clamp(14px,2vw,28px); }
+header { display:flex; justify-content:space-between; align-items:center; gap:12px; margin-bottom:16px; }
+h1,h2 { margin:0; font-weight:600; } h1 { font-size:22px; } h2 { margin:0 0 6px 2px; font-size:15px; }
+a { color:inherit; } header a { color:#b4c4dd; font-size:13px; }
+.states { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:18px; }
+.states a { display:block; min-width:0; text-decoration:none; } img { width:100%; display:block; border:1px solid #394862; border-radius:9px; }
+a:focus-visible { outline:2px solid #adc4ff; outline-offset:3px; }.states a:hover img { border-color:#adc4ff; }
+@media(max-width:670px) { .states { grid-template-columns:1fr; } }
+</style>
+<main>
+  <header><h1>重新安装驱动 · 状态对照</h1><a href="index.html#rack/home">返回首页</a></header>
+  <div class="states">
+    <a href="index.html#rack/repair/steps/blocked"><h2>进程占用</h2><img src="repair-steps.png" alt="第二步突出显示需要关闭的两个进程"></a>
+    <a href="index.html#rack/repair/steps/closed"><h2>程序已关闭</h2><img src="step-closed.png" alt="第二步确认程序已退出，正在复查"></a>
+    <a href="index.html#rack/repair/steps/ready"><h2>可以开始安装</h2><img src="step-ready.png" alt="第三步显示开始重新安装按钮"></a>
+    <a href="index.html#rack/repair/steps/complete"><h2>安装完成</h2><img src="step-complete.png" alt="三步完成并显示安装版本与返回首页按钮"></a>
+  </div>
+</main>
+</html>

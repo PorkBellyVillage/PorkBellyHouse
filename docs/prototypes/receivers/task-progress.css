@@ -1,0 +1,29 @@
+@property --glow{syntax:"<color>";inherits:true;initial-value:transparent}
+.task-identity{--glow:color-mix(in srgb,var(--tone) 15%,transparent);transition:--glow var(--motion-skin) var(--motion-ease-change)}
+.task-art::before{content:"";position:absolute;z-index:-1;inset:35% -8% -3%;background:radial-gradient(ellipse at center,var(--glow),transparent 69%)}
+.task-indicator{margin-top:18px;display:flex;align-items:center;flex-direction:column;gap:5px;color:var(--tone);min-height:43px}
+.signal,.signal-symbol{display:flex;align-items:center}
+.signal .icon{display:block;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+.signal{position:relative;width:116px;height:20px;justify-content:center;color:var(--tone)}
+.signal::before,.signal::after{content:"";height:2px;flex:1;background:color-mix(in srgb,currentColor 27%,transparent);border-radius:5px}
+.signal-symbol{width:23px;justify-content:center}.signal-symbol .icon{width:16px;height:16px}
+.signal[data-kind=busy]::before,.signal[data-kind=busy]::after,.signal[data-kind=progress]::before,.signal[data-kind=progress]::after{display:none}
+.line-bed{width:100%;height:3px;position:relative;overflow:hidden;background:color-mix(in srgb,currentColor 20%,transparent);border-radius:6px}
+.line-fill{display:block;height:100%;background:currentColor;border-radius:inherit;transform-origin:left}
+.signal[data-kind=busy] .line-fill{width:32%;transform:translateX(105%)}
+html[data-motion=full] .signal[data-kind=busy] .line-fill{animation:sweep 1.65s ease-in-out infinite alternate}
+html[data-motion=full] .offscreen .signal[data-kind=busy] .line-fill,html[data-motion=full][data-page-hidden] .signal[data-kind=busy] .line-fill{animation-play-state:paused}
+@keyframes sweep{from{transform:translateX(0)}to{transform:translateX(212.5%)}}
+.signal[data-kind=progress] .line-fill{transform:scaleX(var(--value,.64));transition:transform var(--motion-feedback) var(--motion-ease-change)}
+html:not([data-motion=full]) .signal[data-kind=progress] .line-fill{transition:none}
+.signal[data-kind=success]::before,.signal[data-kind=success]::after{background:currentColor;opacity:.55}
+html[data-motion=full] .task-indicator .signal[data-kind=success] path{stroke-dasharray:28;animation:tick 380ms var(--motion-ease-in) both}
+@keyframes tick{from{stroke-dashoffset:28}to{stroke-dashoffset:0}}
+.task-indicator .caption{font-size:13px;font-weight:620;letter-spacing:.02em;font-variant-numeric:tabular-nums}
+.task-indicator .caption{animation:show-status var(--motion-enter) var(--motion-ease-in) both}
+@keyframes show-status{from{opacity:.45}to{opacity:1}}
+[data-kind]{--tone:var(--accent,var(--blue))}
+[data-kind=ready],[data-kind=success]{--tone:var(--one)}
+[data-kind=attention],[data-kind=warning]{--tone:var(--two)}
+[data-kind=error]{--tone:var(--danger,var(--skin-danger))}
+[data-kind=wait],[data-kind=cancelled]{--tone:var(--muted)}

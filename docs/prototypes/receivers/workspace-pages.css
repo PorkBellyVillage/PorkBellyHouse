@@ -1,0 +1,98 @@
+.page-head h1:focus { outline: none; }
+.pane { padding: 14px 18px; }
+.pane-title,.panel-toolbar,.firmware-info,.launch-row,.pref { display: flex; align-items: center; gap: 14px; }
+.pane-title,.panel-toolbar,.pref { justify-content: space-between; }
+.pane-title { margin-bottom: 12px; }
+.pane h3,.firmware-info h3 { margin: 0; font-size: 14px; font-weight: 600; }
+.pane h3 small,.rf-values small,.subtle,.legend,.launch-row p,.pref small { color: var(--muted); font-weight: 400; font-size: 12px; }
+.facts { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); margin: 0; gap: 12px; padding: 10px 18px; border-top: 1px solid var(--line); background: #192335; }
+.facts dt { font-size: 12px; color: var(--soft); }.facts dd { font-variant-numeric: tabular-nums; margin-top: 2px; }
+.timing-pane { display: grid; grid-template-columns: 1fr 1.6fr; align-items: center; gap: 20px; }
+.mode-value { margin-top: 5px; font-size: 19px; }.mode-value small { margin-left: 5px; color: var(--mint); font-size: 12px; }
+.gauge { display: flex; gap: 10px; align-items: center; margin-top: 6px; }
+.gauge meter { width: min(100%,320px); height: 12px; }.gauge meter::-webkit-meter-bar { background: var(--bg); border-color: var(--edge); }.gauge meter::-webkit-meter-optimum-value { background: var(--mint); }
+.topology { display: flex; align-items: center; padding: 5px 0 8px; }
+.topology span { display: inline-flex; gap: 8px; align-items: center; justify-content: center; padding: 7px 14px; border-radius: 5px; background: var(--well); border: 1px solid #495b76; }
+.topology small { color: var(--blue); font: 12px var(--mono); }.topology i { width: clamp(12px,5vw,85px); border-top: 1px solid #788caa; }
+.firmware-info { padding: 12px 18px; gap: 22px; }.firmware-info h3 { color: var(--soft); font-size: 12px; font-weight: 400; line-height: 1.6; }
+.firmware-info strong { font: 26px var(--mono); }.firmware-info span { font-size: 16px; }
+.disclosure { border-top: 1px solid var(--line); }.disclosure summary { color: var(--blue); padding: 8px 18px; cursor: pointer; }.disclosure[open] summary { background: var(--well); }
+.panel-toolbar { padding: 10px 16px; background: var(--well); border-bottom: 1px solid var(--line); }
+.panel-toolbar h2 { font-size: 15px; }.panel-toolbar label { color: var(--muted); font-size: 12px; }
+select { font: inherit; color: var(--text); border: 1px solid #4b5c79; background: var(--panel); border-radius: 5px; padding: 4px 8px; }
+.log-scroll { padding: 5px 12px; overflow: auto; }.log-table { table-layout: auto; }.log-table thead th { height: 32px; }.log-table tbody tr { border-top: 1px solid var(--line); }.log-table td,.log-table tbody th { padding: 8px; font-weight: 400; }.log-table code { color: var(--blue); }
+.pref { padding: 12px 17px; cursor: pointer; }.pref + .pref { border-top: 1px solid var(--line); }.pref small { display: block; margin-top: 2px; }.pref input { width: 17px; height: 17px; accent-color: var(--blue); }
+.launch-row { padding: 12px 18px; }.launch-row:hover { background: var(--well); }.launch-row p { margin-top: 4px; }.launch-row > span { margin-left: auto; display: inline-flex; align-items: center; gap: 6px; color: var(--blue); font-size: 13px; }
+summary:focus-visible,select:focus-visible,input:focus-visible { outline: 2px solid var(--blue); outline-offset: 2px; }
+@media (max-width:690px) {
+  .pane,.panel-toolbar,.pref,.firmware-info,.launch-row { padding: 10px; }.pane-title { align-items: flex-start; flex-wrap: wrap; gap: 4px; }
+  .facts { gap: 7px; padding: 8px 10px; font-size: 12px; overflow-wrap: anywhere; }.timing-pane { gap: 10px; grid-template-columns: 1fr 1fr; }
+  .topology span { font-size: 12px; padding: 4px 6px; gap: 3px; flex-wrap: wrap; }.topology i { min-width: 9px; }
+  .firmware-info { gap: 10px; }.launch-row { flex-wrap: wrap; gap: 6px; }.launch-row img { width: 42px; }.launch-row > div { flex: 1; }.launch-row > span { flex-basis: 100%; justify-content: flex-end; }
+}
+.diagnostics { display: grid; gap: 14px; }
+.diagnostics h3 { margin: 0; font-size: 14px; font-weight: 600; }
+.diagnostics h2 small,.diagnostics h3 small,.diagnostics th small { font-size: 11px; color: var(--soft); font-weight: 400; }
+.diagnostics .panel-toolbar { min-height: 45px; padding-inline: 17px; background: #202d43; }
+.diagnostics .panel-toolbar label { display: flex; align-items: center; gap: 5px; cursor: pointer; }
+.diagnostics input { accent-color: var(--blue); }
+.rf-table-scroll,.matrix-scroll { overflow-x: auto; }
+.rf-table { table-layout: auto; min-width: 620px; }
+.rf-table td,.rf-table th { height: 30px; padding: 3px 11px; border-bottom: 1px solid var(--line); }
+.rf-table td:first-child,.rf-table th:first-child { padding-left: 18px; }
+.rf-table tr:last-child td { border-bottom: 0; }
+.rf-table th { color: var(--soft); font-size: 12px; }
+.rf-table td { font-size: 12px; }.rf-table td code { color: var(--muted); }
+.rf-table td button { padding: 4px 0; border: 0; background: transparent; font-weight: 550; }
+.rf-table tbody tr { cursor: pointer; }.rf-table tbody tr:hover { background: var(--well); }
+.rf-table .selected { background: var(--selected); box-shadow: inset 3px 0 var(--blue); }
+.rf-table .selected button { color: var(--blue); }
+.diag-heading { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 12px 18px; border-bottom: 1px solid var(--line); }
+.diag-heading h2 { font-size: 21px; margin-top: 2px; letter-spacing: -.4px; }
+.location,.device-id { font-size: 12px; color: var(--soft); }
+.location code { color: var(--blue); margin-left: 5px; }.location span { margin-inline: 5px; color: var(--edge); }
+.rf-analysis { display: grid; grid-template-columns: minmax(0,2.8fr) minmax(180px,1fr); }
+.history { padding: 12px 17px; min-width: 0; }.history h3 { display: flex; align-items: baseline; gap: 8px; }
+.trace-strip { display: grid; grid-template-columns: 95px minmax(0,1fr); align-items: center; gap: 10px; margin-top: 8px; }
+.trace-strip figcaption { display: grid; font-size: 12px; color: var(--muted); }
+.trace-strip strong { color: var(--trace); font: 19px var(--mono); }
+.trace-strip small { font: 11px var(--mono); }
+.trace-plot { display: flex; height: 47px; gap: 7px; }
+.trace-range,.scan-ticks { display: flex; flex-direction: column; justify-content: space-between; text-align: right; color: var(--soft); font: 10px var(--mono); }
+.trace-range { width: 21px; flex-shrink: 0; }.trace-plot svg { width: 100%; min-width: 0; height: 100%; overflow: visible;
+  border-bottom: 1px solid var(--edge); background: repeating-linear-gradient(90deg,var(--line) 0 1px,transparent 1px 25%),repeating-linear-gradient(0deg,var(--line) 0 1px,transparent 1px 50%); }
+.trace-fill { fill: var(--trace); opacity: .09; }.trace-line { stroke: var(--trace); stroke-width: 1.8; vector-effect: non-scaling-stroke; fill: none; }.trace-plot circle { fill: var(--trace); }
+.trace-time,.scan-freq { display: flex; justify-content: space-between; color: var(--soft); font: 11px var(--mono); }
+.trace-time { margin: 4px 0 0 133px; }.link-readings { padding: 12px 16px; border-left: 1px solid var(--line); background: #182235; }
+.link-readings dl,.freq-device dl { margin: 7px 0 0; }.link-readings dl div,.freq-device dl div { display: flex; justify-content: space-between; gap: 5px; align-items: baseline; padding: 4px 0; }
+.link-readings dt,.freq-device dt { color: var(--soft); font-size: 12px; }.link-readings dd { font: 13px var(--mono); }
+.offline-note { margin: 20px 18px; color: var(--muted); }
+.hop-legend,.bar-legend { display: flex; flex-wrap: wrap; gap: 12px; font-size: 12px; color: var(--muted); }.hop-legend span:first-child { color: var(--mint); }.hop-legend span:nth-child(2) { color: var(--blue); }
+.matrix-scroll { padding: 10px 12px; }
+.freq-table { table-layout: fixed; min-width: 775px; text-align: center; }
+.freq-table th,.freq-table td { padding: 4px 1px; border: 1px solid var(--line); height: 35px; }
+.freq-table th:first-child { position: sticky; left: 0; z-index: 1; width: 90px; background: var(--panel); text-align: left; padding-left: 8px; }
+.freq-table th small { display: block; }.freq-table button { background: none; border: 0; color: var(--soft); padding: 5px 0; font: 12px var(--mono); width: 100%; }
+.freq-table [data-hop-col] { cursor: pointer; }.freq-table .chosen { background: #283951; }.freq-table .chosen button { color: var(--text); font-weight: 700; box-shadow: inset 0 -2px var(--blue); }
+.hop-state { font: 15px var(--mono); color: var(--soft); }.hop-state.in-hop { color: var(--blue); }.hop-state.tuned { color: var(--mint); }
+.spectrum-workbench { display: grid; grid-template-columns: minmax(0,2.4fr) minmax(230px,1fr); gap: 12px; align-items: stretch; }
+.spectrum-panel { display: flex; flex-direction: column; }.spectrum-chart { flex: 1; display: flex; flex-direction: column; justify-content: center; padding: 14px 18px 16px; }
+.bar-legend { margin: 0 0 14px 32px; }.bar-legend span { display: inline-flex; align-items: center; gap: 5px; }.bar-legend i { width: 10px; height: 9px; border-radius: 2px; }
+.scan-axis { display: flex; height: 160px; gap: 8px; }.scan-ticks { width: 27px; flex-shrink: 0; }
+.scan-plot { flex: 1; display: grid; grid-template-columns: repeat(16,minmax(0,1fr)); border-bottom: 1px solid var(--edge); background: repeating-linear-gradient(to bottom,var(--line) 0 1px,transparent 1px 50%); }
+.scan-col { position: relative; display: flex; align-items: flex-end; gap: 2px; justify-content: center; padding: 0 8%; background: transparent; border: 0; }
+.scan-col:hover { background: var(--well); }
+.scan-col.chosen { background: #30445a; box-shadow: inset 0 2px var(--blue); }.scan-col i { width: 34%; max-width: 15px; border-radius: 2px 2px 0 0; }
+.bar-0 { background: #8db5ed; }.bar-1 { background: repeating-linear-gradient(-45deg,#82cdb2 0 2px,#456d63 2px 4px); border: 1px solid #82cdb2; }
+.scan-freq { margin: 7px 0 0 35px; }.freq-number { padding: 12px 16px 8px; background: var(--well); }.freq-number h2 { color: var(--muted); font-size: 12px; font-weight: 500; }.freq-number strong { font: 30px var(--mono); }.freq-number span { color: var(--soft); }
+.freq-device { padding: 8px 16px; border-top: 1px solid var(--line); }.freq-id { display: flex; align-items: baseline; justify-content: space-between; gap: 5px; }.freq-id code { font-size: 11px; color: var(--blue); }
+.freq-device dl { margin-top: 4px; }.freq-device dl div { padding: 1px 0; }.freq-device dd { font-size: 12px; }
+@media (max-width:790px) {
+  .spectrum-workbench { grid-template-columns: minmax(0,1fr); }.frequency-reader { display: grid; grid-template-columns: .8fr 1fr 1fr; }.freq-device { border-left: 1px solid var(--line); border-top: 0; }.freq-id { flex-wrap: wrap; }
+}
+@media (max-width:600px) {
+  .rf-analysis { grid-template-columns: minmax(0,1fr); }.link-readings { border-left: 0; border-top: 1px solid var(--line); }.link-readings dl { display: grid; grid-template-columns: 1fr 1fr; column-gap: 12px; }
+  .diag-heading { flex-wrap: wrap; }.trace-strip { grid-template-columns: 78px minmax(0,1fr); gap: 4px; }.trace-time { margin-left: 110px; }
+  .freq-matrix .panel-toolbar { flex-wrap: wrap; gap: 4px; }.matrix-scroll { padding: 6px; }.frequency-reader { grid-template-columns: 1fr 1fr; }
+  .freq-number { grid-column: 1 / -1; }.freq-device { padding-inline: 9px; }.scan-axis { height: 128px; }.scan-col { gap: 1px; }
+}

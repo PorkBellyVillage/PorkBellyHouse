@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="zh-Hans">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>PorkBellyHouse · 重新安装驱动页选型</title>
+<style>
+* { box-sizing:border-box; }
+body { margin:0; background:#101625; color:#ecf1fc; font:15px/1.6 "Segoe UI","Microsoft YaHei UI",sans-serif; }
+main { max-width:1800px; margin:auto; padding:clamp(16px,3vw,40px); }
+header { display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:12px; padding-bottom:16px; border-bottom:1px solid #334059; }
+h1,h2,p { margin:0; } h1 { font-size:23px; } h2 { font-size:17px; margin:10px 0 1px; }
+header a,p { color:#b3c2dc; font-size:14px; }a { color:inherit; }a:focus-visible { outline:2px solid #adc4ff; outline-offset:3px; }
+.gallery { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:clamp(12px,1.4vw,24px); padding-top:22px; }
+.gallery a { text-decoration:none; border-radius:9px; } img { display:block; width:100%; border:1px solid #3a4964; border-radius:9px; }
+.gallery a:hover img { border-color:#adc4ff; }
+@media(max-width:840px) { .gallery { grid-template-columns:1fr; } }
+</style>
+<main>
+  <header><h1>重新安装驱动 · 布局对照</h1><a href="index.html#rack/home">返回安装器首页</a></header>
+  <div class="gallery">
+    <a href="index.html#rack/repair/split"><img src="repair-split.png" alt="双栏重装页，左侧版本信息，右侧进程和操作"><h2>A · 双栏</h2><p>左栏核对驱动版本，右栏处理占用程序。</p></a>
+    <a href="index.html#rack/repair/steps"><img src="repair-steps.png" alt="步骤式重装页，当前步骤展开显示占用进程"><h2>B · 步骤</h2><p>按核对版本、退出程序、安装驱动的顺序展开。</p></a>
+    <a href="index.html#rack/repair/sheet"><img src="repair-sheet.png" alt="核对单式重装页，底部为主操作"><h2>C · 核对单</h2><p>逐行查看版本、路径和进程，在底部执行操作。</p></a>
+  </div>
+</main>
+</html>

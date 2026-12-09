@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 124 96" fill="none" stroke="#b3c5df" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round">
+  <title>驱动管理</title>
+  <style>.top{fill:#25334b}.edge{fill:#202d43}.shadow{stroke:#687e9a;stroke-width:1.15}.etch{stroke:#8298b6;stroke-width:.95}</style>
+  <path d="M62 35.52 L114 61 L62 86.48 L10 61 Z" class="shadow"/>
+  <path d="M108 44 L62 66.54 L62 73.54 L108 51 Z" class="edge"/>
+  <path d="M62 66.54 L16 44 L16 51 L62 73.54 Z" class="edge"/>
+  <path d="M62 21.46 L108 44 L62 66.54 L16 44 Z" class="top"/>
+  <path d="M108 29 L62 51.54 L62 58.54 L108 36 Z" class="edge"/>
+  <path d="M62 51.54 L16 29 L16 36 L62 58.54 Z" class="edge"/>
+  <path d="M62 6.46 L108 29 L62 51.54 L16 29 Z" class="top"/>
+  <path d="M46 27.04 L56 31.94 L74 23.12" />
+  <path d="M66 23.12 L74 23.12 L74 27.04" />
+  <path d="M20 34.96 L28 38.88" class="etch"/>
+  <path d="M102 50.94 L93 55.35" class="etch"/>
+</svg>

@@ -1,0 +1,107 @@
+/* The picker and its cards consume the same palette as the window. */
+:root[data-appearance] {
+  --bg:var(--skin-bg);--rail:var(--skin-rail);--panel:var(--skin-panel);--text:var(--skin-text);
+  --muted:var(--skin-muted);--soft:var(--skin-soft);--line:var(--skin-line);--blue:var(--skin-accent);
+  --selected:var(--skin-selected);--one:var(--skin-one);--two:var(--skin-two);--feature-ink:var(--skin-hero-ink);
+}
+.appearance-trigger {
+  display:flex;align-items:center;gap:7px;margin-left:auto;border:1px solid var(--edge);
+  border-radius:20px;padding:6px 10px;background:var(--panel);color:var(--text);font-size:12px;line-height:1.45;
+}
+.appearance-trigger i,.chip-mark {
+  display:inline-block;flex:none;width:15px;height:15px;border-radius:50%;background:linear-gradient(135deg,var(--blue) 48%,var(--selected) 49%);
+  box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--blue) 60%,transparent);
+}
+.appearance-trigger span {color:var(--soft)}
+.appearance-trigger[aria-expanded=true] {border-color:var(--blue);background:var(--selected)}
+.night-app[data-variant=B] .night-devices {margin-left:0}
+#appearance-panel {
+  position:fixed;inset:auto 24px auto auto;margin:0;box-sizing:border-box;width:min(534px,calc(100vw - 20px));overflow:auto;overscroll-behavior:contain;
+  padding:20px;border:1px solid color-mix(in srgb,var(--blue) 30%,var(--line));border-radius:19px;
+  background:radial-gradient(ellipse at 95% -25%,color-mix(in srgb,var(--blue) 15%,var(--panel)),transparent 68%),var(--panel);
+  color:var(--text);box-shadow:0 18px 60px -12px #080c2766,0 3px 10px #04092122,inset 0 1px 0 #ffffff18;
+}
+.appearance-head,.appearance-head>div {display:flex;align-items:center}
+.appearance-head {justify-content:space-between;margin:0 0 17px}
+.appearance-head>div {gap:10px}
+.appearance-head h2 {margin:0;font-size:19px;font-weight:630;letter-spacing:-.5px}
+.appearance-head .chip-mark {width:19px;height:19px}
+.dismiss-theme {width:30px;height:30px;display:grid;place-content:center;border:0;background:var(--well);color:var(--soft);font:21px/1 "Segoe UI",sans-serif;border-radius:50%}
+.dismiss-theme:hover {color:var(--text);background:var(--selected)}
+.theme-grid {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;border:0;padding:0;margin:0;min-width:0}
+.theme-grid legend,.theme-option input {position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+.theme-option {
+  position:relative;min-width:0;cursor:pointer;isolation:isolate;display:grid;
+  border:1px solid color-mix(in srgb,var(--skin-soft) 37%,var(--skin-panel));background:var(--skin-bg);color:var(--skin-text);border-radius:11px;
+}
+.theme-option:hover {outline:1px solid var(--blue);outline-offset:1px}
+.theme-option:has(input:checked) {outline:2px solid var(--blue);outline-offset:1px}
+.theme-option:has(input:focus-visible) {outline:2px solid var(--blue);outline-offset:3px}
+.poster {grid-template-columns:1fr auto;align-items:center;gap:0;overflow:hidden}
+.theme-art {position:relative;grid-column:1/-1;aspect-ratio:260/140;overflow:hidden;color:var(--skin-text)}
+.theme-art canvas {display:block;width:100%;height:100%}
+.art-mode,.art-readout {position:absolute;display:inline-flex;align-items:center}
+.art-mode {top:10px;left:12px;gap:4px;line-height:1;font-size:11px;font-weight:600;color:var(--skin-text)}
+.art-mode span {font:17px/1 "Segoe UI Symbol",sans-serif}
+.art-readout {left:10px;bottom:9px;gap:8px;border-radius:6px;padding:4px 7px;background:color-mix(in srgb,var(--skin-panel) 89%,transparent);color:var(--skin-text);box-shadow:inset 0 0 0 1px #ffffff26}
+.art-readout b {font:600 12px/1.2 "Segoe UI",sans-serif;letter-spacing:.1px;font-variant-numeric:tabular-nums}
+.art-readout small {font-size:8px}.art-readout svg {width:40px;height:15px}
+.theme-name {font-size:16px;font-weight:625}
+.poster .theme-name {padding:10px 0 12px 13px}
+.color-dots {display:flex;align-items:center;padding-right:12px}
+.color-dots i {display:block;width:13px;height:13px;border-radius:50%;border:1.5px solid var(--skin-bg);outline:.5px solid color-mix(in srgb,var(--skin-text) 16%,transparent);margin-left:-2px}
+.theme-check {display:none;align-items:center;justify-content:center;border-radius:50%;background:var(--skin-accent);color:var(--skin-panel);width:20px;height:20px;font:700 13px/1 "Segoe UI",sans-serif}
+.theme-option:has(input:checked) .theme-check {display:flex}
+.poster .theme-check {position:absolute;right:9px;top:9px;box-shadow:0 0 0 2px var(--skin-panel)}
+.swatch-option {align-items:center;grid-template-columns:auto 1fr auto;gap:11px;min-height:55px;padding:8px 11px;background:var(--well);color:var(--text);border-color:var(--line)}
+.swatch-option .theme-name {font-size:14px}
+.color-stack {position:relative;display:inline-block;width:44px;height:29px}
+.color-stack i {display:block;position:absolute;width:20px;height:25px;top:2px;left:1px;border-radius:4px;background:var(--skin-selected);border:1px solid color-mix(in srgb,var(--skin-text) 14%,transparent);transform:rotate(-14deg)}
+.color-stack i:nth-child(2) {left:12px;transform:rotate(-2deg);background:var(--skin-hero-end)}
+.color-stack i:last-child {left:23px;transform:rotate(11deg);background:var(--skin-accent)}
+@media(max-width:580px) {
+  #appearance-panel {right:10px;padding:14px;border-radius:15px}
+  .theme-grid {gap:9px}.appearance-head {margin-bottom:12px}
+  .poster .theme-name {font-size:14px;padding:8px}.color-dots {padding-right:7px}
+  .swatch-option {min-height:47px;gap:6px;padding:5px 7px}
+  .art-mode {top:6px;left:8px}.art-readout {bottom:5px;left:6px;gap:2px;padding:2px 4px}
+  .art-readout svg {width:27px}.color-dots i {width:10px;height:10px}
+  .night-app .app-head {column-gap:6px}
+}
+@media(max-width:420px) {
+  .appearance-trigger {padding:7px}
+  .appearance-trigger .trigger-label,.appearance-trigger .trigger-caret {display:none}
+}
+/* Palette-driven surfaces are shared by light and dark additions to the catalog. */
+:root[data-mode=light] {color-scheme:light}
+:root[data-mode=dark] {color-scheme:dark}
+:root[data-surface=palette] {
+  --well:var(--rail);--edge:var(--line);--mint:light-dark(#287353,#86e0bf);--on-fill:light-dark(white,var(--bg));
+  --one-fill:var(--one);--two-fill:var(--two);--feature:var(--skin-hero);
+}
+[data-surface=palette] body.night-app {
+  background:var(--bg);color:var(--text);
+  & :is(.app-head,footer,.night-devices>div,.lane-panel,.night-instrument .study-reader) {background:var(--panel);border-color:var(--line)}
+  & .workspace>aside {background:var(--rail);border-color:var(--line)}
+  & :is(.nav-group+.nav-group,.nav-bottom,.night-devices summary,.scope-1,.scope-plot) {border-color:var(--line)}
+  & .nav-item[aria-current],& .nav-item[aria-current] svg {background:var(--selected);color:var(--blue)}
+  & .ch-sections {background:var(--well)}
+  & .ch-sections button[aria-pressed=true],& .ch-btn.primary,& [data-page=overview] .pair {color:var(--on-fill);background:var(--blue)}
+  & :is(.ch-sections button:hover:not([aria-pressed=true]),.device-tools button:hover) {background:var(--selected)}
+  & .ch-choice button[aria-pressed=true] {color:var(--text);background:var(--selected)}
+  & .scope-id img {filter:none}
+  & .scope-plot {background-image:linear-gradient(to top,var(--line) 1px,transparent 1px),linear-gradient(to right,color-mix(in srgb,var(--line) 55%,transparent) 1px,transparent 1px)}
+  & .scope-plot button b {background:var(--signal);color:var(--on-fill)}
+  & :is(.map-row,.scope-plot) button[aria-pressed=true] {background:color-mix(in srgb,var(--blue) 8%,transparent);border-color:color-mix(in srgb,var(--blue) 62%,transparent)}
+  & .map-symbol[data-state="分配区外"] {color:var(--soft)}
+  & .night-instrument .reader-top {background:linear-gradient(115deg,var(--skin-hero),var(--skin-hero-end));color:var(--skin-hero-ink)}
+  & .night-instrument .readout-dial {color:var(--skin-hero-ink);opacity:.67}
+  & .freq-step button {background:transparent;border-color:color-mix(in srgb,var(--skin-hero-ink) 35%,transparent);color:var(--skin-hero-ink)}
+  & .device-tools button {color:var(--blue)}
+  & [data-page=overview] .receiver-head {background:linear-gradient(110deg,color-mix(in srgb,var(--device) 12%,var(--panel)),var(--panel) 72%)}
+  & .identity .night-online {color:var(--muted);background:var(--panel)}
+  & .receiver:has(.state.on) .identity .night-online {color:var(--mint);background:color-mix(in srgb,var(--mint) 9%,var(--panel))}
+  & .slot-map i {border-color:var(--line);background:var(--well)}
+  & .slot-map .live {background:var(--mint)} & .slot-map .paired {background:var(--soft)}
+  & .loss-well b {color:var(--text)} & .loss-well em,& .sweep-bins .blocked {color:var(--two)}
+}

@@ -1,0 +1,26 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 124 96" fill="none" stroke="#b3c5df" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+  <title>接收器与配置面板</title>
+  <style>
+    .lid { fill:#25334b } .wall { fill:#202d43 } .socket { fill:#19263b }
+    .etch { stroke:#8298b6; stroke-width:.95 } .shadow { stroke:#687e9a; stroke-width:1.15 }
+  </style>
+  <path class="shadow" d="m12 61 18-9 50 24-18 9z"/>
+  <!-- Configuration panel and its stand. -->
+  <path class="wall" d="m33 55 11-5 14 7v5l-12 6-13-7z"/>
+  <path class="wall" d="m12 16 6-3 51 25v39l-6 3-51-25z"/>
+  <g transform="matrix(1 .49 0 1 12 16)">
+    <rect class="lid" width="51" height="39" rx="2"/>
+    <path class="etch" d="M1 7h49m-45-3h2m3 0h2"/>
+    <path d="M9 17h30m-6-5 6 5-6 5M42 28H12m6-5-6 5 6 5"/>
+  </g>
+  <!-- A separate USB receiver in front of the software panel. -->
+  <path class="shadow" d="m55 77 38-19 16 8-38 19z"/>
+  <g transform="translate(43 28) scale(.84)"><!-- USB shell, two retention holes, and a recessed pairing button. -->
+    <path class="wall" d="m49 27 22-11 17 8v7L66 42l-17-8Z"/>
+    <path class="lid" d="m49 27 22-11 17 8-22 11Z"/>
+    <path class="socket" d="m67 20 4 2-4 2-4-2zm8 4 4 2-4 2-4-2z" stroke-width="1"/>
+    <path class="wall" d="m11 48 39-19 21 10v11L34 68q-2 1-4 0L13 60q-2-1-2-3Z"/>
+    <path class="lid" d="m13 46 35-17q2-1 4 0l17 8q4 2 0 4L34 58q-2 1-4 0l-17-8q-4-2 0-4Z"/>
+    <path class="etch" d="m16 54 13 6m16-8 15-7"/>
+    <path d="m25 47 5 2.5 7-3.5-5-2.5z" stroke-width="1.05"/></g>
+</svg>

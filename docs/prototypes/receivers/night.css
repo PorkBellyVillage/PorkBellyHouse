@@ -1,0 +1,171 @@
+/* Nightflight: receiver identity travels with the signal across every view. */
+.night-devices {display:none}
+:root[data-variant=B] {
+  --bg:#101525;--rail:#121526;--panel:#1a2036;--well:#20263e;--line:#333a53;--edge:#464d66;
+  --text:#f5f4ff;--muted:#d0d3e6;--soft:#a8b2cb;--blue:#cbb8ff;--selected:#35314e;
+  --one:#5fe2da;--two:#ffab7c;--one-fill:#46cdc9;--two-fill:#ff9d79;--mint:#86e0bf;
+  --feature:#51467b;--feature-ink:#fbf7ff;
+}
+body[data-variant=B] {
+  --rail-width:88px;
+  grid-template-columns:var(--rail-width) minmax(0,1fr);grid-template-rows:58px 1fr 31px;
+  background:radial-gradient(ellipse at 70% -16%,#32305a 0%,transparent 44%),var(--bg);
+}
+[data-variant=B] {
+  & .app-head {grid-column:1/-1;isolation:isolate;z-index:4;background:#171a2c;border-bottom:1px solid #33374b;padding:0 24px 0 19px;gap:18px}
+  & .app-head .mobile-brand {display:flex;align-items:center;font-size:19px;font-weight:650;gap:7px;letter-spacing:-.9px}
+  & .app-name {display:none}
+  & .app-head .display {display:none}
+  & .night-devices {display:block;position:relative;font-size:12px;color:var(--muted)}
+  & .night-devices summary {cursor:pointer;display:flex;align-items:center;gap:8px;padding:6px 10px;border:1px solid #42465d;border-radius:20px;list-style:none}
+  & .night-devices summary i {width:7px;height:7px;background:var(--mint);border-radius:50%}
+  & .night-devices summary b {font:12px var(--mono);color:var(--text)}
+  & .night-devices summary::after {content:'⌄';color:var(--soft)}
+  & .night-devices>div {position:absolute;right:0;top:calc(100% + 8px);padding:4px;background:#23283e;border:1px solid var(--edge);border-radius:12px;box-shadow:0 10px 30px #05091066}
+  & .night-devices button {display:flex;align-items:center;gap:9px;padding:9px;text-align:left;border:0;border-radius:7px;background:transparent;width:100%;white-space:nowrap}
+  & .night-devices button:hover {background:var(--selected)}
+  & .night-devices button small {display:block;color:var(--soft)}
+  & .night-devices button code {color:var(--muted);font-size:11px;margin-left:auto}
+  & .workspace>aside {grid-row:2;align-self:stretch;background:#15182a;border-right:1px solid #2a3045}
+  & aside>.brand,& .attached,& .nav-group p {display:none}
+  & aside>nav {position:sticky;top:0;flex:none;padding:12px 7px;height:auto}
+  & .nav-group,& .nav-group+.nav-group,& .nav-bottom {padding:0;margin:0;border:0}
+  & .nav-group+.nav-group,& .nav-bottom {margin-top:9px;padding-top:8px;border-top:1px solid #303349}
+  & .nav-item {padding:5px 2px;margin:2px 0;width:100%;height:48px;flex-direction:column;justify-content:center;gap:3px;font-weight:500;font-size:11px;letter-spacing:.05px;color:var(--muted);border-radius:10px}
+  & .nav-item svg {width:18px;height:18px;stroke-width:1.65}
+  & .nav-item[aria-current] {background:#383151;color:#ebdeff}
+  & .nav-item[aria-current] svg {color:#d1b7ff}
+  & main {padding:22px clamp(18px,3vw,52px) 24px;max-width:1580px}
+  & .page-head {justify-content:flex-start;align-items:center;gap:18px;margin-bottom:16px;min-height:43px}
+  & .page-head h1 {font-weight:650;font-size:31px;letter-spacing:-1px}
+  & .page-head p {font-size:13px}
+  & .ch-command {border:0;margin-bottom:20px;padding-bottom:0}
+  & .ch-sections {padding:4px;gap:3px;width:max-content;max-width:100%;border-radius:11px;background:#202439}
+  & .ch-sections button,& .ch-sections button[aria-pressed=true] {border:0;border-radius:8px;padding:7px 15px;font-size:13px;color:var(--muted)}
+  & .ch-sections button[aria-pressed=true] {background:#594877;color:#fff3ff;box-shadow:none}
+  & .ch-sections button:hover {background:#393449}
+  & .night-study {gap:21px}
+  & .night-instrument {display:grid;grid-template-columns:minmax(0,2.9fr) minmax(245px,1fr);gap:16px}
+  & .lane-panel {min-width:0;border:1px solid #40445b;border-radius:17px;background:linear-gradient(120deg,#20283e,#1b2237 64%,#22263f);padding:20px 20px 13px}
+  & .night-panel-head,& .night-panel-head>div {display:flex;align-items:center;gap:10px}
+  & .night-panel-head {justify-content:space-between;margin-bottom:17px}
+  & .night-panel-head h2,& .study-heading h2 {font-size:20px;font-weight:620;letter-spacing:-.5px}
+  & .night-panel-head>span {color:var(--soft);font-size:12px}
+  & .wave-glyph {font:26px/26px Georgia;color:var(--one)}
+  & .lane-inner {min-width:592px}
+  & .scope-row {--signal:var(--one);display:grid;grid-template-columns:119px 25px minmax(0,1fr);align-items:center;padding:8px 0 11px;color:var(--signal)}
+  & .scope-1 {--signal:var(--two);border-top:1px solid #363d54}
+  & .scope-id {display:grid;align-content:center;justify-items:start;min-width:0}
+  & .scope-id img {height:58px;width:84px;object-fit:contain;margin:-4px 0 0 -6px;filter:drop-shadow(0 3px 4px #111626)}
+  & .scope-id h3 {display:flex;align-items:center;gap:7px;margin:0;color:var(--text);font-weight:580;font-size:14px}
+  & .scope-id small {font-size:11px;color:var(--soft)}
+  & .scope-scale {align-self:stretch;display:flex;flex-direction:column;justify-content:space-between;align-items:flex-end;padding-right:6px;font:10px var(--mono);color:var(--soft)}
+  & .scope-plot {align-self:stretch;position:relative;isolation:isolate;display:grid;grid-template-columns:repeat(16,1fr);min-height:92px;border-bottom:1px solid #535771;
+    background-image:linear-gradient(to top,#9295bc20 1px,transparent 1px),linear-gradient(to right,#9295bc14 1px,transparent 1px);background-size:100% 50%,6.25% 100%}
+  & .night-trace {position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+  & .scope-plot button {position:relative;color:var(--signal);padding:0;border:0;background:transparent}
+  & .scope-plot button:hover {background:#c8c0ff16}
+  & .scope-plot button[aria-pressed=true] {border-inline:1px dashed #cbb7ff99;background:#c0a4ff12}
+  & .scope-plot button b {position:absolute;left:50%;top:1px;transform:translateX(-50%);color:#191a30;background:var(--signal);padding:2px 5px;border-radius:4px;font:600 11px var(--mono)}
+  & .scope-axis {display:grid;grid-template-columns:144px minmax(0,1fr);align-items:center;color:var(--soft);font:11px var(--mono)}
+  & .scope-axis>div {display:grid;grid-template-columns:repeat(16,1fr);text-align:center}
+  & .scope-axis .picked {color:var(--blue);font-weight:700}
+  & .night-instrument .study-reader {border:1px solid #605780;border-radius:17px;background:#24253c;display:flex;flex-direction:column}
+  & .night-instrument .reader-top {overflow:hidden;background:radial-gradient(ellipse at 85% 0,#655487 0%,transparent 60%),linear-gradient(115deg,#44395e,#35324f);padding:16px 17px 12px}
+  & .night-instrument .reader-label {position:relative;z-index:1}
+  & .reader-label h2 {font-size:14px;font-weight:600}
+  & .reader-label code {font-size:12px}
+  & .night-instrument .big-freq {font:540 clamp(38px,3.2vw,52px)/1.1 "Segoe UI",sans-serif;margin:12px 0 7px;letter-spacing:-2.8px}
+  & .night-instrument .big-freq small {font-size:14px;letter-spacing:0}
+  & .night-instrument .ruler {display:none}
+  & .night-instrument .readout-dial {display:block;width:72px;position:absolute;right:13px;bottom:15px;color:#d7c4ff;opacity:.82}
+  & .freq-step {display:flex;gap:5px}
+  & .freq-step button {width:34px;height:26px;display:grid;place-content:center;background:#fff1;border:1px solid #ffffff40;color:#f7eeff;border-radius:7px;font:21px/1 "Segoe UI",sans-serif}
+  & .freq-step button:hover:not(:disabled) {background:#ffffff30}
+  & .freq-step button:disabled {opacity:.35;cursor:default}
+  & .night-instrument .reader-rows {display:grid;align-content:space-evenly;flex:1;padding:3px 16px}
+  & .reader-device {padding:9px 0}
+  & .reader-device strong {color:var(--one);font-size:23px}
+  & .reader-device+.reader-device strong {color:var(--two)}
+  & .study-matrix {padding:15px 21px 9px;border-radius:16px;background:#1b2034;border:1px solid #353b52}
+  & .study-matrix .hop-grid {grid-template-columns:144px repeat(16,minmax(0,1fr))}
+  & .study-matrix .hop-cell.at {color:var(--one)}
+  & .study-matrix .hop-cell.at:last-of-type,& .hop-name:nth-last-child(17)~.hop-cell.at {color:var(--two)}
+  & .hop-cell.marked {box-shadow:inset 1px 0 #73658666,inset -1px 0 #73658666;background:#312d48}
+  & [data-page=overview] .receiver {--device:var(--one);border:1px solid var(--line);border-radius:14px;overflow:hidden}
+  & [data-page=overview] .receiver:nth-child(2) {--device:var(--two)}
+  & [data-page=overview] .receiver-head {background:linear-gradient(110deg,color-mix(in srgb,var(--device) 14%,#182337),#202438 60%);padding-block:6px}
+  & [data-page=overview] .receiver-head img {width:57px;height:43px}
+  & [data-page=overview] .trend {color:var(--device)}
+  & [data-page=overview] .detail td>div {border-left-color:var(--device)}
+  & [data-page=overview] .pair {background:#d9cdf8;color:#27213c;border:0;font-weight:600}
+  & [data-page=overview] .pair[aria-pressed=true] {background:#503f6b;color:#fcf1ff}
+  & .ch-btn.primary {background:#cbb7f2;color:#21182f}
+  & footer {background:#161a2a}
+}
+.night-app .night-devices {margin-left:auto}
+[data-variant=B] {
+  & .scope-map {border-top:1px solid var(--line);margin-top:17px;padding-top:12px}
+  & .scope-map header {display:flex;align-items:center;justify-content:space-between;margin-bottom:6px}
+  & .scope-map header h3 {font-size:16px;font-weight:580;margin:0}
+  & .scope-map header span {color:var(--soft);font-size:12px}
+  & .scope-axis,& .map-row {display:grid;grid-template-columns:144px minmax(0,1fr)}
+  & .map-row {--signal:var(--one)}
+  & .map-row:last-child {--signal:var(--two)}
+  & .map-row strong {display:flex;align-items:center;gap:7px;font-weight:550;font-size:13px}
+  & .map-row>div {display:grid;grid-template-columns:repeat(16,1fr)}
+  & .map-row button {display:grid;place-items:center;height:32px;background:transparent;border:0;color:var(--signal);padding:0;font:14px var(--mono)}
+  & .map-row button[aria-pressed=true] {background:#c0a4ff12;border-inline:1px dashed #cbb7ff99}
+  & .map-row button:hover {background:#ffffff12}
+  & .map-symbol[data-state="分配区外"] {color:#91a0bc}
+  & .map-symbol[data-state="当前频点"] {display:grid;place-content:center;width:23px;height:23px;border-radius:6px;background:color-mix(in srgb,var(--signal) 15%,transparent)}
+  & .scope-axis {font-size:12px}
+  & .scope-plot {min-height:110px}
+  & .scope-scale {font-size:11px}
+  & .night-instrument .reader-top {padding:22px 20px 16px;background:radial-gradient(ellipse at 86% -15%,#9b6eaf,transparent 65%),linear-gradient(130deg,#524572,#383659)}
+  & .night-instrument .readout-dial {width:85px;bottom:9px;right:12px}
+  & .night-instrument .reader-rows {align-content:stretch;grid-template-rows:1fr 1fr}
+  & .night-instrument .reader-device {align-content:center;gap:6px 8px}
+  & .reader-device .device-tools {grid-column:1/-1;display:flex;gap:10px}
+  & .device-tools button {padding:3px 0;border:0;background:transparent;font-size:12px;color:#d6c6f6}
+  & .device-tools button:hover {text-decoration:underline;text-underline-offset:3px}
+  & .identity .night-online {background:#ffffff0a;border-radius:5px;padding:2px 6px;color:#bfc7d8;font-size:12px}
+  & .receiver:has(.state.on) .identity .night-online {color:var(--mint);background:#88edc611}
+  & [data-page=overview] .slot.is-open {background:color-mix(in srgb,var(--device) 6%,var(--panel))}
+}
+@media(max-width:1120px) {
+  [data-variant=B] .night-instrument {grid-template-columns:minmax(0,1fr) minmax(215px, .34fr);gap:12px}
+  [data-variant=B] .lane-panel {padding-inline:12px}
+  [data-variant=B] .night-instrument .readout-dial {width:55px;right:8px;bottom:12px}
+}
+@media(max-width:980px) {
+  [data-variant=B] .night-instrument {grid-template-columns:minmax(0,1fr)}
+  [data-variant=B] .night-instrument .study-reader {display:grid;grid-template-columns:minmax(160px,.8fr) minmax(0,2fr)}
+  [data-variant=B] .night-instrument .reader-rows {grid-template-columns:1fr 1fr;gap:12px;align-items:center}
+  [data-variant=B] .night-instrument .reader-rows {grid-template-rows:auto}
+  [data-variant=B] .reader-device+.reader-device {border:0}
+  [data-variant=B] .night-instrument .readout-dial {display:none}
+}
+@media(max-width:760px) {
+  [data-variant=B] .app-head {padding:7px 12px;gap:7px}
+  [data-variant=B] .app-head .mobile-brand {font-size:16px}
+  [data-variant=B] .workspace>aside {border:0;max-width:100%}
+  [data-variant=B] aside>nav {padding:3px 6px;position:static}
+  [data-variant=B] .nav-group+.nav-group,[data-variant=B] .nav-bottom {margin:0;padding:0;border:0}
+  [data-variant=B] .nav-item {width:auto;height:42px;padding:4px 9px;flex-direction:row;font-size:12px}
+  [data-variant=B] .nav-item svg {width:14px;height:14px}
+  [data-variant=B] main {padding:12px}
+  [data-variant=B] .page-head {flex-wrap:wrap;gap:6px 14px;margin-bottom:10px}
+  [data-variant=B] .page-head h1 {font-size:26px}
+  [data-variant=B] .ch-command {margin-bottom:12px}
+  [data-variant=B] .ch-sections {flex-wrap:nowrap;width:100%;overflow:auto}
+  [data-variant=B] .ch-sections button {white-space:nowrap;flex:1;padding:7px 5px;font-size:12px}
+  [data-variant=B] .night-study {gap:12px}
+  [data-variant=B] .night-instrument .study-reader {grid-template-columns:minmax(125px,.75fr) minmax(0,1.25fr)}
+  [data-variant=B] .night-instrument .reader-rows {display:block;padding:1px 10px}
+  [data-variant=B] .reader-device strong {font-size:18px}
+  [data-variant=B] .study-matrix {padding:12px}
+  [data-variant=B] .hop-name {background:#1b2034}
+  [data-variant=B] .study-switch {order:2}
+  [data-variant=B] .night-devices {margin-left:auto}
+}

@@ -1,0 +1,158 @@
+/* Loaded after the page layout layer. Native controls also inherit these rules after a redraw. */
+:root {
+  --control-height: 36px;
+  --control-compact: 28px;
+  --control-radius: 8px;
+  --frame-title-height: 44px;
+  --frame-gap: 16px;
+}
+.night-app main {padding-block-start: 24px}
+.night-app .page-head {
+  display: grid; grid-template-columns: max-content minmax(0,1fr) auto;
+  grid-template-areas: "title summary actions"; align-items: center;
+  min-height: var(--frame-title-height); margin: 0 0 var(--frame-gap);
+  padding: 0; gap: 0 16px;
+}
+.night-app .page-head h1 {
+  grid-area: title; margin: 0;
+  font-family: inherit; font-weight: 650; font-size: 30px; line-height: 40px; letter-spacing: -.8px;
+}
+.night-app .page-head p {grid-area: summary; margin: 0; color: var(--soft); font-size: 13px; line-height: 1.5}
+.page-actions {grid-area: actions; display: flex; align-items: center; justify-content: flex-end; flex-wrap: wrap; gap: 8px; margin-inline-start: auto}
+.page-actions:empty {display: none}
+.page-actions [popovertarget]::after {content: ""; width: 5px; height: 5px; border: solid currentColor; border-width: 0 1px 1px 0; transform: translateY(-1px) rotate(45deg)}
+.ui-toolbar-menu[popover] {
+  position: fixed; inset: var(--toolbar-top) max(8px,calc(100% - var(--toolbar-end))) auto auto; margin: 0;
+  max-width: calc(100vw - 32px); padding: 12px;
+  color: var(--text); background: var(--panel); border: 1px solid var(--line); border-radius: 10px;
+  box-shadow: 0 8px 24px #09112230;
+}
+.night-app .page-actions :is(.tm-demo,.rp-demo,.fw-demo) {margin: 0}
+.night-app .desk-back {margin: 0}
+.night-app [data-page]:has(> .desk-empty:not([hidden])) > .page-head > :is(p,.page-actions) {visibility: hidden}
+
+/* Density belongs to a toolbar or a table, and an individual control can override it. */
+:where(.night-app table,.night-app .actions,[data-size=compact],[data-size=icon]) {
+  --control-height: var(--control-compact); --control-pad: 8px; --control-font: 12px;
+}
+.night-app :where(button:not([data-ui=surface]),[data-ui=button],select),
+.ui-dialog :where(button,select) {
+  box-sizing: border-box; min-width: 0; max-width: 100%; min-height: var(--control-height);
+  border: 1px solid var(--control-edge,var(--line)); border-radius: var(--control-radius);
+  padding: 3px var(--control-pad,12px); font-family: inherit; font-size: var(--control-font,13px);
+  line-height: 1.4; font-weight: 550; color: var(--control-ink,var(--text));
+  background: var(--control-bg,var(--panel)); cursor: pointer;
+  transition: background-color var(--motion-feedback,0s), color var(--motion-feedback,0s),
+              border-color var(--motion-feedback,0s), translate var(--motion-press,0s);
+}
+:where(.night-app,.ui-dialog) :is(button:not([data-ui=surface]),[data-ui=button]) {
+  display: inline-flex; align-items: center; justify-content: center; gap: 5px; text-align: center;
+}
+:where(.night-app,.ui-dialog) [data-tone=primary] {
+  --control-bg: var(--blue); --control-edge: var(--blue); --control-ink: light-dark(white,var(--bg));
+}
+:where(.night-app,.ui-dialog) [data-tone=danger] {
+  --control-bg: light-dark(#a33146,#f5a5ad); --control-edge: var(--control-bg); --control-ink: light-dark(white,#321823);
+}
+:where(.night-app,.ui-dialog) [data-tone=text] {--control-bg: transparent; --control-edge: transparent; --control-ink: var(--blue)}
+.night-app [data-size=icon] {width: var(--control-compact); padding-inline: 0}
+.night-app :is([data-tab],[data-value],[data-rf-view],[data-rf-metric]) {--control-bg: transparent; --control-edge: transparent}
+.night-app :is([data-tab],[data-value],[data-rf-view],[data-rf-metric])[aria-pressed=true],
+.night-app button[aria-pressed=true]:not([data-ui=surface],[data-tone=primary]) {
+  --control-bg: var(--selected); --control-edge: var(--blue); --control-ink: var(--blue);
+}
+:where(.night-app,.ui-dialog) :is(button:not([data-ui=surface]),[data-ui=button],select):not(:disabled):hover {
+  background-color: color-mix(in srgb,var(--control-bg,var(--panel)) 88%,var(--blue));
+  border-color: var(--blue);
+}
+:where(.night-app,.ui-dialog) :is(button,select,[data-ui=button]):is(:disabled,:has(input:disabled)) {opacity: .48; cursor: default}
+:where(.night-app,.ui-dialog) :is(button,select,a,summary,[data-ui=button]):focus-visible,
+.night-app [data-ui=button]:has(input:focus-visible) {outline: 2px solid var(--blue); outline-offset: 2px}
+:root[data-motion=full] :where(.night-app,.ui-dialog) :is(button:not([data-ui=surface]),[data-ui=button]):not(:disabled):active {translate: 0 1px}
+.night-app [data-ui=surface] {
+  transition: background-color var(--motion-feedback), border-color var(--motion-feedback),
+              color var(--motion-feedback), opacity var(--motion-press);
+}
+.night-app [data-ui=surface]:not(:disabled):active {opacity: .8}
+.night-app select,.ui-dialog select {
+  appearance: none; padding-inline-end: 30px; text-align: start;
+  background-image: linear-gradient(45deg,transparent 50%,var(--soft) 50%),linear-gradient(135deg,var(--soft) 50%,transparent 50%);
+  background-size: 4px 4px; background-position: right 14px center,right 10px center; background-repeat: no-repeat;
+}
+.night-app select option,.ui-dialog select option {background: var(--panel); color: var(--text)}
+/* Style the native top-layer picker as well as the field. The select remains the form control. */
+@supports (appearance: base-select) and selector(::picker(select)) {
+  @media (forced-colors: none) {
+    :is(.night-app,.ui-dialog) select:where(:not([multiple]):is(:not([size]),[size="1"])) {
+      &, &::picker(select) {appearance: base-select}
+      padding-inline-end: var(--control-pad,12px); background-image: none;
+      align-items: center; justify-content: space-between; gap: 10px;
+      &::picker-icon {
+        content: ""; flex: none; width: 7px; height: 7px; margin: -3px 2px 0;
+        border: solid var(--soft); border-width: 0 1.5px 1.5px 0; rotate: 45deg;
+      }
+      &:open {color: var(--text); border-color: var(--blue); background-color: var(--selected)}
+      &:open::picker-icon {rotate: 225deg; margin-block: 3px 0; border-color: var(--blue)}
+      &::picker(select) {
+        box-sizing: border-box; width: max-content; min-width: anchor-size(width);
+        max-width: min(32rem,calc(100vw - 16px)); max-height: min(298px,48dvh);
+        margin-block: 5px; padding: 4px; overflow-y: auto; overscroll-behavior: contain;
+        scrollbar-width: thin; scrollbar-color: color-mix(in srgb,var(--soft) 55%,var(--panel)) transparent;
+        color: var(--text); background: var(--panel);
+        border: 1px solid color-mix(in srgb,var(--blue) 22%,var(--line)); border-radius: 11px;
+        box-shadow: 0 8px 28px -8px light-dark(#1e355042,#040715bd),0 2px 6px #10182a14;
+      }
+      & option {
+        position: relative; min-height: 32px; padding: 6px 27px 6px 10px;
+        border-radius: 6px; background: transparent; color: var(--text);
+        font: inherit; font-weight: 450; line-height: 1.45; white-space: normal; overflow-wrap: anywhere;
+        cursor: pointer;
+      }
+      & option:enabled:not(:checked):hover {background: color-mix(in srgb,var(--blue) 9%,var(--panel))}
+      & option:checked {background: var(--selected); color: var(--blue); font-weight: 650}
+      & option::checkmark {
+        content: ""; position: absolute; right: 12px; top: 50%; width: 6px; height: 10px;
+        border: solid currentColor; border-width: 0 1.7px 1.7px 0; transform: translateY(-62%) rotate(45deg);
+      }
+      & option:focus-visible {outline: 2px solid var(--blue); outline-offset: -2px}
+      & option:disabled {color: var(--soft); opacity: .55; cursor: default}
+    }
+  }
+}
+.night-app .app-head .appearance-trigger {margin-inline-start: auto}
+.night-app .empty-toggle {justify-content: flex-start}
+
+.ui-dialog {
+  width: min(450px,calc(100vw - 32px)); max-height: calc(100dvh - 32px); overflow: auto;
+  padding: 24px; border: 1px solid var(--line); border-radius: 15px; color: var(--text);
+  background: var(--panel); box-shadow: 0 18px 64px #09112240; overscroll-behavior: contain;
+}
+.ui-dialog::backdrop {background: rgb(10 18 36 / 48%)}
+.ui-dialog h2 {margin: 0 0 8px; font-size: 21px; line-height: 1.4; font-weight: 650}
+.ui-dialog p {overflow-wrap: anywhere; font-size: 14px; line-height: 1.6; color: var(--muted)}
+.ui-dialog .ui-dialog-actions {
+  display: flex; flex-wrap: wrap; gap: 8px; justify-content: flex-end; width: 100%; margin: 20px 0 0;
+}
+.ui-dialog .desk-form {display: block}
+.ui-dialog .desk-form > label {margin-block-start: 12px}
+.ui-dialog .ui-dialog-actions button {min-width: 68px}
+
+@media (max-width: 850px) {
+  .night-app main {padding-block-start: 16px}
+  .night-app .page-head {
+    grid-template-columns: minmax(0,1fr) auto; grid-template-areas: "title actions" "summary summary";
+    grid-template-rows: minmax(32px,auto) auto; align-content: start; min-height: 76px; gap: 4px 8px; margin-bottom: 12px;
+  }
+  .night-app .page-head h1 {font-size: 25px; line-height: 32px}
+  .night-app .page-head p {font-size: 12px; flex-wrap: wrap; row-gap: 0}
+  .night-app .page-actions {--control-height: var(--control-compact); --control-font: 12px; --control-pad: 8px}
+}
+@media (max-width: 520px) {
+  .night-app .page-actions :is(.tm-demo,.fw-demo,.rp-demo) {justify-content: flex-start; gap: 8px; flex-wrap: wrap}
+  .night-app .page-actions label {display: flex; min-width: 0; align-items: center; flex-wrap: wrap; gap: 6px}
+  .night-app .page-actions .full-return {display: none}
+}
+@media (forced-colors: active) {
+  .night-app select,.ui-dialog select {appearance: auto; background-image: none}
+  .night-app [aria-pressed=true] {outline: 1px solid Highlight}
+}

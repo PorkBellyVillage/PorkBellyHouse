@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 124 96" fill="none" stroke="#b3c5df" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round">
+  <title>接收器与工具</title>
+  <style>.top{fill:#25334b}.edge{fill:#202d43}.shadow{stroke:#687e9a;stroke-width:1.15}.etch{stroke:#8298b6;stroke-width:.95}</style>
+  <path d="M63 44.81 L93 59.51 L41 84.99 L11 70.29 Z" class="shadow"/>
+  <path d="M110 23.3 L82 37.02 L82 46.02 L110 32.3 Z" class="edge"/>
+  <path d="M82 37.02 L64 28.2 L64 37.2 L82 46.02 Z" class="edge"/>
+  <path d="M92 14.48 L110 23.3 L82 37.02 L64 28.2 Z" class="top"/>
+  <path d="M91 18.89 L94 20.36 L90 22.32 L87 20.85 Z" class="edge"/>
+  <path d="M98 22.32 L101 23.79 L97 25.75 L94 24.28 Z" class="edge"/>
+  <path d="M88 38 L41 61.03 L41 75.03 L88 52 Z" class="edge"/>
+  <path d="M41 61.03 L15 48.29 L15 62.29 L41 75.03 Z" class="edge"/>
+  <path d="M62 25.26 L88 38 L41 61.03 L15 48.29 Z" class="top"/>
+  <path d="M29 47.31 L33 49.27 L45 43.39" class="etch"/>
+  <path d="M60 61.72 L47 68.09" class="etch"/>
+</svg>

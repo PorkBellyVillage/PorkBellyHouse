@@ -1,0 +1,67 @@
+#firmware-workbench {font-variant-numeric:tabular-nums;--fw-edge:color-mix(in srgb,var(--text) 16%,var(--panel));--fw-warn:var(--two,var(--blue))}
+.fw-color-0 {--device-ink:var(--one,var(--mint))}
+.fw-color-1 {--device-ink:var(--two,var(--blue))}
+.fw-demo,.fw-inspect>header,.fw-device,.fw-device>div,.fw-row-actions,.fw-identity,.fw-file {display:flex;align-items:center;gap:9px}
+.fw-demo {margin-left:auto;font-size:12px;color:var(--soft);flex-wrap:wrap}
+.fw-demo select,.fw-button,.fw-file-button,.fw-link {font:inherit;font-size:13px;line-height:1.4;border:1px solid var(--fw-edge,var(--edge));border-radius:7px;background:var(--well);color:var(--text);padding:6px 11px}
+.fw-button,.fw-file-button,.fw-link {cursor:pointer}
+#firmware-workbench :is(button,a):not(:disabled):hover,.fw-file-button:has(input:not(:disabled)):hover,.fw-demo select:hover {border-color:var(--blue)}
+#firmware-workbench button:disabled,.fw-demo select:disabled,.fw-file-button:has(:disabled) {opacity:.55;cursor:default}
+.fw-inspect,.fw-unit {background:var(--panel);border:1px solid var(--line);border-radius:13px;min-width:0;overflow:hidden}
+.fw-inspect>header {justify-content:space-between;padding:14px 18px 12px}
+#firmware-workbench h2 {font-size:17px;line-height:1.45;font-weight:650;letter-spacing:.01em;margin:0}
+#firmware-workbench .fw-inspect small,.fw-device>small {font-size:12px;color:var(--soft)}
+.fw-table {overflow-x:auto}
+.fw-table table {border-collapse:collapse;width:100%;text-align:left;font-size:13px;color:var(--muted)}
+.fw-table :is(td,th) {padding:11px 12px;vertical-align:middle;text-align:left;border-top:1px solid var(--line);white-space:nowrap}
+.fw-table :is(td,th):first-child {padding-left:17px}
+.fw-table thead th {font-size:12px;font-weight:500;color:var(--soft);background:var(--well);padding-top:7px;padding-bottom:7px}
+.fw-table tbody b {font-weight:580;color:var(--text)}.fw-table td small,.fw-identity code {display:block;margin-top:3px}
+.fw-table .fw-row-actions{flex-wrap:wrap;gap:5px}.fw-table .fw-button {font-size:12px;padding:4px 8px;white-space:nowrap}
+.fw-identity img {width:43px;height:38px;object-fit:contain}
+.fw-identity b {font-size:15px}.fw-identity code {font-size:11px;font-weight:450;color:var(--soft)}
+.fw-table .fw-abnormal {color:var(--fw-warn)}
+.fw-maintain {margin-top:20px}.fw-maintain>h2 {margin-bottom:10px!important}
+.fw-grid {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;align-items:start}
+.fw-unit:focus-visible {outline:2px solid var(--device-ink);outline-offset:2px}
+.fw-device {padding:14px 17px;background:linear-gradient(105deg,color-mix(in srgb,var(--device-ink) 12%,var(--panel)),var(--panel) 76%);border-bottom:1px solid var(--line);justify-content:space-between}
+.fw-device>div {flex-wrap:wrap;gap:8px}.fw-device h3 {font-size:17px;line-height:1.4;margin:0}
+.fw-device code {font-size:12px;color:var(--soft)}.fw-dot {display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--device-ink)}
+.fw-content {padding:15px 17px}.fw-content h4 {font-size:15px;line-height:1.5;margin:0 0 12px;font-weight:600}
+.fw-banks {display:grid;grid-template-columns:1fr 1fr;gap:9px}
+.fw-banks>div {display:flex;align-items:center;gap:11px;padding:12px 10px;border:1px solid var(--fw-edge);border-radius:7px}
+.fw-banks .fw-running {border-color:color-mix(in srgb,var(--device-ink) 42%,var(--line));background:color-mix(in srgb,var(--device-ink) 5%,var(--well))}
+.fw-banks .fw-target {border-style:dashed;border-color:color-mix(in srgb,var(--blue) 44%,var(--line))}
+.fw-diag-result td {color:var(--muted);font-size:12px;background:var(--well);white-space:normal}
+.fw-banks code {font:550 23px/1.2 var(--mono);color:var(--soft)}.fw-banks .fw-running code {color:var(--device-ink)}
+.fw-banks strong,.fw-banks small {display:block}.fw-banks strong {font-size:13px;font-weight:580}.fw-banks small {font-size:12px;color:var(--soft);margin-top:3px}
+.fw-source {display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:13px 0 0;color:var(--text);font-size:13px}
+.fw-source dt {font-size:12px;color:var(--soft)}.fw-source dd {overflow-wrap:anywhere;margin-top:3px}
+.fw-unit>.fw-write {display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin:0;padding:11px 17px;background:var(--well);border:0;border-top:1px solid var(--line);color:var(--soft);font-size:12px;position:static}
+.fw-write b {font-family:var(--mono);color:var(--text)}.fw-button[data-primary] {background:var(--selected);color:var(--blue);border-color:color-mix(in srgb,var(--blue) 40%,var(--line));font-weight:600}
+.fw-state,.fw-legacy p,.fw-dialog p {line-height:1.65;color:var(--muted);margin:4px 0 12px;font-size:13px}
+.fw-file {margin:12px 0 8px;flex-wrap:wrap}.fw-file>span {font-size:13px;overflow-wrap:anywhere;color:var(--soft)}
+.fw-file-button {position:relative;display:inline-flex;overflow:hidden}.fw-file-button:focus-within {outline:2px solid var(--blue);outline-offset:2px}
+.fw-file-button input {position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer}
+.fw-legacy button {font-size:12px}.fw-link {display:inline-block;text-decoration:none;color:var(--blue)}
+.fw-feedback,.fw-warning {font-size:13px;color:var(--muted);line-height:1.55}
+.fw-feedback {margin:0 17px 12px;padding:8px 10px;border-left:3px solid var(--device-ink);background:var(--well);border-radius:3px}
+.fw-feedback progress {display:block;width:100%;height:6px;margin-top:8px;accent-color:var(--device-ink)}
+.fw-warning {color:var(--fw-warn);margin-top:10px}.fw-feedback.fw-warning {border-left-color:var(--fw-warn)}
+.fw-dialog .fw-confirm-target {margin-top:7px;font-size:15px;font-weight:600;color:var(--text)}.fw-confirm-target code {display:block;font:12px var(--mono);color:var(--soft);margin-top:3px}
+.fw-dialog .fw-source {margin:10px 0 14px;background:var(--well);padding:10px;border-radius:7px}
+@media(max-width:1080px){.fw-table :is(td,th){padding-inline:8px}.fw-grid{gap:10px}}
+@media(max-width:760px){.fw-grid{grid-template-columns:1fr}.fw-demo{margin-left:0}.fw-table table{min-width:780px}.fw-maintain{margin-top:15px}}
+@media(max-width:420px){.fw-content,.fw-device{padding:12px}.fw-banks>div{gap:7px;padding:9px 7px}.fw-device>div{gap:5px}}
+@media(max-width:650px){
+  .fw-table table,.fw-table tbody{display:block;width:100%;min-width:0}
+  .fw-table thead{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+  .fw-table tr{display:grid;grid-template-columns:1fr 1fr;gap:8px 14px;padding:12px 15px;border-top:1px solid var(--line)}
+  .fw-table tbody :is(td,th),.fw-table tbody :is(td,th):first-child{padding:0;border:0;white-space:normal;min-width:0}
+  .fw-table tbody th,.fw-table td:last-child{grid-column:1/-1}
+  .fw-table td::before{display:block;color:var(--soft);font-size:11px}
+  .fw-table td:nth-child(2)::before{content:"板型 / 固件"}.fw-table td:nth-child(3)::before{content:"运行时间"}
+  .fw-table td:nth-child(4)::before{content:"上次复位"}.fw-table td:nth-child(5)::before{content:"收到入网请求"}
+  .fw-table td:nth-child(6)::before{content:"崩溃记录"}
+  .fw-row-actions .fw-button{min-height:30px}.fw-table .fw-diag-result{background:var(--well)}
+}

@@ -1,0 +1,40 @@
+.trend-empty {display:grid;place-items:center;height:48px;color:var(--soft);font-size:12px}
+[data-page=slots] .slot-list {overflow-x:auto}
+[data-page=slots] table {min-width:760px}
+[data-page=slots] .c-slot {width:48px}
+[data-page=slots] .c-id {width:18%}
+[data-page=slots] .c-status,[data-page=slots] .c-loss {width:7%}
+[data-page=slots] .c-rate,[data-page=slots] .c-signal {width:9%}
+[data-page=slots] .c-tools {width:135px}
+[data-page=slots] .receiver-head {flex-wrap:wrap;gap:7px 12px}
+.night-app [data-page=slots] .receiver {--device:var(--one);border-radius:14px;overflow:hidden}
+.night-app [data-page=slots] .receiver:nth-child(2) {--device:var(--two)}
+.night-app [data-page=slots] .receiver-head {background:linear-gradient(110deg,color-mix(in srgb,var(--device) 13%,var(--panel)),var(--panel) 64%)}
+.night-app [data-page=slots] .slot.is-open {background:color-mix(in srgb,var(--device) 7%,var(--panel))}
+.night-app [data-page=slots] .detail td>div {border-left-color:var(--device)}
+.night-app [data-page=slots] .actions .pair:not(:disabled) {color:var(--bg);background:var(--blue);border-color:var(--blue)}
+[data-page=slots] .slot-tools button:last-child {margin-left:3px;border-left:1px solid var(--line);border-radius:0 5px 5px 0}
+[data-page=slots] .empty .slot-tools button {margin-left:0;border:0}
+[data-page=slots] .actions {flex-wrap:wrap;gap:8px}
+[data-page=slots] .slot-tools {white-space:nowrap}
+.slot-tools button,.bulk-forget,.pair-notice button {font:inherit;font-size:12px;background:transparent;border:0;border-radius:5px;color:var(--blue);padding:5px 6px}
+.slot-tools button:hover:not(:disabled),.bulk-forget:hover:not(:disabled),.pair-notice button:hover {background:var(--selected)}
+.slot-tools [data-slot-action=forget],.bulk-forget {color:var(--muted)}
+.slot-tools button:disabled,.bulk-forget:disabled,.pair:disabled,.slot-dialog button:disabled {opacity:.46;cursor:default}
+.slot-count {color:var(--muted);font-size:12px;font-variant-numeric:tabular-nums}
+[data-page=slots] .slot-map>span {display:none}
+[data-page=slots] .detail td>div {justify-content:flex-start;gap:4px 18px;padding:7px 9px;flex-wrap:wrap}
+.slot-list th[scope=row] {overflow-wrap:anywhere}
+.no-paired {color:var(--muted);height:34px}
+.pair-notice {display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:5px;padding:7px 15px;background:var(--selected);color:var(--text);font-size:13px;border-bottom:1px solid var(--line);overflow-wrap:anywhere}
+.pair-notice b {margin-left:8px;font:600 13px var(--mono);color:var(--blue)}
+.pair-notice button {border:1px solid var(--edge);background:var(--panel)}
+.slot-dialog .slot-location {font:12px var(--mono);color:var(--soft)}
+.slot-dialog small {font-size:12px;color:var(--soft)}
+.nickname-label {display:grid;gap:5px;font-size:13px;margin:15px 0 4px}
+.nickname-label input {font:inherit;font-size:15px;border:1px solid var(--edge);border-radius:7px;padding:7px 9px;color:var(--text);background:var(--bg)}
+.extra-actions {display:flex;gap:8px;flex-wrap:wrap;margin-top:16px}
+@media(max-width:760px) {
+  [data-page=slots] .actions {width:100%;margin:2px 0;justify-content:flex-start}
+  [data-page=slots] .actions .slot-map {display:none}
+}
