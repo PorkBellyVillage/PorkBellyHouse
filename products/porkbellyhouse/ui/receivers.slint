@@ -1,0 +1,337 @@
+import { WorkspaceRoutes } from "workspace-routes.slint";
+import { Words } from "words.slint";
+import { Style, Label, Muted, Mono, Panel, FramedPanel, Rule, Action, Hit, Field, TextAction, SelectionSurface } from "design.slint";
+import { Receiver, SlotRow, Fact, PairNotice } from "slot-model.slint";
+export { Receiver, SlotRow, Fact, PairNotice }
+import { SlotHeader, SlotTable } from "slot-table.slint";
+
+export global Plots { pure callback trace([float],float,float,float) -> string; }
+component Chart inherits Rectangle {
+    in property <Receiver> device;
+    in property <color> ink;
+
+    in property <bool> incoming;
+    private property <[float]> points: incoming ? device.traffic : device.history;
+    private property <float> ceiling: incoming ? device.traffic-ceiling : device.loss-ceiling;
+    if root.points.length > 0: plot := Rectangle {
+        x: 4px; y: 4px; width: parent.width - 8px; height: parent.height - 8px;
+        for i in 3: Rule {y: i * (plot.height - self.height) / 2;}
+        Path { width: plot.width; height: plot.height; viewbox-width: plot.width / 1px; viewbox-height: plot.height / 1px;
+            commands: Plots.trace(root.points, plot.width / 1px, plot.height / 1px, root.ceiling);
+            stroke: root.ink; stroke-width: 1.7px;
+        }
+        Rectangle {width: 4.8px; height: 4.8px; border-radius: self.width / 2;
+            x: plot.width - self.width / 2;
+            y: plot.height * (1 - clamp(root.points[root.points.length - 1] / max(1,root.ceiling),0,1)) - self.height / 2;
+            background: root.ink;
+        }
+    }
+    if root.points.length == 0: Muted {text: root.incoming ? @tr("workbench" => "暂无设备数据采样") : @tr("workbench" => "暂无丢包率采样"); horizontal-alignment: center;}
+}
+component Metric inherits Rectangle {
+    in property <string> caption; in property <string> value; in property <string> unit; in property <color> ink: Style.ink;
+    in property <length> caption-size: 12px;
+    Muted {x: 0px; y: 0px; width: parent.width; height: 17px; text: root.caption; font-size: root.caption-size;}
+    val := Label {x: 0px; y: 16px; width: self.preferred-width; height: 29px; text: root.value; color: root.ink; font-size: 23px; font-weight: 500;}
+    Muted {x: val.width + 4px; y: 24px; height: 17px; text: root.unit;}
+}
+component DataCells inherits HorizontalLayout {
+    in property <SlotRow> item;
+    in property <bool> headings;
+    in property <bool> wide;
+    in property <bool> expanded;
+    spacing: 7px; padding-left: 12px; padding-right: 10px;
+    Rectangle { width: 39px; Mono { x: 0px; width: root.headings ? parent.width : 23px; text: root.headings ? @tr("Slot") : root.item.label; color: root.headings ? Style.muted : Style.accent; font-size: 12px; }
+        if !root.headings && root.item.paired: Path { x: 25px; y: (parent.height - 9px)/2; width: 9px; height: 9px; viewbox-width: 12; viewbox-height: 12; commands: root.expanded ? "M1 4l5 5 5-5" : "M4 1l5 5-5 5"; stroke: Style.accent; stroke-width: 1.4px; } }
+    Label { horizontal-stretch: 1; text: root.headings ? @tr("Device") : root.item.paired ? root.item.device : @tr("Empty"); color: root.headings || !root.item.paired ? Style.muted : Style.ink; font-weight: root.headings || !root.item.paired ? 400 : 500; font-size: root.headings ? 12px : 13px; }
+    if root.wide: Mono { width: clamp(106px,root.width * 0.20,180px); text: root.headings ? @tr("Serial") : root.item.serial; color: Style.muted; font-size: 12px; }
+    Rectangle { width: clamp(48px,root.width * 0.10,90px);
+        if !root.headings && root.item.paired: Rectangle {x: 0px; width: 5px; height: 5px; border-radius: 3px; background: root.item.online ? Style.online : Style.muted;}
+        Muted { x: !root.headings && root.item.paired ? 10px : 0px; text: root.headings ? @tr("Status") : root.item.online ? @tr("Online") : root.item.paired ? @tr("Offline") : "—"; }
+    }
+    if root.wide: Rectangle {width: clamp(55px,root.width * 0.115,100px);
+        if root.headings: Muted {text: @tr("Signal") + " dBm";}
+        if !root.headings: Mono {x: root.item.signal-bars > 0 ? 16px : 0px; text: root.item.signal; font-size: 12px;}
+        if !root.headings && root.item.signal-bars > 0: Rectangle {x: 0px; height: 10px; width: 12px;
+            for i in 4: Rectangle {x: i * 3px; width: 2px; height: (4 + i*2)*1px; y: parent.height - self.height; background: i < root.item.signal-bars ? Style.online : Style.line;}}
+    }
+    Mono { width: clamp(45px,root.width * 0.08,72px); text: root.headings ? @tr("Loss") + " %" : root.item.loss; font-size: 12px; color: root.headings ? Style.muted : Style.ink; }
+    if root.wide: Mono { width: 68px; text: root.headings ? @tr("Data") + " kB/s" : root.item.rate; font-size: 12px; color: root.headings ? Style.muted : Style.ink; }
+}
+component SlotLine inherits Rectangle {
+    in property <SlotRow> item;
+    in property <color> ink;
+    in property <bool> wide;
+    in property <bool> default-expanded;
+    in-out property <bool> expanded: default-expanded;
+    property <string> pair-key: item.pair-id;
+    changed pair-key => {root.expanded = root.default-expanded;}
+    changed default-expanded => {root.expanded = root.default-expanded;}
+    in property <bool> focus-return;
+    changed focus-return => { if (focus-return) { jump.take-focus(); } }
+    in property <bool> waiting-here;
+    callback details();
+    height: 32px + fold.height;
+    base := Rectangle { y: 0px; height: 32px;
+        private property <float> tint: root.expanded || root.waiting-here ? 0.06 : 0;
+        private property <float> highlight: hit.hover ? 1 : 0;
+        animate tint, highlight {duration: Style.feedback;}
+        background: Style.selected.mix(root.ink.mix(Style.panel,tint),highlight);
+        DataCells { width: parent.width; height: parent.height; item: root.item; wide: root.wide; expanded: root.expanded; }
+        hit := Hit { focus-inset: 5px; focus-width: 42px; available: root.item.paired; name: root.item.label + " " + root.item.device; act => {root.expanded = !root.expanded;} }
+    }
+    fold := Rectangle {
+        y: 32px; height: root.expanded && root.item.paired ? 36px : 0px; clip: true;
+        animate height { duration: Style.travel ? Style.feedback : 0ms; easing: ease-out; }
+        background: Style.rail;
+        Rectangle {x: 0px; width: 2px; background: root.ink;}
+        HorizontalLayout { height: 36px; padding-left: 12px; padding-right: 5px; spacing: 9px;
+            Mono { text: @tr("workbench" => "配对 ID  {}",root.item.pair-id); color: Style.muted; font-size: 12px; }
+            if root.wide: Muted {text: @tr("workbench" => "设备端信号  {}",root.item.device-signal);}
+            if root.wide: Muted { text: @tr("workbench" => "最近响应  {}",root.item.response); }
+            if !root.wide: Muted {text: root.item.signal + " dBm   ·   " + root.item.rate + " kB/s";}
+            Rectangle {horizontal-stretch: 1;}
+            jump := TextAction { caption: root.wide ? @tr("workbench" => "追踪设备详情 ›") : @tr("workbench" => "设备详情 ›"); inline-link: true; available: root.expanded && root.item.paired; activated => {root.details();} }
+        }
+    }
+    Rule { y: parent.height - self.height; }
+}
+export component ReceiverCard inherits FramedPanel {
+    in property <bool> read-only;
+    in property <bool> simulated;
+    in property <Receiver> device;
+    in property <bool> second;
+    in property <bool> slot-page;
+    in property <bool> page-active;
+    in property <string> return-serial;
+    in property <int> return-slot: -1;
+    in property <bool> empty-default;
+    in property <bool> expand-first;
+    in-out property <bool> show-empty: empty-default;
+    callback remember-empty(bool);
+    private property <float> empty-progress: show-empty ? 1 : 0;
+    animate empty-progress {duration: Style.travel ? Style.enter : 0ms; easing: ease-out;}
+    in property <color> ink: second ? Style.two : Style.one;
+    callback details(string, int);
+    callback pair(string,int);
+    callback pick-target(length,length);
+    in property <bool> choosing-slot;
+    in property <int> pair-focus-request;
+    in property <bool> pair-focus-picker;
+    in property <int> action-focus-request;
+    in property <int> action-focus-slot;
+    in property <string> action-focus-kind;
+    callback slot-action(int,string);
+    function focus-pair() {
+        if (root.slot-page) {slot-head.focus-pair(false);} else {pair-button.take-focus();}
+    }
+    changed action-focus-request => {
+        if (root.action-focus-request > 0 && root.page-active && root.slot-page) {
+            if (root.action-focus-kind == "forget-all") {slot-head.focus-bulk();}
+            else if (root.action-focus-slot < 0 || !root.device.slots[root.action-focus-slot].paired) {slot-head.focus-pair(false);}
+        }
+    }
+    changed pair-focus-request => {
+        if (root.pair-focus-request > 0 && root.page-active) {
+            if (root.slot-page) {slot-head.focus-pair(root.pair-focus-picker);} else {pair-button.take-focus();}
+        }
+    }
+    private property <bool> wide: self.width > 845px;
+    private property <bool> side: !slot-page && self.width >= 710px;
+    private property <length> metrics-width: clamp(190px,max(self.width * 0.232,metrics-caption.preferred-width * 2 + 36px),288px);
+    metrics-caption := Muted {visible: false; text: @tr("Devices connected"); font-size: 12px;}
+    height: header.height + notice.height + body.height + (!slot-page ? (self.width > 850px ? 46px : 88px) : 0px) + 1px;
+    header := Rectangle {
+        x: 0px; y: 0px; width: parent.width; height: root.slot-page ? slot-head.height : root.width > 610px ? 57px : 67px;
+        background: @linear-gradient(90deg, root.ink.mix(Style.panel,13%) 0%, Style.panel 80%);
+        slot-head := SlotHeader {
+            visible:root.slot-page; x:0px; y:0px; width:parent.width;
+            device:root.device; read-only:root.read-only; menu-open:root.choosing-slot;
+            pair(action) => {root.pair(action,-1);} pick-target(right,bottom) => {root.pick-target(right,bottom);}
+            unpair-all => {root.slot-action(-1,"forget-all");}
+        }
+        HorizontalLayout { visible:!root.slot-page; y: 0px; height: root.width > 610px ? header.height : 46px; padding-left: 13px; padding-right: 15px; spacing: 10px;
+            Image { width: 57px; source: root.device.pcb-art ? @image-url("assets/firmware-d.svg") : @image-url("assets/receiver.svg"); }
+            Label { text: Words.dongle(root.device.letter); font-weight: 700; font-size: 17px; }
+            Rectangle { width: online.preferred-width + 12px;
+                Rectangle {height: 22px; border-radius: 5px; background: root.device.online > 0 ? Style.one.mix(Style.panel,8%) : Style.panel;
+                    online := Muted {text: @tr("workbench" => "{} 台在线",root.device.online); horizontal-alignment: center; color: root.device.online > 0 ? Style.one : Style.muted;}}
+            }
+            if root.width > 610px: Muted { text: root.device.board; }
+            if root.width > 610px: Mono { text: root.device.serial; color: Style.accent; font-size: 12px; }
+            Rectangle { horizontal-stretch: 1; }
+            if root.width > 850px: Muted { text: @tr("Slot"); font-size: 11px; }
+            if root.width > 850px: HorizontalLayout {spacing: 3px;
+                for slot in root.device.slots: Rectangle {width: 5px;
+                    Rectangle {height: 10px; border-radius: 1px; border-width: 1px; border-color: Style.line;
+                        background: slot.online ? Style.online : slot.paired ? Style.muted : Style.rail;}
+                }
+            }
+            if root.width > 540px: Label { text: "●  USB " + @tr("Connected"); color: Style.online; font-size: 12px; }
+            Rectangle { visible: !root.read-only; width: root.read-only ? 0px : pair-button.min-width; pair-button := Action {compact: true; primary: true;
+                has-menu: !root.device.pairing && self.available; menu-open: root.choosing-slot;
+                available: !root.device.command-busy && (root.device.pairing || root.device.paired < root.device.slots.length);
+                caption: root.device.pairing ? @tr("Stop pairing") : self.available ? @tr("Pair a device") : @tr("All slots paired");
+                activated => {
+                    if (root.device.pairing) {root.pair("stop",-1);}
+                    else {root.pick-target(self.absolute-position.x + self.width,self.absolute-position.y + self.height);}
+                }} }
+        }
+        if !root.slot-page && root.width <= 610px: Muted {x: 15px; y: 43px; height: 19px; text: root.device.board + "   ·   " + root.device.serial + "   ·   USB " + @tr("Connected");}
+        Rule { y: parent.height - self.height; }
+    }
+    notice := Rectangle {
+        x: 0px; y: header.y + header.height; width: parent.width;
+        height: root.device.pairing ? 51px : root.device.notice != PairNotice.none || root.device.slot-notice != "" ? 34px : 0px; clip: true;
+        background: Style.selected;
+        animate height {duration: Style.travel ? Style.feedback : 0ms;}
+        property <PairNotice> message: root.device.notice;
+        property <duration> started;
+        changed message => {if (self.message != PairNotice.none) {self.started = animation-tick();}}
+        HorizontalLayout {y: 0px; height: root.device.pairing ? 51px : 34px; padding-left: 15px; padding-right: 15px; spacing: 8px;
+            Label {text: root.device.pairing ? (root.device.pair-target < 0 ? @tr("Pairing into the first free slot") : @tr("Pairing into slot {}",root.device.slots[root.device.pair-target].label)) : root.device.slot-notice != "" ? root.device.slot-notice : root.device.notice == PairNotice.stopped ? @tr("Pairing stopped") : root.device.notice == PairNotice.complete ? @tr("workbench" => "配对完成，设备已连接到槽位 {}。", root.device.notice-slot) : root.device.notice == PairNotice.timeout ? @tr("workbench" => "配对超时，未收到新设备。") : root.device.notice == PairNotice.unpaired ? @tr("Unpaired") : root.device.notice == PairNotice.failed ? @tr("workbench" => "操作未完成，请检查接收器后重试。") : root.device.notice == PairNotice.unavailable ? @tr("workbench" => "配对未完成，目标槽位已不可用。") : ""; font-size: 13px;}
+            if root.device.pairing: Mono {text: @tr("{} s left",root.device.pair-seconds); color: Style.accent;}
+            Rectangle {horizontal-stretch: 1;}
+            if root.device.pairing && root.simulated: Rectangle {width: respond.min-width; respond := Action {caption: @tr("workbench" => "模拟设备响应");
+                activated => {root.focus-pair(); root.pair("respond",-1);}}}
+        }
+        Rule {y: parent.height - self.height;}
+        if root.device.notice != PairNotice.none && Style.travel: Rectangle {
+            x: 0px; y: parent.height - 2px; height: 2px; width: parent.width * clamp((animation-tick() - notice.started)/5s,0,1); background: Style.accent;
+        }
+    }
+    body := Rectangle {
+        x: 0px; y: notice.y + notice.height; width: parent.width;
+        height: max(table.height,root.side ? 224px + root.empty-progress * 116px : 0px) + (!root.slot-page && !root.side ? 62px + root.empty-progress * 82px : 0px);
+        if root.side: Rectangle { x: 0px; width: root.metrics-width; background: Style.rail;
+            Rectangle {x: parent.width - self.width; width: 1phx; background: Style.line;}
+            VerticalLayout { x: 14px; width: parent.width - 28px; y: (parent.height - self.height)/2; height: 201px + root.empty-progress * 116px; spacing: 4px;
+                HorizontalLayout { height: 45px; spacing: 6px;
+                    Metric {width: (parent.width - 6px)/2; caption: @tr("Devices connected"); value: root.device.online; unit: "/ " + root.device.slots.length; }
+                    Metric {caption: @tr("Slots paired"); value: root.device.paired;} }
+                HorizontalLayout { height: 45px; spacing: 6px;
+                    Metric {width: (parent.width - 6px)/2; caption: @tr("data from devices"); value: root.device.rate; unit: "kB/s"; ink: root.device.online > 0 ? Style.online : Style.ink; }
+                    Metric {caption: @tr("radio loss (resent)");
+                        caption-size: min(12px,(self.width - 3px)/9);
+                        value: root.device.loss; unit: root.device.loss == "—" ? "" : "%";} }
+                Rule {}
+                HorizontalLayout { Muted {text: @tr("workbench" => "射频丢包率 · 60 秒");} Rectangle {horizontal-stretch: 1;} Mono {text: "0–" + root.device.loss-ceiling + "%"; color: Style.muted; font-size: 11px;} }
+                Chart { height: 46px; device: root.device; ink: root.ink; }
+                HorizontalLayout { Muted {text: "−60 s"; font-size: 11px;} Rectangle {horizontal-stretch: 1;} Muted {text: @tr("workbench" => "现在"); font-size: 11px;} }
+                Rectangle {height: root.empty-progress * 112px; clip: true;
+                    VerticalLayout {y: 8px; height: 100px; spacing: 5px;
+                        Rule {}
+                        HorizontalLayout {Muted {text: @tr("workbench" => "设备传入速率 · 60 秒"); font-size: 11px;} Rectangle {horizontal-stretch: 1;} Mono {text: "0–" + root.device.traffic-ceiling + " kB/s"; font-size: 10px; color: Style.muted;}}
+                        Chart {height: 46px; device: root.device; incoming: true; ink: Style.accent;}
+                        HorizontalLayout {Muted {text: "−60 s"; font-size: 11px;} Rectangle {horizontal-stretch: 1;} Muted {text: @tr("workbench" => "现在"); font-size: 11px;}}
+                    }
+                }
+            }
+        }
+        if !root.slot-page && !root.side: Rectangle {x: 12px; y: 62px; width: parent.width - 24px; height: 82px * root.empty-progress; clip: true;
+            Muted {y: 0px; height: 20px; text: @tr("workbench" => "设备传入速率 · 60 秒") + "   ·   0–" + root.device.traffic-ceiling + " kB/s";}
+            Chart {y: 26px; height: 46px; device: root.device; incoming: true; ink: Style.accent;}
+        }
+        if !root.slot-page && !root.side: HorizontalLayout { y: 0px; x: 12px; width: parent.width - 24px; height: 62px; spacing: 10px;
+            Field { caption: @tr("workbench" => "在线 / 槽位"); value: root.device.online + " / " + root.device.slots.length; }
+            Field { caption: @tr("Slots paired"); value: root.device.paired; }
+            Field { caption: @tr("workbench" => "传入 · kB/s"); value: root.device.rate; }
+            Field { caption: @tr("workbench" => "丢包率 · 60 秒"); value: root.device.loss + (root.device.loss == "—" ? "" : " %"); }
+            Chart { device: root.device; ink: root.ink; width: 100px; height: 34px; }
+        }
+        table := VerticalLayout {
+            x: (root.side ? root.metrics-width : 0px) + 9px; y: !root.side && !root.slot-page ? 62px + root.empty-progress * 82px : 0px;
+            width: parent.width - self.x - 9px; height: self.preferred-height; padding-top:root.slot-page ? 8px : 5px; padding-bottom: 4px;
+            if root.slot-page: SlotTable {
+                device:root.device; ink:root.ink; active:root.page-active; read-only:root.read-only;
+                expand-first:root.expand-first; show-empty:root.show-empty; empty-progress:root.empty-progress;
+                focus-request:root.action-focus-request; focus-slot:root.action-focus-slot; focus-action:root.action-focus-kind;
+                return-slot:root.device.serial == root.return-serial ? root.return-slot : -1;
+                open-details(i) => {root.details(root.device.serial,i);}
+                operation(i,kind) => {root.slot-action(i,kind);}
+            }
+            if !root.slot-page: VerticalLayout {
+                DataCells { height: 30px; headings: true; wide: root.wide; }
+                for row[i] in root.device.slots: Rectangle {
+                    height: row.paired ? entry.height : entry.height * root.empty-progress;
+                    visible: row.paired || self.height > 0px; clip: true;
+                    entry := SlotLine { y: 0px; item: row; ink: root.ink; wide: root.wide; default-expanded: root.expand-first && i == root.device.first-paired;
+                        waiting-here: root.device.pairing && root.device.pair-target == i;
+                        focus-return: root.page-active && root.device.serial == root.return-serial && i == root.return-slot;
+                        details => {root.details(root.device.serial, i);} }
+                }
+            }
+            if root.device.paired < root.device.slots.length: Rectangle {height: 32px;
+                TextAction {x: 6px; disclose: true; expanded: root.show-empty;
+                    caption: root.show-empty ? @tr("workbench" => "收起 {} 个空槽",root.device.slots.length - root.device.paired) : @tr("workbench" => "显示 {} 个空槽",root.device.slots.length - root.device.paired);
+                    activated => {root.remember-empty(!root.show-empty);} }
+            }
+        }
+    }
+    if !slot-page: Rectangle {
+        x: 0px; y: body.y + body.height; width: parent.width; height: root.width > 850px ? 46px : 88px;
+        Rule { y: 0px; }
+        for fact[i] in root.device.facts: Rectangle {
+            private property <int> cols: root.width > 850px ? 8 : 4;
+            private property <int> fact-index: mod(i,cols);
+            private property <int> timing-col: mod(5,cols);
+            private property <length> cell: (parent.width - 18px) / (cols + 0.45);
+            width: cell * (fact-index == timing-col ? 1.45 : 1); height: parent.height / (cols == 8 ? 1 : 2);
+            x: 12px + (fact-index + (fact-index > timing-col ? 0.45 : 0)) * cell; y: floor(i/cols) * self.height;
+            VerticalLayout {x: 0px; width: parent.width - 5px; alignment: center; Muted {text: Words.fact-name(fact.kind); font-size: 11px;} Label {text: fact.kind == "timing" && fact.value == "3" ? fact.value + " · " + @tr("Adaptive") + " · " + @tr("DEFAULT") : fact.value; font-size: 12px;}}
+        }
+    }
+}
+export component DetailPage inherits Rectangle {
+    in property <[Receiver]> receivers;
+    in property <int> selected-device;
+    in property <int> selected-slot;
+    callback select(int,int);
+    in property <bool> can-unpair;
+    callback unpair();
+    callback spatial(string);
+    callback firmware(string);
+    private property <Receiver> device: receivers[selected-device];
+    private property <SlotRow> slot: device.slots[max(0,selected-slot)];
+    private property <bool> stacked: self.width < 680px;
+    height: stacked ? directory.height + 12px + reader.height : max(directory.height,reader.height);
+    directory := Panel {
+        x: 0px; y: root.stacked ? reader.height + 12px : 0px;
+        width: root.stacked ? parent.width : clamp(230px,parent.width * 0.345,370px);
+        height: listing.preferred-height;
+        listing := VerticalLayout {padding: 12px; spacing: 2px;
+            Label {height: 32px; text: @tr("Paired device"); font-weight: 650; font-size: 16px;}
+            for unit[i] in root.receivers: VerticalLayout {
+                if unit.connected && !unit.denied: Muted {height: 29px; text: Words.dongle(unit.letter) + "   " + unit.paired;}
+                for row[j] in unit.slots: SelectionSurface {
+                    visible: unit.connected && !unit.denied && row.paired;
+                    height: self.visible ? 43px : 0px; border-radius: 7px;
+                    highlighted: (i == root.selected-device && j == root.selected-slot) || item.hover;
+                    Label {x: 10px; y: 3px; height: 20px; width: parent.width - 35px; text: row.device; font-size: 13px;}
+                    Mono {x: 10px; y: 23px; height: 16px; width: parent.width - 35px; text: row.serial; color: Style.muted; font-size: 11px;}
+                    Rectangle {x: parent.width - 19px; width: 6px; height: 6px; border-radius: 3px; background: row.online ? Style.one : Style.muted;}
+                    item := Hit {name: row.device + " " + row.serial; available: unit.connected && !unit.denied && row.paired; act => {root.select(i,j);}}
+                }
+            }
+        }
+    }
+    reader := Panel {
+        x: root.stacked ? 0px : directory.width + 16px; y: 0px; width: parent.width - self.x; height: root.can-unpair ? 329px : 290px;
+        VerticalLayout {padding: 20px; spacing: 8px;
+            Muted {height: 19px; text: root.slot.online ? "●   " + @tr("Online") : "●   " + @tr("Offline"); color: root.slot.online ? Style.one : Style.muted;}
+            Label {height: 32px; text: root.slot.device; font-size: 24px; font-weight: 650;}
+            Mono {height: 18px; text: root.slot.serial + (root.slot.identity-source == "remembered" ? "   ·   " + @tr("workbench" => "上次识别") :
+                    root.slot.identity-source == "driver" ? "   ·   " + @tr("workbench" => "驱动遥测") :
+                    root.slot.identity-source == "" ? "" : "   ·   USB"); color: Style.muted;}
+            Rule {}
+            HorizontalLayout { Field {caption: @tr("Dongle"); value: Words.dongle(root.device.letter) + " · " + root.device.serial;} Field {caption: @tr("workbench" => "配对槽位"); value: root.slot.label;} }
+            HorizontalLayout { Field {caption: @tr("workbench" => "接收信号 · dBm"); value: root.slot.signal;} Field {caption: @tr("workbench" => "设备端信号 · dBm"); value: root.slot.device-signal;}
+                Field {caption: @tr("workbench" => "最近响应"); value: root.slot.response;} }
+            HorizontalLayout { Field {caption: @tr("Loss") + " %"; value: root.slot.loss;} Field {caption: @tr("workbench" => "速率 · kB/s"); value: root.slot.rate;} Field {caption: @tr("workbench" => "配对 ID"); value: root.slot.pair-id;} }
+            HorizontalLayout {alignment: end; spacing: 8px;
+                TextAction {caption:WorkspaceRoutes.title("queue"); available:root.slot.paired && root.slot.pair-id!=""; activated=>{root.firmware(root.device.serial+"/slot/"+root.selected-slot+"/"+root.slot.pair-id);}}
+                TextAction {caption:@tr("workbench" => "追踪设备详情 ›"); available:root.slot.paired && root.slot.serial!=""; activated=>{root.spatial(root.slot.serial);}}
+                if root.can-unpair: Action {caption: @tr("Unpair"); available: root.slot.paired && !root.device.pairing && !root.device.command-busy; activated => {root.unpair();}}}
+        }
+    }
+}
