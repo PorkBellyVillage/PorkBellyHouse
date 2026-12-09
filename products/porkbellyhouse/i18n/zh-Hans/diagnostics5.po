@@ -1,0 +1,308 @@
+msgid ""
+msgstr ""
+"Content-Type: text/plain; charset=UTF-8\n"
+"Language: zh-Hans\n"
+
+msgid "Device events"
+msgstr "设备事件"
+
+msgid "Source"
+msgstr "来源"
+
+msgid "Search messages or serial numbers"
+msgstr "搜索消息或设备序列号"
+
+msgid "Resume"
+msgstr "继续"
+
+msgid "Pause"
+msgstr "暂停"
+
+msgid "Debug"
+msgstr "调试"
+
+msgid "Info"
+msgstr "信息"
+
+msgid "Warnings"
+msgstr "警告"
+
+msgid "Errors"
+msgstr "错误"
+
+msgid "Copy"
+msgstr "复制"
+
+msgid "Export log"
+msgstr "导出日志"
+
+msgid "Clear"
+msgstr "清除"
+
+msgid "Time"
+msgstr "时间"
+
+msgid "Level"
+msgstr "级别"
+
+msgid "Message"
+msgstr "消息"
+
+msgid "No matching events"
+msgstr "没有匹配的事件"
+
+msgid "{} events"
+msgstr "{} 条事件"
+
+msgid "Previous"
+msgstr "上一页"
+
+msgid "Next"
+msgstr "下一页"
+
+msgid "Export diagnostic report"
+msgstr "导出诊断报告"
+
+msgid "Include device status and the selected events from this session."
+msgstr "包含所选接收器的设备状态和本次会话日志。"
+
+msgid "Last 5 minutes"
+msgstr "最近五分钟"
+
+msgid "This session"
+msgstr "本次会话"
+
+msgid "Export report"
+msgstr "导出报告"
+
+msgid "Driver bug report"
+msgstr "驱动故障报告"
+
+msgid "Save bug report"
+msgstr "保存故障报告"
+
+msgid "Save last 5 minutes"
+msgstr "保存最近 5 分钟"
+
+msgid "Driver telemetry is unavailable"
+msgstr "驱动遥测未连接"
+
+msgid "Saving recording..."
+msgstr "正在保存录制…"
+
+msgid "Capture"
+msgstr "采集"
+
+msgid "Driver session"
+msgstr "驱动会话"
+
+msgid "Raw USB data"
+msgstr "原始 USB 数据"
+
+msgid "Duration (seconds)"
+msgstr "时长（秒）"
+
+msgid "Stop recording"
+msgstr "结束并保存录制"
+
+msgid "Record session"
+msgstr "开始录制"
+
+msgid "Marker note"
+msgstr "标记内容"
+
+msgid "Add time marker"
+msgstr "添加时间标记"
+
+msgid "Replay"
+msgstr "回放"
+
+msgid "Path to a .lhraw recording"
+msgstr ".lhraw 录制文件路径"
+
+msgid "Stop replay"
+msgstr "结束回放"
+
+msgid "Replay recording"
+msgstr "回放记录"
+
+msgid "Tools"
+msgstr "工具"
+
+msgid "Headless session"
+msgstr "无头会话"
+
+msgid "Recording analysis"
+msgstr "录制分析"
+
+msgid "3D replay"
+msgstr "三维回放"
+
+msgid "Desktop viewer"
+msgstr "桌面查看器"
+
+msgid "Run the driver without SteamVR."
+msgstr "独立运行驱动，供其他客户端读取设备与房间状态。"
+
+msgid "Read device statistics from a recording."
+msgstr "读取录制的设备统计、事件和帧信息。"
+
+msgid "Open a recording in the 3D viewer."
+msgstr "使用录制文件打开独立的追踪可视化。"
+
+msgid "Inspect the running driver in the desktop viewer."
+msgstr "在桌面查看器中查看当前驱动会话。"
+
+msgid "Analysis command: stats, track or session"
+msgstr "分析命令，可选 stats、track 或 session"
+
+msgid "Optional device serial to follow"
+msgstr "跟随设备序列号（可选）"
+
+msgid "Stop task"
+msgstr "结束任务"
+
+msgid "Start task"
+msgstr "启动任务"
+
+msgid "Dongle"
+msgstr "接收器"
+
+msgid "All dongles"
+msgstr "全部接收器"
+
+msgid "Online"
+msgstr "在线"
+
+msgid "Paired"
+msgstr "已配对"
+
+msgid "Dongle disconnected"
+msgstr "接收器已断开"
+
+msgid "Log buffer overrun"
+msgstr "日志接收过快，已跳过的事件数"
+
+msgid "Warning"
+msgstr "警告"
+
+msgid "Error"
+msgstr "错误"
+
+msgid "Report failed"
+msgstr "报告保存失败"
+
+msgid "Driver accepted the request"
+msgstr "驱动已接受请求"
+
+msgid "Driver reply was lost; check the current recording state"
+msgstr "未收到驱动答复，请核对当前录制状态"
+
+msgid "Simulation complete"
+msgstr "模拟操作已完成"
+
+msgid "Task running"
+msgstr "任务运行中"
+
+msgid "Could not start tool"
+msgstr "无法启动工具"
+
+msgid "USB access denied"
+msgstr "无法取得 USB 访问权"
+
+msgid "USB handoff timed out"
+msgstr "USB 访问权交接超时"
+
+msgid "Recording saved"
+msgstr "录制已保存"
+
+msgid "Capture failed"
+msgstr "采集失败"
+
+msgid "Task completed"
+msgstr "任务已完成"
+
+msgid "Tool failed"
+msgstr "工具运行失败"
+
+msgid "Copied"
+msgstr "已复制"
+
+msgid "Saved"
+msgstr "已保存"
+
+msgid "Waiting for a driver reply"
+msgstr "正在等待驱动答复"
+
+msgid "Time marker"
+msgstr "时间标记"
+
+msgid "Enter a single-line marker"
+msgstr "请输入单行标记"
+
+msgid "No active recording"
+msgstr "当前没有录制"
+
+msgid "No active task"
+msgstr "当前没有运行的任务"
+
+msgid "Stopping task"
+msgstr "正在结束任务"
+
+msgid "Another task is running"
+msgstr "已有任务在运行"
+
+msgid "Stop recording before opening USB devices"
+msgstr "请先停止录制，再打开 USB 设备"
+
+msgid "USB reader is unavailable"
+msgstr "USB 读取器未连接"
+
+msgid "Waiting for USB access"
+msgstr "正在等待 USB 访问权"
+
+msgid "Simulated task running"
+msgstr "模拟任务运行中"
+
+msgid "Select a .lhraw recording"
+msgstr "请选择 .lhraw 录制文件"
+
+msgid "Enter a duration between 1 and 86400 seconds"
+msgstr "请输入 1 至 86400 秒的时长"
+
+msgid "Use --power-off or leave this field empty"
+msgstr "可填写 --power-off 或留空"
+
+msgid "Select stats, track or session"
+msgstr "请选择 stats、track 或 session"
+
+msgid "Unknown diagnostic command"
+msgstr "未知诊断操作"
+
+msgid "Tool folder is unavailable"
+msgstr "未找到工具目录"
+
+msgid "No active raw capture"
+msgstr "当前没有原始 USB 采集"
+
+msgid "Capture input is unavailable"
+msgstr "采集工具输入不可用"
+
+msgid "UTC time"
+msgstr "UTC 时间"
+
+msgid "Report saved"
+msgstr "报告已保存"
+
+msgid "Task stopped"
+msgstr "任务已停止"
+
+msgid "Live tracking"
+msgstr "实时追踪"
+
+msgid "Stop tracking"
+msgstr "结束追踪"
+
+msgid "Keep running after closing the workbench"
+msgstr "关闭工作台后继续运行"
+

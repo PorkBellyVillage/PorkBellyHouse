@@ -1,0 +1,217 @@
+import { TabContent, MotionFold, ContentTransition } from "content-transition.slint";
+import { Style, Label, Mono, Muted, Action, Checkbox, Hit, HeadedPanel, FramedPanel, Rule } from "design.slint";
+import { ToolButton } from "receiver-tools.slint";
+import { ToolSelect } from "tool-widgets.slint";
+import { WorkspaceRoutes } from "workspace-routes.slint";
+
+export struct DiagEvent5 { stamp:string, source:string, level:int, severity:string, message:string, arriving:bool }
+export global Diagnostics5 {
+    in-out property <[DiagEvent5]> events;
+    in-out property <[ToolButton]> sources;
+    in-out property <string> query;
+    in-out property <string> source-key;
+    in-out property <string> arrival-key;
+    in-out property <int> level:1;
+    in-out property <int> period;
+    in-out property <int> offset;
+    in-out property <int> total;
+    in-out property <bool> paused;
+    in-out property <bool> fresh;
+    in-out property <bool> recording;
+    in-out property <bool> saving;
+    in-out property <bool> waiting;
+    in-out property <bool> exclusive;
+    in-out property <bool> keep-session;
+    in-out property <bool> raw;
+    in-out property <string> marker;
+    in-out property <string> raw-seconds:"60";
+    in-out property <string> input;
+    in-out property <string> params;
+    in-out property <string> tool:"session";
+    in-out property <string> helper;
+    in-out property <string> report-path;
+    in-out property <string> recording-path;
+    in-out property <string> status;
+    in-out property <string> output;
+    in-out property <bool> error;
+    callback act(string);
+}
+
+component Entry5 inherits Rectangle {
+    in-out property<string> value;
+    in property<string> hint;
+    min-width:90px; height:32px; border-radius:7px; background:Style.panel;
+    private property <float> focus-level:edit.has-focus?1:0;
+    animate focus-level {duration:Style.feedback;}
+    border-width:1phx; border-color:Style.accent.mix(Style.line,focus-level);
+    if root.value=="": Muted {x:9px;width:parent.width - 18px;text:root.hint;}
+    edit:=TextInput { x:9px;width:parent.width - 18px;height:parent.height;
+        single-line:true; text <=> root.value; color:Style.ink; font-size:13px;
+        vertical-alignment:center; accessible-label:root.hint;}
+}
+component Block5 inherits HeadedPanel {
+    in property<string> title;
+    header-height:42px;
+    min-height:layout.preferred-height;
+    layout:=VerticalLayout {spacing:0px;
+        HorizontalLayout {height:42px;padding-left:16px;padding-right:16px;
+            Label {text:root.title;font-size:16px;font-weight:650;}
+        }
+        @children
+    }
+}
+component Buttons5 inherits HorizontalLayout {
+    spacing:6px; alignment:start;
+}
+component Body5 inherits VerticalLayout {padding:15px;spacing:10px;}
+component Output5 inherits Text {
+    in property<bool> alert;
+    wrap:word-wrap; color:alert?Style.danger:Style.muted; font-size:12px;
+}
+// Keep the last readable line during collapse. Streaming output grows in place.
+component OutputReveal inherits MotionFold {
+    in property <string> message;
+    in property <bool> alert;
+    in property <bool> stream;
+    private property <string> retained;
+    init => {retained=message;}
+    changed message => {if message!="" {retained=message;}}
+    expanded:message!="";
+    TabContent {selection:root.stream?"":root.retained;Output5 {text:root.retained;alert:root.alert;}}
+}
+export component Diagnostics5Page inherits VerticalLayout {
+    in property<string> route;
+    spacing:12px;
+    if root.route=="log":Block5 {
+        title:@tr("Device events");
+        Body5 {
+            HorizontalLayout {spacing:8px;
+                ToolSelect {label:@tr("Source");choices:Diagnostics5.sources;}
+                Entry5 {value <=> Diagnostics5.query;hint:@tr("Search messages or serial numbers");}
+                Action {compact:true;caption:Diagnostics5.paused?@tr("Resume"):@tr("Pause");activated=>{Diagnostics5.act("pause");}}
+            }
+            Buttons5 {
+                for title[i] in [@tr("Debug"),@tr("Info"),@tr("Warnings"),@tr("Errors")]: Action {
+                    compact:true;caption:title;selected:Diagnostics5.level==i;
+                    activated=>{Diagnostics5.level=i;Diagnostics5.offset=0;}
+                }
+                Action {compact:true;caption:@tr("Copy");activated=>{Diagnostics5.act("copy");}}
+                Action {compact:true;caption:@tr("Export log");activated=>{Diagnostics5.act("export");}}
+                Action {compact:true;plain:true;caption:@tr("Clear");activated=>{Diagnostics5.act("clear");}}
+            }
+        }
+        Rule {}
+        HorizontalLayout {height:28px;padding-left:16px;padding-right:16px;spacing:10px;
+            Muted {width:76px;text:@tr("UTC time");} Muted {width:64px;text:@tr("Level");}
+            Muted {width:137px;text:@tr("Source");} Muted {text:@tr("Message");}
+        }
+        TabContent {
+            selection:Diagnostics5.source-key+"/"+Diagnostics5.level+"/"+Diagnostics5.query+"/"+Diagnostics5.offset+(Diagnostics5.paused?"paused":"live")+(Diagnostics5.total==0?"empty":"");
+            spacing:0px;
+            arrival:=ContentTransition {selection:Diagnostics5.arrival-key;}
+            for item in Diagnostics5.events: VerticalLayout {opacity:item.arriving?0.55+0.45*arrival.progress:1;Rule {}
+                HorizontalLayout {padding-left:16px;padding-right:16px;padding-top:6px;padding-bottom:6px;spacing:10px;
+                    Mono {width:76px;text:item.stamp;font-size:12px;}
+                    Label {width:64px;text:item.severity;font-size:12px;color:item.level>=3?Style.danger:item.level==2?Style.two:Style.muted;}
+                    Mono {width:137px;text:item.source;font-size:12px;}
+                    Output5 { text:item.message; }
+                }
+            }
+            if Diagnostics5.events.length==0: Body5 {Muted {text:@tr("No matching events");}}
+        }
+        Rule {}
+        HorizontalLayout {padding:10px;spacing:8px;
+            Muted {text:@tr("{} events",Diagnostics5.total);horizontal-stretch:1;}
+            Action {compact:true;caption:@tr("Previous");available:Diagnostics5.offset>0;activated=>{Diagnostics5.act("previous");}}
+            Action {compact:true;caption:@tr("Next");available:Diagnostics5.offset+30<Diagnostics5.total;activated=>{Diagnostics5.act("next");}}
+        }
+    }
+    if root.route=="reports":Block5 {
+        title:@tr("Export diagnostic report");
+        Body5 {
+            Output5 {text:@tr("Include device status and the selected events from this session.");}
+            Buttons5 { ToolSelect {label:@tr("Source");choices:Diagnostics5.sources;}
+                Action {compact:true;caption:@tr("Last 5 minutes");selected:Diagnostics5.period==0;activated=>{Diagnostics5.period=0;}}
+                Action {compact:true;caption:@tr("This session");selected:Diagnostics5.period==1;activated=>{Diagnostics5.period=1;}}
+            }
+            Buttons5 {Action {primary:true;caption:@tr("Export report");activated=>{Diagnostics5.act("export-report");}}}
+        }
+    }
+    if root.route=="reports":Block5 {
+        title:@tr("Driver bug report");
+        Body5 {
+            Buttons5 {
+                Action {caption:@tr("Save bug report");available:Diagnostics5.fresh && !Diagnostics5.saving && !Diagnostics5.waiting;activated=>{Diagnostics5.act("diag.report");}}
+                Action {caption:@tr("Save last 5 minutes");available:Diagnostics5.fresh && !Diagnostics5.saving && !Diagnostics5.waiting;activated=>{Diagnostics5.act("diag.recent");}}
+            }
+            TabContent {selection:(Diagnostics5.fresh?"live":"offline")+(Diagnostics5.saving?"saving":"") + Diagnostics5.report-path;
+            Output5 {text:!Diagnostics5.fresh?@tr("Driver telemetry is unavailable"):Diagnostics5.saving?@tr("Saving recording..."):Diagnostics5.report-path;}}
+        }
+    }
+    if root.route=="capture":Block5 {
+        title:@tr("Capture");
+        Body5 {
+            Buttons5 {
+                Action {compact:true;caption:@tr("Driver session");selected:!Diagnostics5.raw;available:!Diagnostics5.exclusive;activated=>{Diagnostics5.raw=false;}}
+                Action {compact:true;caption:@tr("Raw USB data");selected:Diagnostics5.raw;available:!Diagnostics5.exclusive;activated=>{Diagnostics5.raw=true;}}
+            }
+            MotionFold {expanded:Diagnostics5.raw; HorizontalLayout {spacing:8px;
+                Muted {text:@tr("Duration (seconds)");horizontal-stretch:0;}
+                Entry5 {width:90px;value <=> Diagnostics5.raw-seconds;hint:"60";}
+                Rectangle {}
+            }}
+            MotionFold {expanded:!Diagnostics5.raw && !Diagnostics5.fresh; Output5 {text:@tr("Driver telemetry is unavailable");}}
+            Buttons5 {Action {primary:true;
+                    caption:Diagnostics5.helper=="raw" || (!Diagnostics5.raw && Diagnostics5.recording) ? @tr("Stop recording") : @tr("Record session");
+                    available:!Diagnostics5.waiting && (Diagnostics5.raw ? (Diagnostics5.helper=="" || Diagnostics5.helper=="raw") : Diagnostics5.fresh && (!Diagnostics5.saving || Diagnostics5.recording));
+                    activated=>{Diagnostics5.act(Diagnostics5.raw?(Diagnostics5.helper=="raw"?"stop":"raw"):(Diagnostics5.recording?"diag.stop":"diag.record"));}
+            }}
+            MotionFold {expanded:Diagnostics5.recording || Diagnostics5.helper=="raw"; HorizontalLayout {spacing:8px;
+                Entry5 {value <=> Diagnostics5.marker;hint:@tr("Marker note");}
+                Action {compact:true;caption:@tr("Add time marker");activated=>{Diagnostics5.act("mark");}}
+            }}
+            OutputReveal {message:Diagnostics5.recording-path;}
+        }
+    }
+    if root.route=="capture":Block5 {
+        title:@tr("Replay");
+        Body5 { Entry5 {value <=> Diagnostics5.input;hint:@tr("Path to a .lhraw recording");}
+            TabContent {selection:Diagnostics5.helper;Buttons5 {Action {caption:Diagnostics5.helper=="visual"?@tr("Stop replay"):@tr("Replay recording");available:Diagnostics5.helper=="" || Diagnostics5.helper=="visual";activated=>{Diagnostics5.act(Diagnostics5.helper=="visual"?"stop":"visual");}}}}
+        }
+    }
+    if root.route=="advanced":HorizontalLayout {spacing:12px;
+        Block5 {width:190px;title:@tr("Tools"); Body5 {
+            for id[i] in ["session","analysis","visual","viewer"]: Action {
+                caption:[@tr("Headless session"),@tr("Recording analysis"),@tr("3D replay"),WorkspaceRoutes.title("log")][i];
+                selected:Diagnostics5.tool==id;activated=>{Diagnostics5.tool=id;Diagnostics5.params="";}
+            }
+        }}
+        Block5 { horizontal-stretch:1;
+            title:Diagnostics5.tool=="session"?"lhsession":Diagnostics5.tool=="analysis"?"lhtool":Diagnostics5.tool=="visual"?"lhviz":WorkspaceRoutes.title("log");
+            TabContent {selection:Diagnostics5.tool+(Diagnostics5.helper==Diagnostics5.tool?"running":"")+(Diagnostics5.helper=="visual-live"?"tracking":"");Body5 {
+                Output5 {text:Diagnostics5.tool=="session"?@tr("Run the driver without SteamVR."):Diagnostics5.tool=="analysis"?@tr("Read device statistics from a recording."):Diagnostics5.tool=="visual"?@tr("Open a recording in the 3D viewer."):@tr("View and filter events from the current driver session.");}
+                if Diagnostics5.tool=="analysis" || Diagnostics5.tool=="visual":Entry5 {value <=> Diagnostics5.input;hint:@tr("Path to a .lhraw recording");}
+                if Diagnostics5.tool!="viewer": Entry5 {value <=> Diagnostics5.params;hint:Diagnostics5.tool=="analysis"?@tr("Analysis command: stats, track or session"):Diagnostics5.tool=="visual"?@tr("Optional device serial to follow"):"--power-off";}
+                if Diagnostics5.tool=="session":Checkbox {caption:@tr("Keep running after closing the workbench");checked:Diagnostics5.keep-session;available:Diagnostics5.helper=="" && !Diagnostics5.waiting;toggle=>{Diagnostics5.keep-session=!Diagnostics5.keep-session;}}
+                Buttons5 {if Diagnostics5.tool=="viewer":Action {primary:true;caption:@tr("Open runtime log");activated=>{Diagnostics5.act("viewer");}}
+                if Diagnostics5.tool!="viewer":Action {primary:true;caption:Diagnostics5.helper==Diagnostics5.tool?@tr("Stop task"):@tr("Start task");
+                    available:!Diagnostics5.waiting && (Diagnostics5.helper=="" || Diagnostics5.helper==Diagnostics5.tool);
+                    activated=>{Diagnostics5.act(Diagnostics5.helper==Diagnostics5.tool?"stop":Diagnostics5.tool);}
+                }
+                if Diagnostics5.tool=="visual":Action {caption:Diagnostics5.helper=="visual-live"?@tr("Stop tracking"):@tr("Live tracking");
+                    available:!Diagnostics5.waiting && (Diagnostics5.helper=="" || Diagnostics5.helper=="visual-live");
+                    activated=>{Diagnostics5.act(Diagnostics5.helper=="visual-live"?"stop":"visual-live");}
+                }}
+            }}
+        }
+    }
+    MotionFold {expanded:Diagnostics5.status!="" || Diagnostics5.output!="";
+        FramedPanel {
+            min-height:result.preferred-height;
+            result:=Body5 {
+                OutputReveal {message:Diagnostics5.status;alert:Diagnostics5.error;}
+                OutputReveal {message:Diagnostics5.output;stream:true;}
+            }
+        }
+    }
+}
