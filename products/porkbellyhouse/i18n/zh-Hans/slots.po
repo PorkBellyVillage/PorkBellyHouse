@@ -1,0 +1,109 @@
+msgid ""
+msgstr ""
+"Language: zh-Hans\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+
+msgid "{} events/s"
+msgstr "{} 次/s"
+
+msgid "After unpairing {}, it must be paired again before it can connect."
+msgstr "解除 {} 后，需要重新配对才能再次连接。"
+
+msgid "All {} devices on this dongle will need to be paired again."
+msgstr "此接收器中的 {} 台设备都需要重新配对。"
+
+msgid "Confirm unpairing"
+msgstr "解除配对"
+
+msgid "Details"
+msgstr "详情"
+
+msgid "Device actions"
+msgstr "设备操作"
+
+msgid "Device actions are available when the dongle is idle."
+msgstr "接收器空闲后可保存别名、识别设备或关机。"
+
+msgid "Device alias"
+msgstr "设备别名"
+
+msgid "Device serial"
+msgstr "设备序列号"
+
+msgid "Device status"
+msgstr "设备状态"
+
+msgid "Empty slot · not paired"
+msgstr "空槽 · 未配对"
+
+msgid "Identify device (read its name)"
+msgstr "识别设备（读取名称）"
+
+msgid "Identity source"
+msgstr "身份来源"
+
+msgid "Last response"
+msgstr "最近响应"
+
+msgid "Model"
+msgstr "型号"
+
+msgid "More"
+msgstr "更多"
+
+msgid "Not sampled"
+msgstr "未采样"
+
+msgid "Once pairing succeeds, the new device will replace {} in this slot."
+msgstr "新设备配对成功后，将替换此槽中的 {}。"
+
+msgid "Optical events"
+msgstr "光学事件"
+
+msgid "Pairing ID"
+msgstr "配对 ID"
+
+msgid "Pair into this slot"
+msgstr "配对到此槽"
+
+msgid "Power off device"
+msgstr "关闭设备电源"
+
+msgid "Press Enter to save the alias on the dongle."
+msgstr "别名写入接收器，按 Enter 保存。"
+
+msgid "Press Enter to save the alias on the simulated dongle."
+msgstr "别名写入接收器（模拟），按 Enter 保存。"
+
+msgid "Received signal"
+msgstr "接收信号"
+
+msgid "Replace paired device"
+msgstr "替换配对设备"
+
+msgid "Save alias"
+msgstr "保存别名"
+
+msgid "Start replacement"
+msgstr "开始替换"
+
+msgid "The alias exceeds {} bytes. Shorten it before saving."
+msgstr "别名超过 {} 字节，请缩短后再保存。"
+
+msgid "The device must be online to identify or power it off."
+msgstr "设备上线后可识别和关机。"
+
+msgid "The new device will take this slot. {} will stay paired as a spare."
+msgstr "新设备将占用此槽，{} 将保留为备用配对。"
+
+msgid "This firmware uses a local alias. Press Enter to save."
+msgstr "此固件使用本机别名，按 Enter 保存。"
+
+msgid "Unpair all devices"
+msgstr "解除全部配对"
+
+msgid "Unpair device"
+msgstr "解除"
+
+msgid "Unpair this device"
+msgstr "解除设备配对"

@@ -1,0 +1,100 @@
+import { Style, FloatingPanel, Label, Muted, Mono, Action } from "design.slint";
+import { Receiver, SlotRow } from "slot-model.slint";
+import { Words } from "words.slint";
+
+export component SlotDialog inherits FloatingPanel {
+    in property <string> kind;
+    in property <Receiver> device;
+    in property <SlotRow> record;
+    in property <bool> simulated;
+    in property <bool> valid;
+    in property <bool> online;
+    in property <int> byte-count;
+    in-out property <string> alias;
+    callback cancel();
+    callback submit(string,string);
+    private property <bool> more:kind == "more";
+    private property <bool> bulk:kind == "forget-all";
+    private property <bool> danger:bulk || kind == "forget";
+    private property <bool> too-long:more && byte-count > device.alias-byte-limit;
+    private property <string> title: more ? @tr("Device actions") : bulk ? @tr("Unpair all devices") :
+        kind == "replace" ? @tr("Replace paired device") : @tr("Unpair this device");
+    private property <string> model:record.model == "" ? record.device : record.model;
+    public function enter-panel() {
+        if (root.more) { input.focus(); input.select-all(); } else {cancel-button.take-focus();}
+    }
+    function commit() {
+        if (root.valid && !root.too-long) {root.submit(root.more ? "alias" : root.kind, root.more ? root.alias : "");}
+    }
+    height:content.preferred-height;
+    FocusScope {
+        key-pressed(e) => {
+            if (e.text != Key.Tab && e.text != Key.Backtab) {return reject;}
+            Style.keyboard-nav = true;
+            if (!root.more) {
+                if (cancel-button.focused && save.available) {save.take-focus();}
+                else {cancel-button.take-focus();}
+            } else if (e.text == Key.Backtab || e.modifiers.shift) {
+                if (input.has-focus) {if (save.available) {save.take-focus();} else {cancel-button.take-focus();}}
+                else if (save.focused) {cancel-button.take-focus();}
+                else if (cancel-button.focused && off.available) {off.take-focus();}
+                else if (off.focused) {identify.take-focus();}
+                else {input.focus();}
+            } else {
+                if (input.has-focus && identify.available) {identify.take-focus();}
+                else if (identify.focused) {off.take-focus();}
+                else if (cancel-button.focused && save.available) {save.take-focus();}
+                else if (save.focused || cancel-button.focused) {input.focus();}
+                else {cancel-button.take-focus();}
+            }
+            return accept;
+        }
+        content := VerticalLayout {padding:24px; spacing:0px;
+            Mono {height:21px; font-size:13px; color:Style.muted; text:Words.dongle(root.device.letter) + "  /  " + root.device.serial +
+                (root.bulk ? "" : "  /  " + @tr("Slot {}",root.record.label));}
+            Label {height:32px; font-size:21px; font-weight:700; text:root.title;}
+            Rectangle {height:6px;}
+            Muted {min-height:24px; wrap:word-wrap; font-size:14px; text:root.more ? root.model + " · " +
+                (root.record.serial == "" || root.record.serial == "—" ? root.record.pair-id : root.record.serial) :
+                root.bulk ? @tr("All {} devices on this dongle will need to be paired again.",root.device.bulk-count) :
+                root.kind == "replace" ? (root.device.pairing-list ? @tr("The new device will take this slot. {} will stay paired as a spare.",root.record.device) :
+                    @tr("Once pairing succeeds, the new device will replace {} in this slot.",root.record.device)) :
+                @tr("After unpairing {}, it must be paired again before it can connect.",root.record.device);}
+            editor := VerticalLayout {visible:root.more; height:root.more ? self.preferred-height : 0px;
+                Rectangle {height:15px;}
+                Label {text:@tr("Device alias"); height:23px; font-size:13px;}
+                Rectangle {height:40px; border-radius:7px; background:Style.bg; border-width:input.has-focus ? 2px : 1px;
+                    border-color:root.too-long ? Style.danger : input.has-focus ? Style.accent : Style.line;
+                    if input.text == "": Muted {x:10px; width:parent.width - 20px; font-size:15px; text:root.model;}
+                    input := TextInput {x:10px; width:parent.width - 20px; height:parent.height; color:Style.ink;
+                        selection-background-color:Style.accent; selection-foreground-color:Style.panel;
+                        font-size:15px; vertical-alignment:center; single-line:true; read-only:!root.valid; text <=> root.alias;
+                        accessible-label:@tr("Device alias"); accepted => {root.commit();}}
+                }
+                Muted {min-height:23px; wrap:word-wrap; color:root.too-long ? Style.danger : Style.muted;
+                    text:!root.valid ? @tr("Device actions are available when the dongle is idle.") :
+                        root.too-long ? @tr("The alias exceeds {} bytes. Shorten it before saving.",root.device.alias-byte-limit) :
+                        root.device.firmware-alias ? (root.simulated ? @tr("Press Enter to save the alias on the simulated dongle.") : @tr("Press Enter to save the alias on the dongle.")) :
+                        @tr("This firmware uses a local alias. Press Enter to save.");}
+                Rectangle {height:13px;}
+                HorizontalLayout {alignment:start; spacing:8px;
+                    identify := Action {caption:@tr("Identify device (read its name)"); available:root.more && root.valid && root.online;
+                        opacity:self.available ? 1 : 0.53; activated => {root.submit("identify","");}}
+                    off := Action {caption:@tr("Power off device"); available:root.more && root.valid && root.online;
+                        opacity:self.available ? 1 : 0.53; activated => {root.submit("off","");}}
+                }
+                if !root.online: Muted {height:23px; text:@tr("The device must be online to identify or power it off.");}
+            }
+            Rectangle {height:20px;}
+            HorizontalLayout {alignment:end; spacing:8px;
+                cancel-button := Action {width:max(68px, self.min-width); caption:@tr("Cancel"); activated => {root.cancel();}}
+                save := Action {primary:true; available:root.valid && !root.too-long;
+                    background:!self.available ? Style.rail : root.danger ? Style.danger : Style.accent;
+                    caption:root.more ? @tr("Save alias") : root.kind == "replace" ? @tr("Start replacement") :
+                        root.bulk ? @tr("Unpair all devices") : @tr("Confirm unpairing");
+                    activated => {root.commit();}
+                }
+            }
+        }
+    }
+}

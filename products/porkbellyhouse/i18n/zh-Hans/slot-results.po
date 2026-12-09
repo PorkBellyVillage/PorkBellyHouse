@@ -1,0 +1,19 @@
+msgid ""
+msgstr ""
+"Language: zh-Hans\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+
+msgid "All pairings removed from this dongle."
+msgstr "已解除本接收器全部配对。"
+
+msgid "Device alias saved."
+msgstr "已保存设备别名。"
+
+msgid "Original device name restored."
+msgstr "已恢复设备名称。"
+
+msgid "Device identified."
+msgstr "已识别设备。"
+
+msgid "Device powered off. Pairing is retained."
+msgstr "设备已关机，保留配对。"

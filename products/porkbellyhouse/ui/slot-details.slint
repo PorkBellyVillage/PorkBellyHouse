@@ -1,0 +1,52 @@
+import { Style, Muted, Label, TextAction } from "design.slint";
+import { SlotRow } from "slot-model.slint";
+
+// Lay out each label/value as a unit, including on the second line of a narrow table.
+component Reading inherits Rectangle {
+    in property <length> available-width;
+    in property <length> start-x;
+    in property <length> start-y;
+    in property <string> caption;
+    in property <string> value;
+    in property <bool> shown: true;
+    private property <bool> wrap-here: shown && start-x + root.width > available-width;
+    x: wrap-here ? 0px : start-x; y: start-y + (wrap-here ? 21px : 0px);
+    width: shown ? min(available-width, name.preferred-width + 4px + reading.preferred-width) : 0px;
+    height: 21px; visible: shown;
+    out property <length> next-x: shown ? root.x + root.width + 16px : start-x;
+    name := Muted {text:root.caption; width:self.preferred-width; x:0px;}
+    reading := Label {x:name.preferred-width + 4px; width: max(0px,parent.width - self.x); text:root.value; font-size:12px; font-weight:600;}
+}
+export component SlotDetails inherits Rectangle {
+    in property <SlotRow> record;
+    in property <color> ink;
+    in property <bool> active;
+    callback details();
+    public function focus-link() {jump.take-focus();}
+    height: flow.height + 10px;
+    background: Style.rail;
+    Rectangle { x:0px; width:2px; background:root.ink; }
+    flow := Rectangle {
+        x:12px; y:5px; width:parent.width - 24px;
+        height:max(last.y + last.height, jump.y + jump.height);
+        id := Reading { available-width:flow.width; start-x:0px; start-y:0px; caption:@tr("Pairing ID"); value:root.record.pair-id; }
+        signal := Reading { available-width:flow.width; start-x:id.next-x; start-y:id.y; caption:@tr("Device signal"); value:root.record.online && root.record.device-signal != "—" && root.record.device-signal != "" ? root.record.device-signal + " dBm" : "—"; }
+        response := Reading { available-width:flow.width; start-x:signal.next-x; start-y:signal.y; caption:@tr("Last response"); value:root.record.online ? root.record.response : "—"; }
+        model := Reading { available-width:flow.width; start-x:response.next-x; start-y:response.y; caption:@tr("Model"); value:root.record.model; shown:root.record.nickname != ""; }
+        identity := Reading { available-width:flow.width; start-x:model.next-x; start-y:model.y; caption:@tr("Identity source");
+            value:root.record.identity-source == "driver" ? @tr("from driver") : root.record.identity-source == "firmware" ? @tr("from firmware") :
+                root.record.identity-source == "config" ? @tr("from config") : root.record.identity-source == "remembered" ? @tr("remembered") : "—";
+        }
+        quality := Reading { available-width:flow.width; start-x:identity.next-x; start-y:identity.y; caption:@tr("Received signal"); shown:root.record.online;
+            value:root.record.signal-bars >= 4 ? @tr("excellent") : root.record.signal-bars == 3 ? @tr("good") :
+                root.record.signal-bars == 2 ? @tr("fair") : root.record.signal-bars == 1 ? @tr("weak") : @tr("Not sampled");
+        }
+        imu := Reading { available-width:flow.width; start-x:quality.next-x; start-y:quality.y; caption:@tr("IMU"); shown:root.record.online; value:root.record.imu-hz == "—" || root.record.imu-hz == "" ? "—" : root.record.imu-hz + " Hz"; }
+        last := Reading { available-width:flow.width; start-x:imu.next-x; start-y:imu.y; caption:root.record.online ? @tr("Optical events") : @tr("Device status");
+            value:root.record.online ? (root.record.light-hz == "—" || root.record.light-hz == "" ? "—" : @tr("{} events/s",root.record.light-hz)) : @tr("Turned off or out of range");
+        }
+        jump := TextAction {x:parent.width - self.width; y:last.y + (last.next-x > self.x ? 21px : 0px); height:21px;
+            caption:@tr("workbench" => "追踪设备详情 ›"); inline-link:true; available:root.active;
+            activated => {root.details();}}
+    }
+}

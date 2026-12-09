@@ -1,0 +1,19 @@
+import { MenuChoice } from "design.slint";
+
+export struct SlotRow {
+    label: string, device: string, model: string, nickname: string,
+    serial: string, identity-source: string, paired: bool, online: bool,
+    pair-id: string, signal: string, signal-bars: int, loss: string, rate: string,
+    response: string, device-signal: string, imu-hz: string, light-hz: string,
+}
+export struct Fact { kind: string, value: string }
+export enum PairNotice { none, stopped, unavailable, complete, timeout, unpaired, failed }
+export struct Receiver {
+    session-key: string, command-busy: bool, first-free-only: bool, firmware-alias: bool, alias-byte-limit: int,
+    pairing-list: bool, bulk-signature: string, bulk-count: int,
+    letter: string, board: string, serial: string, connected: bool, pcb-art: bool, pending: bool, denied: bool,
+    online: int, paired: int, first-paired: int, slots: [SlotRow], facts: [Fact],
+    rate: string, loss: string, history: [float], loss-ceiling: float, traffic: [float], traffic-ceiling: float,
+    pairing: bool, pair-seconds: int, pair-target: int, pair-choices: [MenuChoice],
+    notice: PairNotice, notice-slot: string, slot-notice: string,
+}

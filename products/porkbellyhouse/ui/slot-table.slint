@@ -1,0 +1,254 @@
+import { ScrollView } from "std-widgets.slint";
+import { Style, Label, Muted, Mono, Action, Hit, Rule, Chevron, SelectionSurface } from "design.slint";
+import { Words } from "words.slint";
+import { Receiver, SlotRow } from "slot-model.slint";
+import { SlotDetails } from "slot-details.slint";
+
+component SlotAction inherits SelectionSurface {
+    in property <string> caption;
+    in property <string> location;
+    in property <bool> available: true;
+    callback clicked();
+    callback reveal();
+    private property <bool> focused:hit.has-focus;
+    changed focused => {if (focused && Style.keyboard-nav) {root.reveal();}}
+    public function take-focus() { hit.focus(); }
+    height:27px; width:title.preferred-width + 12px; border-radius:5px; highlighted:hit.hover;
+    title := Label { text:root.caption; font-size:12px; horizontal-alignment:center;
+        color:Style.accent; opacity:root.available ? 1 : 0.48;
+    }
+    hit := Hit { available:root.available; name:root.location + " · " + root.caption; act => {root.clicked();} }
+}
+
+component PairControl inherits Rectangle {
+    in property <Receiver> device;
+    in property <bool> menu-open;
+    callback pair(string);
+    callback pick-target(length,length);
+    in property <int> focus-request;
+    in property <bool> focus-picker;
+    private property <bool> available:!device.command-busy && (device.pairing || device.paired < device.slots.length);
+    private property <bool> split:!device.first-free-only && !device.pairing && device.paired < device.slots.length;
+    changed focus-request => {
+        if (root.available) {
+            if (root.focus-picker && root.split) {picker.focus();} else {main.focus();}
+        }
+    }
+    height:28px; width:caption.preferred-width + (split ? 42px : 26px);
+    border-radius:8px; background:available ? Style.accent : Style.rail;
+    Rectangle {x:0px; width:parent.width - (root.split ? 25px : 0px); height:parent.height;
+        border-top-left-radius:8px; border-bottom-left-radius:8px;
+        border-top-right-radius:root.split ? 0px : 8px; border-bottom-right-radius:root.split ? 0px : 8px;
+        background:main.hover || main.down ? Style.ink.with-alpha(main.down ? 20% : 9%) : transparent;
+        caption := Label {text:root.device.pairing ? @tr("Stop pairing") : root.device.paired == root.device.slots.length ? @tr("All slots paired") : @tr("Pair a device");
+            font-size:12px; font-weight:600; horizontal-alignment:center; color:root.available ? Style.panel : Style.muted;}
+        main := Hit {available:root.available; name:Words.dongle(root.device.letter) + " · " + caption.text;
+            act => {root.pair(root.device.pairing ? "stop" : "start");}}
+        if main.has-focus && Style.keyboard-nav: Rectangle {x:2px; y:2px; width:parent.width - 4px; height:parent.height - 4px;
+            border-radius:5px; border-width:1px; border-color:Style.panel;}
+    }
+    Rectangle {visible:root.split; x:parent.width - self.width; width:25px; height:parent.height;
+        border-top-right-radius:8px; border-bottom-right-radius:8px;
+        background:root.menu-open || picker.hover || picker.down ? Style.ink.with-alpha(picker.down ? 20% : 9%) : transparent;
+        Rectangle {x:0px; width:1px; height:16px; background:Style.panel.with-alpha(44%);}
+        Chevron {width:9px; height:9px; ink:Style.panel; expanded:root.menu-open; down-when-closed:true;}
+        picker := Hit {available:root.available && root.split; name:Words.dongle(root.device.letter) + " · " + @tr("workbench" => "选择配对槽位");
+            act => {root.pick-target(self.absolute-position.x + self.width,self.absolute-position.y + self.height);}}
+        if picker.has-focus && Style.keyboard-nav: Rectangle {x:2px; y:2px; width:parent.width - 4px; height:parent.height - 4px;
+            border-radius:5px; border-width:1px; border-color:Style.panel;}
+    }
+}
+
+export component SlotHeader inherits Rectangle {
+    in property <Receiver> device;
+    in property <bool> read-only;
+    in property <bool> menu-open;
+    callback pair(string);
+    callback pick-target(length,length);
+    callback unpair-all();
+    private property <int> pair-focus;
+    private property <int> bulk-focus;
+    private property <bool> focus-picker;
+    public function focus-pair(picker:bool) { root.focus-picker=picker; root.pair-focus += 1; }
+    public function focus-bulk() {
+        if (!root.device.pairing && !root.read-only && !root.device.command-busy && root.device.bulk-count > 0 && root.device.bulk-signature != "") {
+            root.bulk-focus += 1;
+        } else {root.focus-pair(false);}
+    }
+    private property <bool> two-lines: root.width < identity.preferred-width + controls.preferred-width + 40px;
+    height:two-lines ? 82px : 51px;
+    identity := HorizontalLayout {
+        x:14px; y:0px; width:self.preferred-width; height:root.two-lines ? 41px : root.height; spacing:10px; cross-axis-alignment:center;
+        Image { width:44px; height:36px; source:root.device.pcb-art ? @image-url("assets/firmware-d.svg") : @image-url("assets/receiver.svg"); image-fit:contain; }
+        Label {text:Words.dongle(root.device.letter); font-size:17px; font-weight:700;}
+        Muted {text:root.device.board;}
+        Mono {text:root.device.serial; color:Style.accent; font-size:12px;}
+    }
+    controls := HorizontalLayout {
+        x:root.two-lines ? 14px : root.width - self.width - 14px; y:root.two-lines ? 40px : 0px;
+        height:root.two-lines ? 37px : root.height; width:self.preferred-width; spacing:8px; cross-axis-alignment:center;
+        Muted {text:@tr("workbench" => "{} / {} 已配对",root.device.paired,root.device.slots.length);}
+        if root.width >= 650px: HorizontalLayout {spacing:3px;
+            for row in root.device.slots: Rectangle {width:5px;
+                Rectangle {width:5px; height:10px; border-radius:1px; border-width:1px; border-color:Style.line;
+                    background:row.online ? Style.online : row.paired ? Style.muted : Style.rail;}
+            }
+        }
+        Label {text:"●  USB " + @tr("Connected"); font-size:12px; color:Style.online;}
+        if !root.read-only: PairControl {
+            device:root.device; menu-open:root.menu-open; focus-request:root.pair-focus; focus-picker:root.focus-picker;
+            pair(action) => {root.pair(action);} pick-target(right,bottom) => {root.pick-target(right,bottom);}
+        }
+        if !root.read-only && !root.device.pairing: SlotAction {caption:@tr("Unpair all devices");
+            private property <int> focus-request:root.bulk-focus;
+            changed focus-request => {if (self.available) {self.take-focus();}}
+            location:Words.dongle(root.device.letter); available:!root.device.command-busy && root.device.bulk-count > 0 && root.device.bulk-signature != "";
+            clicked => {root.unpair-all();}
+        }
+    }
+}
+
+component ManagedRow inherits Rectangle {
+    in property <SlotRow> record;
+    in property <Receiver> device;
+    in property <bool> headings;
+    in property <bool> read-only;
+    in property <bool> active;
+    in property <bool> initial-open;
+    in property <color> ink;
+    in property <int> focus-request;
+    in property <string> focus-action;
+    in property <bool> returning;
+    changed returning => {if (returning) {root.expanded=true; details.focus-link(); root.reveal(true);}}
+    in property <length> tools-width;
+    callback operation(string);
+    callback open-details();
+    callback reveal(bool);
+    private property <bool> toggle-focused:toggle.has-focus;
+    changed toggle-focused => {if (toggle-focused && Style.keyboard-nav) {root.reveal(false);}}
+    private property <bool> expanded:initial-open;
+    private property <string> identity:device.session-key + "/" + record.pair-id;
+    changed identity => {root.expanded = root.initial-open;}
+    changed initial-open => {root.expanded = root.initial-open;}
+    changed focus-request => {
+        if (root.focus-request > 0 && root.active) {
+            if (root.focus-action == "more" && more.available) {more.take-focus();}
+            else if (root.focus-action == "replace" && replace.available) {replace.take-focus();}
+            else if (root.focus-action == "forget" && forget.available) {forget.take-focus();}
+            else if (root.record.paired) {toggle.focus();}
+        }
+    }
+    private property <string> location:Words.dongle(device.letter) + " · " + @tr("Slot {}",record.label);
+    private property <bool> occupied:!headings && record.paired;
+    private property <bool> can-operate:active && !read-only && !device.command-busy && !device.pairing;
+    private property <length> line-height:headings ? 31px : 32px;
+    private property <length> tool-x:self.width - tools-width;
+    private property <length> rate-x:tool-x - self.width * 0.09;
+    private property <length> loss-x:rate-x - self.width * 0.07;
+    private property <length> signal-x:loss-x - self.width * 0.09;
+    private property <length> status-x:signal-x - self.width * 0.07;
+    private property <length> serial-x:status-x - self.width * 0.18;
+    height:line-height + fold.height;
+    base := Rectangle {
+        y:0px; height:root.line-height;
+        background:root.occupied && root.expanded ? root.ink.mix(Style.panel,7%) : transparent;
+        Rectangle {x:2px; width:46px; height:parent.height;
+            Mono {x:5px; width:root.headings ? parent.width - 5px : 19px; text:root.headings ? @tr("Slot") : root.record.label; color:root.headings ? Style.muted : Style.accent; font-size:12px;}
+            if root.occupied: Chevron {x:25px; width:8px; height:8px; expanded:root.expanded; ink:Style.accent;}
+            toggle := Hit {available:root.active && root.occupied; name:root.location + " · " + @tr("Details");
+                accessible-checkable:true; accessible-checked:root.expanded; act => {root.expanded = !root.expanded;}}
+        }
+        Label {x:55px; width:root.serial-x - self.x - 6px; font-size:root.occupied ? 13px : 12px;
+            text:root.headings ? @tr("Device") : root.record.device;
+            color:root.occupied ? Style.ink : Style.muted; font-weight:root.occupied ? 500 : 400;
+        }
+        Mono {x:root.serial-x; width:root.status-x - self.x - 4px; font-size:12px; color:Style.muted;
+            text:root.headings ? @tr("Device serial") : root.record.serial == "" || root.record.serial == "—" ? root.record.pair-id : root.record.serial;}
+        Rectangle {x:root.status-x; width:root.signal-x - self.x - 3px;
+            if root.occupied: Rectangle {x:0px; width:6px; height:6px; border-radius:3px; background:root.record.online ? Style.online : Style.muted;}
+            Muted {x:root.headings ? 0px : 10px; width:parent.width - self.x; text:root.headings ? @tr("Status") : root.record.online ? @tr("Online") : @tr("Offline"); color:root.record.online ? Style.online : Style.muted;}
+        }
+        Rectangle {x:root.signal-x; width:root.loss-x - self.x;
+            if root.occupied && root.record.online && root.record.signal-bars > 0: Rectangle {x:0px; width:12px; height:11px;
+                for n in 4: Rectangle {x:n*3px; y:parent.height - self.height; width:2px; height:(4 + n*2)*1px; background:n < root.record.signal-bars ? Style.online : Style.line;}
+            }
+            Mono {x:root.occupied && root.record.online && root.record.signal-bars > 0 ? 16px : 0px; width:parent.width - self.x; font-size:12px; color:root.headings ? Style.muted : Style.ink;
+                text:root.headings ? @tr("Signal") + " dBm" : root.record.online ? root.record.signal : "—";}
+        }
+        Mono {x:root.loss-x; width:root.rate-x - self.x; font-size:12px; color:root.headings ? Style.muted : Style.ink; text:root.headings ? @tr("Loss") + " %" : root.record.online ? root.record.loss : "—";}
+        Mono {x:root.rate-x; width:root.tool-x - self.x; font-size:12px; color:root.headings ? Style.muted : Style.ink; text:root.headings ? @tr("Data") + " kB/s" : root.record.online ? root.record.rate : "—";}
+        if root.headings && !root.read-only: Muted {x:root.tool-x; text:@tr("Actions");}
+        HorizontalLayout {
+            visible:root.occupied && !root.read-only; x:root.tool-x; width:root.tools-width; alignment:space-between; padding-right:3px;
+            replace := SlotAction {caption:@tr("Replace"); location:root.location; available:root.occupied && root.can-operate && !root.device.first-free-only;
+                reveal => {root.reveal(true);} clicked => {root.operation("replace");}}
+            forget := SlotAction {caption:@tr("Unpair device"); location:root.location; available:root.occupied && root.can-operate;
+                reveal => {root.reveal(true);} clicked => {root.operation("forget");}}
+            Rectangle {width:1px; Rectangle {width:1px; height:18px; background:Style.line;}}
+            more := SlotAction {caption:@tr("More"); location:root.location; available:root.occupied && root.active && !root.read-only;
+                reveal => {root.reveal(true);} clicked => {root.operation("more");}}
+        }
+    }
+    fold := Rectangle {
+        y:root.line-height; height:root.occupied && root.expanded ? details.height : 0px; clip:true;
+        animate height {duration:Style.travel ? Style.feedback : 0ms; easing:ease-out;}
+        details := SlotDetails {y:0px; width:parent.width; record:root.record; ink:root.ink; active:root.active && root.expanded;
+            details => {root.open-details();}}
+    }
+    if !root.headings: Rule {y:parent.height - self.height;}
+}
+
+export component SlotTable inherits Rectangle {
+    in property <Receiver> device;
+    in property <bool> active;
+    in property <bool> read-only;
+    in property <bool> expand-first;
+    in property <bool> show-empty;
+    in property <float> empty-progress;
+    in property <int> focus-request;
+    in property <int> focus-slot;
+    in property <string> focus-action;
+    in property <int> return-slot:-1;
+    in property <color> ink;
+    callback operation(int,string);
+    callback open-details(int);
+    // Keep the column headings, occupied rows and empty-slot actions on one scroll surface.
+    measure := Muted {visible:false; text:@tr("Replace") + @tr("Unpair device") + @tr("More");}
+    private property <length> tools-width:read-only ? 4px : max(129px, measure.preferred-width + 47px);
+    private property <length> table-width:max(root.width, 625px + root.tools-width);
+    function reveal-column(right:bool) {
+        if (root.table-width > root.width) {scroll.content-x = right ? scroll.visible-width - scroll.content-width : 0px;}
+    }
+    height:rows.preferred-height + (root.table-width > root.width ? 16px : 0px);
+    scroll := ScrollView {
+        width:root.width; height:root.height; vertical-scrollbar-policy:always-off;
+        horizontal-scrollbar-policy:root.table-width > root.width ? always-on : always-off;
+        content-width:root.table-width; content-height:rows.preferred-height;
+        rows := VerticalLayout {
+            width:root.table-width; height:self.preferred-height;
+            ManagedRow {headings:true; tools-width:root.tools-width; read-only:root.read-only;}
+            for row[i] in root.device.slots: VerticalLayout {
+                if row.paired: ManagedRow {record:row; device:root.device; active:root.active;
+                    tools-width:root.tools-width; ink:root.ink; read-only:root.read-only;
+                    focus-request:i == root.focus-slot ? root.focus-request : 0; focus-action:root.focus-action;
+                    returning:root.active && i == root.return-slot; open-details => {root.open-details(i);}
+                    reveal(right) => {root.reveal-column(right);}
+                    initial-open:root.expand-first && i == root.device.first-paired; operation(kind) => {root.operation(i,kind);}}
+            }
+            if root.device.paired == 0: Rectangle {height:34px; Muted {x:7px; width:parent.width - 14px; text:@tr("No paired devices");}}
+            for row[i] in root.device.slots: Rectangle {
+                visible:!row.paired && self.height > 0px; height:row.paired ? 0px : 29px * root.empty-progress; clip:true;
+                if !row.paired: Rectangle {y:0px; height:29px;
+                    private property <bool> waiting:root.device.pairing && root.device.pair-target == i;
+                    background:waiting ? root.ink.mix(Style.panel,7%) : transparent;
+                    Mono {x:7px; width:39px; text:row.label; color:Style.muted; font-size:12px;}
+                    Muted {x:55px; text:parent.waiting ? @tr("workbench" => "等待设备配对") : @tr("Empty slot · not paired");}
+                    if !root.read-only: SlotAction {x:parent.width - root.tools-width; caption:@tr("Pair into this slot"); location:Words.dongle(root.device.letter) + " · " + @tr("Slot {}",row.label);
+                        available:root.active && root.show-empty && !root.device.command-busy && !root.device.first-free-only && !root.device.pairing;
+                        reveal => {root.reveal-column(true);} clicked => {root.operation(i,"pair-slot");}}
+                    Rule {y:parent.height - self.height;}
+                }
+            }
+        }
+    }
+}
