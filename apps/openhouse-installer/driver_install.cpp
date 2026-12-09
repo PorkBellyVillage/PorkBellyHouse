@@ -470,7 +470,7 @@ MonadoCheck InstalledMonadoCheck() {
 
 void InstallDriver(const fs::path& steamvr, const InstallOptions& options, const std::function<void(const std::string&)>& log) {
   const Paths p = MakePaths(steamvr);
-  const fs::path here = ExeDirectory();
+  const fs::path here = options.packageRoot.empty() ? ExeDirectory() : options.packageRoot;
   const fs::path ours = here / kDriverFile;
   std::error_code ec;
   if (!fs::exists(ours, ec)) throw std::runtime_error("The package's driver is missing (" + Utf8(ours) + "). Extract the whole package and run the installer from there.");
@@ -539,7 +539,8 @@ void InstallDriver(const fs::path& steamvr, const InstallOptions& options, const
     // The menu entries' apps and logos: a repair from this package puts them back too.
     for (const char* app : {"doorman-dongle-manager", "openhouse-updater", "openhouse-basestations"})
       if (const fs::path m = tools / (std::string(app) + kExe); fs::exists(m, ec)) {
-        try { CopyOver(m, saved / "apps" / m.filename()); } catch (const std::exception&) {}   // a copy is only for repairs
+        try { CopyOver(m, saved / "apps" / m.filename()); }
+        catch (const std::exception&) { if (!options.workbench.empty()) throw; }
       }
     if (fs::is_directory(tools / "icons", ec)) {
       fs::create_directories(saved / "apps" / "icons", ec);
@@ -553,6 +554,23 @@ void InstallDriver(const fs::path& steamvr, const InstallOptions& options, const
     log("Kept the package for repairs");
   }
   RemoveFile(p.data / (std::string("openhouse-installer") + kExe));  // where 1.0.4 test builds kept it
+  if (!options.workbench.empty()) {
+    const auto vrOverlay = std::string("pbh-vr-overlay") + kExe;
+    CopyOver(tools / vrOverlay, p.data / vrOverlay);
+    if (fs::weakly_canonical(tools) != fs::weakly_canonical(saved / "apps"))
+      CopyOver(tools / vrOverlay, saved / "apps" / vrOverlay);
+#ifdef _WIN32
+    constexpr auto crt = "vcruntime140.dll";
+    CopyOver(tools / crt, p.data / crt);
+    if (fs::weakly_canonical(here) != fs::weakly_canonical(saved)) {
+      CopyOver(here / crt, saved / crt);
+      CopyOver(tools / crt, saved / "apps" / crt);
+    }
+#endif
+    for (const auto& dir : {p.data, saved})
+      if (!WriteFileAtomic(dir / "pbh-workbench-path.txt", Utf8(options.workbench)))
+        throw std::runtime_error("Could not save the workbench location");
+  }
   const fs::path overlay = tools / (std::string("openhouse-overlay") + kExe);
   if (fs::exists(overlay, ec)) {
     const fs::path installed = p.data / overlay.filename();
@@ -594,6 +612,7 @@ void InstallDriver(const fs::path& steamvr, const InstallOptions& options, const
     try {
       CopyOver(m, p.data / m.filename());
     } catch (const std::exception& e) {
+      if (!options.workbench.empty()) throw;
       log(std::string("Dongle manager not updated (is it open?): ") + e.what());
     }
     if (fs::exists(p.data / m.filename(), ec)) shortcuts.push_back({"doorman-dongle-manager", "Doorman Dongle Manager", "Doorman Dongle pairing, channels and firmware", p.data / m.filename(), icon("dongle-manager.png"), {}});
@@ -603,6 +622,7 @@ void InstallDriver(const fs::path& steamvr, const InstallOptions& options, const
     try {
       CopyOver(b, p.data / b.filename());
     } catch (const std::exception& e) {
+      if (!options.workbench.empty()) throw;
       log(std::string("Base station helper not updated (is it running?): ") + e.what());
     }
   }
@@ -612,6 +632,7 @@ void InstallDriver(const fs::path& steamvr, const InstallOptions& options, const
     try {
       CopyOver(u, p.data / u.filename());
     } catch (const std::exception& e) {
+      if (!options.workbench.empty()) throw;
       log(std::string("Firmware updater not updated (is it open?): ") + e.what());
     }
     if (fs::exists(p.data / u.filename(), ec))
@@ -645,8 +666,23 @@ void InstallDriver(const fs::path& steamvr, const InstallOptions& options, const
   }
 #endif
   // SteamVR's firmware Update button on a device opens openhouse://update-dongles: the saved installer.
-  if (!InstallUrlHandler(saved / (std::string("openhouse-installer") + kExe))) log("SteamVR's Update button won't open the updater");
-  if (const std::string failed = InstallShortcuts(shortcuts); !failed.empty()) log("Menu entries not added: " + failed);
+  const bool unified = !options.workbench.empty();
+  if (unified) {
+    std::erase_if(shortcuts, [](const Shortcut& s) { return !s.hidden; });
+    Shortcut desktop{"openhouse", "PorkBellyHouse", "PorkBellyHouse device workbench", options.workbench, icon("porkbellyhouse.svg"), {}};
+#ifndef _WIN32
+    desktop.xrPlugin = options.monadoCheck == MonadoCheck::Envision;
+#endif
+    shortcuts.push_back(desktop);
+  }
+  if (!InstallUrlHandler(unified ? options.workbench : saved / (std::string("openhouse-installer") + kExe))) {
+    if (unified) throw std::runtime_error("Could not register the workbench firmware link");
+    log("SteamVR's Update button won't open the updater");
+  }
+  if (const std::string failed = InstallShortcuts(shortcuts); !failed.empty()) {
+    if (unified) throw std::runtime_error("Menu entry not added: " + failed);
+    log("Menu entries not added: " + failed);
+  }
   else if (!shortcuts.empty()) log("Added the apps to the menu");
 #ifndef _WIN32
   if (envisionHadWindow && EnableEnvisionPlugin(OldShortcutFile("openhouse"), false)) EnableEnvisionPlugin(ShortcutFile("openhouse"), true);
@@ -687,6 +723,8 @@ void UninstallDriver(const fs::path& steamvr, const std::function<void(const std
       throw std::runtime_error("SteamVR's own driver isn't kept next to openhouse's (" + Utf8(p.backup.filename()) +
                                "). Verify SteamVR's files in Steam (Properties > Installed Files) to get it back.");
     const std::string stock = Contents(p.backup);
+    if (stock.empty() || stock.find(kMarker) != std::string::npos)
+      throw std::runtime_error("The backup is not an original SteamVR driver. Verify SteamVR files in Steam.");
     CopyOver(p.backup, p.target);
     // Checked before the backup goes: it's the only copy of SteamVR's driver.
     if (Contents(p.target) != stock)
@@ -714,11 +752,12 @@ void UninstallDriver(const fs::path& steamvr, const std::function<void(const std
 #endif
   Try(log, "Menu entries not removed", [&] { RemoveShortcuts(); });
   Try(log, "Link handler not removed", [&] { RemoveUrlHandler(); });
+  if (fs::is_regular_file(p.data / "pbh-workbench-path.txt", ec)) RemoveFile(p.data / "vcruntime140.dll");
   // Only the files the installer put there: the folder also holds the user's recordings.
   for (const char* name : {"update-checker", "update-checker.exe", "update-checker.vrmanifest", "openhouse-installer", "openhouse-installer.exe", "openhouse-overlay",
                            "openhouse-overlay.exe", "openhouse-overlay.vrmanifest", "openhouse-monado-watch", "doorman-dongle-manager",
                            "doorman-dongle-manager.exe", "openhouse-updater", "openhouse-updater.exe", "openhouse-basestations",
-                           "openhouse-basestations.exe", kBleLibrary})
+                           "openhouse-basestations.exe", "pbh-vr-overlay", "pbh-vr-overlay.exe", "pbh-workbench-path.txt", kBleLibrary})
     RemoveFile(p.data / name);
   fs::remove_all(p.data / "icons", ec);
   fs::remove_all(p.data / "package", ec);

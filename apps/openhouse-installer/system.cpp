@@ -211,7 +211,7 @@ namespace {
 #ifdef _WIN32
 const wchar_t* kHosts[] = {L"steam.exe", L"steamwebhelper.exe", L"vrserver.exe", L"vrmonitor.exe", L"vrcompositor.exe",
                            L"vrdashboard.exe", L"vrwebhelper.exe", L"vrstartup.exe", L"vrservice.exe", L"monado-service.exe",
-                           L"openhouse-overlay.exe", L"update-checker.exe", L"openhouse-check.exe"};
+                           L"openhouse-overlay.exe", L"pbh-vr-overlay.exe", L"update-checker.exe", L"openhouse-check.exe"};
 std::vector<std::pair<DWORD, std::string>> Hosts() {
   std::vector<std::pair<DWORD, std::string>> found;
   HANDLE snap = CreateToolhelp32Snapshot(TH32CS_SNAPPROCESS, 0);
@@ -225,7 +225,7 @@ std::vector<std::pair<DWORD, std::string>> Hosts() {
   return found;
 }
 #else
-const char* kHosts[] = {"vrserver", "vrmonitor", "vrcompositor", "vrdashboard", "vrwebhelper", "vrstartup", "monado-service", "wivrn-server"};
+const char* kHosts[] = {"vrserver", "vrmonitor", "vrcompositor", "vrdashboard", "vrwebhelper", "vrstartup", "monado-service", "wivrn-server", "pbh-vr-overlay"};
 std::vector<std::pair<int, std::string>> Hosts() {
   std::vector<std::pair<int, std::string>> found;
   DIR* d = opendir("/proc");

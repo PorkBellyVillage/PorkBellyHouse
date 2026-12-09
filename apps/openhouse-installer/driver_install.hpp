@@ -39,6 +39,8 @@ enum class MonadoCheck {
 };
 struct InstallOptions {
   MonadoCheck monadoCheck = MonadoCheck::None;
+  fs::path packageRoot;  // optional offline repair source; empty uses the installer directory
+  fs::path workbench;    // stable desktop entry of a unified distribution
 };
 // Both throw std::runtime_error with a message for the user; `log` gets each step.
 void InstallDriver(const fs::path& steamvr, const InstallOptions& options, const std::function<void(const std::string&)>& log);
