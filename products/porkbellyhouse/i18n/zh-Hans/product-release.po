@@ -1,0 +1,72 @@
+msgid ""
+msgstr ""
+"Content-Type: text/plain; charset=UTF-8\n"
+
+msgid "Driver version"
+msgstr "驱动版本"
+
+msgid "Workbench updates"
+msgstr "工作台更新"
+
+msgid "Stable channel"
+msgstr "稳定版"
+
+msgid "View and filter events from the current driver session."
+msgstr "查看和筛选当前驱动会话的日志。"
+
+msgid "Open runtime log"
+msgstr "打开运行日志"
+
+msgid "Download update"
+msgstr "下载更新"
+
+msgid "Restart workbench"
+msgstr "重启工作台"
+
+msgid "Checking…"
+msgstr "正在检查…"
+
+msgid "Downloading…"
+msgstr "正在下载…"
+
+msgid "Check for updates"
+msgstr "检查更新"
+
+msgid "No newer stable release is available."
+msgstr "没有可用的更高版本。"
+
+msgid "Version {} is available."
+msgstr "发现新版本 {}。"
+
+msgid "Restart after the current job finishes."
+msgstr "当前作业结束后即可重启。"
+
+msgid "The update is ready for the next launch."
+msgstr "更新已就绪，下次启动时生效。"
+
+msgid "Open the full release package to install this update."
+msgstr "请从完整发行包打开工作台以安装更新。"
+
+msgid "Update failed. {}"
+msgstr "更新失败。{}"
+
+msgid "Cannot reach the product release service"
+msgstr "无法连接工作台更新服务。"
+
+msgid "No matching update package in the product release"
+msgstr "该版本缺少适用于当前平台的更新包。"
+
+msgid "Missing release SHA-256"
+msgstr "更新服务未提供校验值。"
+
+msgid "Update download failed"
+msgstr "下载未完成，请重试。"
+
+msgid "Update version, size or checksum mismatch"
+msgstr "更新包的版本、大小或校验值不符。"
+
+msgid "Another product update is running"
+msgstr "另一项工作台更新正在进行。"
+
+msgid "The package does not match this workbench"
+msgstr "更新包与当前工作台不兼容。"
