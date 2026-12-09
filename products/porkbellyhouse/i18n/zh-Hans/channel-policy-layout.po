@@ -1,0 +1,82 @@
+msgid ""
+msgstr ""
+"Language: zh-Hans\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+
+msgid "Occupancy"
+msgstr "占用率"
+
+msgid "Base allows"
+msgstr "基础允许"
+
+msgid "Active {active} / allocated {home} · policy allows {allowed} / 16"
+msgstr "工作 {active} / 分配 {home} · 策略允许 {allowed} / 16"
+
+msgid "Rolling window about {seconds} s"
+msgstr "滚动窗口约 {seconds} 秒"
+
+msgid "Tuning locked"
+msgstr "已锁定"
+
+msgid "{paused} automatically paused, {events} times this session"
+msgstr "自适应暂停 {paused} 个，本次会话 {events} 次"
+
+msgid "Available hops"
+msgstr "可用"
+
+msgid "Shared by automatic mode"
+msgstr "自动模式共用"
+
+msgid "Outline"
+msgstr "描边"
+
+msgid "{} MHz readings"
+msgstr "{} MHz 读数"
+
+msgid "Outside"
+msgstr "区外"
+
+msgid "Loss cutoff"
+msgstr "丢包门槛"
+
+msgid "Reset receiver statistics"
+msgstr "重置本机统计"
+
+msgid "Block high-loss frequencies"
+msgstr "屏蔽高丢包频点"
+
+msgid "Outside Wi-Fi 1/6/11"
+msgstr "不在 Wi-Fi 1 / 6 / 11 频段"
+
+msgid "Hop index"
+msgstr "跳频位"
+
+msgid "Operating state"
+msgstr "工作状态"
+
+msgid "Mean / peak"
+msgstr "均值 / 峰值"
+
+msgid "Automatic pauses"
+msgstr "自动暂停"
+
+msgid "{events} times / {seconds} s"
+msgstr "{events} 次 / {seconds} 秒"
+
+msgid "Last scan congestion / occupancy"
+msgstr "上次扫描拥塞 / 占用"
+
+msgid "Peak / average RSSI"
+msgstr "峰值 / 平均 RSSI"
+
+msgid "Allow selection"
+msgstr "允许所选"
+
+msgid "Block selection"
+msgstr "屏蔽所选"
+
+msgid "Bar height: 2-second loss · line: rolling peak · range: 0–30%"
+msgstr "柱高为 2 秒丢包，横线为滚动峰值 · 纵轴 0–30%"
+
+msgid "The strip shows congestion, the outline marks the current frequency, and a dot marks a past automatic pause."
+msgstr "顶部色带为拥塞等级，蓝框为当前频点，圆点表示曾自动暂停。"

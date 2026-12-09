@@ -1,0 +1,77 @@
+import { Style, Label, Muted, Hit, Chevron, SelectionSurface } from "design.slint";
+import { ToolButton } from "receiver-tools.slint";
+
+export global ToolMenus {
+    pure callback selection([ToolButton]) -> string;
+    callback show([ToolButton], length, length);
+    in-out property <string> anchor;
+}
+
+export component SectionTabs inherits Rectangle {
+    in property <[ToolButton]> choices;
+    in property <bool> compact;
+    callback trigger(string);
+    preferred-width:items.preferred-width + 8px;height:44px;
+    background:Style.well;border-radius:11px;clip:true;
+    Flickable{x:4px;y:4px;width:parent.width - 8px;height:36px;
+        content-width:max(self.width,items.preferred-width);content-height:self.height;interactive:self.content-width>self.width;
+        items:=HorizontalLayout{x:0px;y:0px;height:36px;spacing:3px;alignment:start;
+            for i in root.choices.length:entry:=Rectangle{
+                property <ToolButton> choice:root.choices[i];
+                private property <float> selection:choice.selected?1:0;
+                private property <float> hover:hit.hover?1:0;
+                animate selection,hover{duration:Style.feedback;easing:cubic-bezier(0.2,0,0.2,1);}
+                width:caption.preferred-width+(root.compact?14px:26px);height:36px;border-radius:8px;
+                background:Style.accent.mix(Style.selected,12%).with-alpha(max(self.selection,self.hover*0.55));
+                border-width:1px;border-color:Style.accent.with-alpha(self.selection);
+                caption:=Label{text:entry.choice.caption;horizontal-alignment:center;font-size:root.compact?12px:13px;font-weight:550;
+                    color:Style.accent.mix(Style.ink,entry.selection);}
+                hit:=Hit{name:entry.choice.caption;available:entry.choice.available;accessible-checkable:true;
+                    accessible-checked:entry.choice.selected;act=>{root.trigger(entry.choice.action);}}
+            }
+        }
+    }
+}
+
+export component ToolSelect inherits HorizontalLayout {
+    in property <[ToolButton]> choices;
+    in property <string> label;
+    in property <string> caption: ToolMenus.selection(choices);
+    preferred-height: 30px; horizontal-stretch: 0; spacing: 5px;
+    if root.label!="": Muted { text: root.label; horizontal-stretch: 0; }
+    field := Rectangle {
+        min-width: current.preferred-width + 34px; horizontal-stretch: 0; height: 32px; border-radius: 7px;
+        private property <float> highlight:box.hover || (root.choices.length>0 && ToolMenus.anchor==root.choices[0].action) ? 1 : 0;
+        animate highlight {duration:Style.feedback;}
+        background:Style.accent.mix(Style.selected.mix(Style.panel,highlight),box.activation * 0.12);
+        border-width: 1px; border-color: Style.line;
+        current := Label { x: 9px; width: parent.width - 31px; font-size: 12px; font-weight: 550; text: root.caption; }
+        Chevron { x: parent.width - 17px; width: 8px; height: 8px; down-when-closed: true;
+            expanded: root.choices.length>0 && ToolMenus.anchor==root.choices[0].action; }
+        box := Hit { name: root.label+" "+root.caption; available: root.choices.length>0;
+            act => { ToolMenus.show(root.choices,field.absolute-position.x + field.width,field.absolute-position.y + field.height); } }
+    }
+}
+
+export component ToolTabs inherits Rectangle {
+    in property <[ToolButton]> choices;
+    in property <bool> underline;
+    callback trigger(string);
+    background: root.underline ? transparent : Style.rail;
+    min-width: items.preferred-width; height: 31px; border-radius: 7px; horizontal-stretch: 0;
+    items := HorizontalLayout { spacing: 2px; padding: root.underline ? 0px : 2px; alignment: start;
+        for i in root.choices.length: entry:=Rectangle {
+            property <ToolButton> tab:root.choices[i];
+            private property <float> selection:tab.selected?1:0;
+            private property <float> hover:area.hover?1:0;
+            animate selection,hover {duration:Style.feedback;easing:ease-out;}
+            min-width: title.preferred-width + 16px; border-radius:root.underline?0px:5px;
+            background:Style.accent.mix(Style.selected,area.activation * 0.18).with-alpha(max(root.underline?0:selection,hover*0.55,area.activation*0.35));
+            border-width:1phx;border-color:Style.line.with-alpha(root.underline?0:selection);
+            title := Label { horizontal-alignment: center; text: tab.caption; font-size: 12px;
+                color:Style.accent.mix(Style.muted,entry.selection);font-weight:550; }
+            if root.underline: Rectangle { height: 1phx; y: parent.height - self.height; background: Style.accent.with-alpha(entry.selection); }
+            area := Hit { name: tab.caption; available: tab.available; act=>{root.trigger(tab.action);} }
+        }
+    }
+}

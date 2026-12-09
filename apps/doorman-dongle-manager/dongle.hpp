@@ -102,6 +102,9 @@ struct SlotState {
   uint32_t radio = 0;        // its radio firmware while it's on ('X'), 0 unknown
   uint32_t storedRadio = 0;  // what the dongle remembers for it, off too (cmd 0x38, firmware 0x002C+), 0 unknown
   std::deque<float> lossHistory, rssiHistory, kbpsHistory;
+  // Same clock and indices as the three histories. Bit 0 = online, bit 1 = measured loss.
+  std::deque<uint8_t> sampleFlags;
+  double radioSampleAt = 0; // Monotonic time of the last completed statistics interval, including a failed read.
 };
 
 struct DongleState {
@@ -172,6 +175,7 @@ struct DongleState {
   std::array<uint8_t, kHops> hopLossPeak{};
   std::array<uint16_t, kHops> hopLossCount{};
   int hopLossSamples = 0;
+  double hopLossAt = 0;  // Monotonic time of the last successful channel read with active slots.
   // Firmware adaptive-hopping auto-drop tracking (in-home channels paused by dongle).
   std::array<uint16_t, kHops> hopAutoDropCount{};
   std::array<uint16_t, kHops> hopAutoDropSec{};
@@ -202,6 +206,7 @@ struct DongleState {
   int scanPasses = 0;
   int scanProgress = 0;              // non-zero while a multi-pass RF scan is running
   int scanTotal = 0;
+  int scanRetry = 0;                 // retry number for the current frequency block
   // firmware with timing modes and repeaters (it answers 0x3F), asked again after a reset
   bool extras = false;
   // timing mode (0x2D, read with the link timing above)
@@ -260,11 +265,12 @@ class Dongle {
   using Done = std::function<void(bool ok, const std::string& message)>;
   // replace (firmware 0x003C+): with every slot's device on, the device being paired replaces the one connected last
   // (the dongle turns it off once the new one is there) instead of being paired as a spare.
-  void Pair(int seconds, int slot, Done done, bool replace = false);  // slot -1: the first free one
+  void Pair(int seconds, int slot, Done done, bool replace = false, bool requireFree = false, std::string expectedPair = {});  // slot -1: the first free one
   void StopPairing(Done done);
-  void Forget(int slot, Done done);             // -1: every slot
-  void PowerOff(int slot, Done done);           // host command 0x9f "off!" through the radio
-  void Identify(int slot, Done done);           // read its config over the radio for its name
+  void Forget(int slot, Done done, std::string expectedPair = {},
+              std::vector<std::string> expectedSlots = {}, std::vector<std::string> expectedList = {}); // -1: every pairing, including spares
+  void PowerOff(int slot, Done done, std::string expectedPair = {});  // host command 0x9f "off!" through the radio
+  void Identify(int slot, Done done, std::string expectedPair = {});  // read its config over the radio for its name
   // Read unnamed devices' configs by itself (off while the driver runs: it names them).
   void SetAutoIdentify(bool on) { autoIdentify_ = on; }
   void SetHub(const std::string& hub, int port);   // where it sits on a NekoVR receiver (DongleManager's scan)
@@ -291,7 +297,7 @@ class Dongle {
   void UpdateRadio(int slot, std::string image, uint32_t version, std::function<void(float)> progress, Done done);
   void SetNickname(int slot, const std::string& name);
   // Stores the name on the dongle (firmware with names): it goes wherever the dongle goes.
-  void SetName(int slot, std::string name, Done done);
+  void SetName(int slot, std::string name, Done done, std::string expectedPair = {});
   // The pairing list (firmware 0x003B+): read every 15 s, every 2 s while the page showing it calls WantPairedList
   // each frame. Forgetting one frees its slot; a name set here follows the device to whatever slot it takes.
   void WantPairedList() { wantList_ = true; }
@@ -325,7 +331,8 @@ class Dongle {
   void OpenNextStream();
   void Close();
   bool Command(uint8_t cmd, const uint8_t* args, size_t n, Reply* reply, int timeoutMs = 300);
-  bool RunOneScanSweep(std::vector<uint8_t>* sweep);
+  bool CheckSlot(int slot, const std::string& expectedPair, bool online, const Done& done);
+  bool RunOneScanSweep(std::vector<uint8_t>* sweep, int attempts = 1, double deadline = 0);
   void ReadPending(int timeoutMs);
   void OnReport(const uint8_t* r, int n);
   void OnFrame(int slot, const uint8_t* f, int n);
@@ -398,6 +405,7 @@ class Dongle {
   double nextLive_ = 0, nextSlow_ = 0, nextStats_ = 0, nextList_ = 0;
   std::atomic<bool> wantList_{false};
   void PollPairedList(double now);
+  bool ReadPairedList(std::vector<PairedDevice>& list, int& max);
   // timing mode
   std::atomic<int> keepMode_{-2};             // -2: the UI hasn't said yet
   double nextTiming_ = 0, confirmUntil_ = 0;
@@ -439,6 +447,8 @@ class DongleManager {
  public:
   DongleManager();
   ~DongleManager();
+  // Called after destruction before handing USB to a separate firmware writer.
+  static void AwaitHidRelease();
   void Poll(double now);
   const std::vector<std::shared_ptr<Dongle>>& Dongles() const { return dongles_; }
 

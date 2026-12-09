@@ -44,6 +44,16 @@ void Push(std::deque<float>& h, float v) {
   while (h.size() > size_t(kHistory)) h.pop_front();
 }
 
+void PushRadioSample(SlotState& s, bool measured, double observedAt) {
+  s.radioSampleAt = observedAt;
+  const bool online = measured && s.active;
+  Push(s.lossHistory, online ? float(std::max(0.0, s.lossPercent)) : 0.f);
+  Push(s.rssiHistory, online ? float(s.rssiDongle) : -100.f);
+  Push(s.kbpsHistory, online ? float(s.kBytesPerSec) : 0.f);
+  s.sampleFlags.push_back(online ? (s.lossPercent >= 0 ? 3 : 1) : 0);
+  if (s.sampleFlags.size() > size_t(kHistory)) s.sampleFlags.pop_front();
+}
+
 // A model name for the UI, from the device's config.
 std::string ModelName(const nlohmann::json& j) {
   const std::string model = j.value("model_number", std::string());
@@ -95,7 +105,7 @@ void Dongle::SetNickname(int slot, const std::string& name) {
   if (slot >= 0 && slot < kSlots) state_.slots[slot].nickname = name;
 }
 
-void Dongle::SetName(int slot, std::string name, Done done) {
+void Dongle::SetName(int slot, std::string name, Done done, std::string expectedPair) {
   // Cut to what the dongle keeps, on a character boundary (UTF-8).
   int fw;
   { std::lock_guard lock(mutex_); fw = state_.firmware; }
@@ -105,11 +115,17 @@ void Dongle::SetName(int slot, std::string name, Done done) {
     name.resize(n);
   }
   Queue([=, this] {
+    if (!expectedPair.empty() && !CheckSlot(slot, expectedPair, false, done)) return;
     uint8_t a[2 + kNameMax] = {uint8_t(slot), uint8_t(name.size())};
     std::memcpy(a + 2, name.data(), name.size());
     Reply r;
     const bool ok = Command(kSetName, a, 2 + name.size(), &r) && r.status == 0;
-    if (ok) { std::lock_guard lock(mutex_); state_.slots[slot].nickname = name; }
+    if (ok) {
+      std::lock_guard lock(mutex_);
+      if (expectedPair.empty()) state_.slots[slot].nickname = name;
+      // The next GET_NAME supplies the verified UTF-8 value.
+      state_.slots[slot].nameRead = false;
+    }
     if (done) done(ok, ok ? TR("Name saved on the dongle") : TR("the dongle didn't take the name"));
   });
 }
@@ -356,7 +372,12 @@ void Dongle::Poll(double now) {
         auto& s = state_.slots[i];
         const uint8_t* e = r.data.data() + (i - first) * 10;
         const std::string id = e[0] ? Hex(e + 2, 8) : std::string();
-        if (id != s.pairId) { s.pairId = id; s.id = {}; s.nickname.clear(); s.nameRead = false; identTried_[i] = 0; configTried_[i] = 0; configNext_[i] = 0; }
+        if (id != s.pairId) {
+          s.pairId = id; s.id = {}; s.nickname.clear(); s.nameRead = false;
+          identTried_[i] = 0; configTried_[i] = 0; configNext_[i] = 0;
+          s.lossHistory.clear(); s.rssiHistory.clear(); s.kbpsHistory.clear(); s.sampleFlags.clear(); s.radioSampleAt = 0;
+          counters_[i].have = false;
+        }
         if (!id.empty() && s.id.serial.empty())
           for (const auto& [k, v] : known_)
             if (k == id) s.id = v;
@@ -418,6 +439,7 @@ void Dongle::Poll(double now) {
       state_.hopAutoDropNow = autoDropNow;
       bool anyActive = false;
       for (const auto& s : state_.slots) anyActive |= s.active;
+      state_.hopLossAt = anyActive ? Now() : 0;
       if (anyActive) {
         chHistory_.push_back({state_.channelMask, state_.hopLoss});
         while (chHistory_.size() > 60) chHistory_.pop_front();
@@ -556,7 +578,11 @@ void Dongle::Poll(double now) {
 void Dongle::PollStats(int slot, double now) {
   Reply r, c;
   const uint8_t a = uint8_t(slot);
-  if (!Command(kStats, &a, 1, &r)) return;
+  if (!Command(kStats, &a, 1, &r)) {
+    std::lock_guard lock(mutex_);
+    PushRadioSample(state_.slots[slot], false, now);
+    return;
+  }
   const bool codec = Command(kCodec, &a, 1, &c);
   uint32_t v[15];
   std::memcpy(v, r.data.data(), sizeof v);
@@ -585,9 +611,7 @@ void Dongle::PollStats(int slot, double now) {
     s.lightPerSec = double(k.light - k.light0) / dt;
     s.inputPerSec = double(k.input - k.input0) / dt;
     if (!s.active) s.pollsPerSec = s.framesPerSec = s.kBytesPerSec = s.airKBytesPerSec = s.imuHz = s.lightPerSec = 0;
-    Push(s.lossHistory, s.active ? float(std::max(0.0, s.lossPercent)) : 0.f);
-    Push(s.rssiHistory, s.active ? float(s.rssiDongle) : -100.f);
-    Push(s.kbpsHistory, float(s.kBytesPerSec));
+    PushRadioSample(s, true, now);
   }
   s.deviceMissed = int(v[12]);
   s.deviceCrc = int(v[13]);
@@ -934,8 +958,46 @@ void Dongle::Run() {
 
 // ---- actions ----
 
-void Dongle::Pair(int seconds, int slot, Done done, bool replace) {
+bool Dongle::CheckSlot(int slot, const std::string& expectedPair, bool online, const Done& done) {
+  const uint8_t first = slot >= 6 ? 6 : 0;
+  Reply current;
+  if (slot < 0 || slot >= kSlots || !Command(kSlotsCmd, &first, 1, &current)) {
+    if (done) done(false, TR("the dongle didn't answer"));
+    return false;
+  }
+  const auto* entry = current.data.data() + (slot - first) * 10;
+  const auto pair = entry[0] ? Hex(entry + 2, 8) : std::string();
+  if ((current.data[60] & 1) || expectedPair != pair || (online && !entry[1])) {
+    if (done) done(false, "slot changed");
+    return false;
+  }
+  return true;
+}
+
+void Dongle::Pair(int seconds, int slot, Done done, bool replace, bool requireFree, std::string expectedPair) {
   Queue([=, this] {
+    if (!expectedPair.empty() && !CheckSlot(slot, expectedPair, false, done)) return;
+    if (requireFree) {
+      const int count = std::clamp(Snapshot().slotCount, 0, kSlots);
+      bool available = false;
+      for (int start = 0; start < count; start += 6) {
+        if (slot >= 0 && (slot < start || slot >= start + 6)) continue;
+        const auto first = uint8_t(start);
+        Reply slots;
+        if (!Command(kSlotsCmd, &first, 1, &slots)) {
+          if (done) done(false, TR("the dongle didn't answer"));
+          return;
+        }
+        if (slots.data[60] & 1) break;
+        for (int i = start; i < std::min(start + 6, count); ++i)
+          if ((slot == -1 || slot == i) && !slots.data[(i - start) * 10]) available = true;
+        if (available) break;
+      }
+      if (!available) {
+        if (done) done(false, "slot changed");
+        return;
+      }
+    }
     const uint8_t a[4] = {uint8_t(std::clamp(seconds, 0, 255)), uint8_t(slot >= 0 && slot < kSlots ? slot + 1 : 0), 0,
                           uint8_t(replace ? 1 : 0)};
     Reply r;
@@ -969,14 +1031,22 @@ void Dongle::PollPairedList(double now) {
   if (fw < 0x003B || now < nextList_) return;
   nextList_ = now + (wantList_.exchange(false) ? 2.0 : 15.0);
   std::vector<PairedDevice> list;
-  int max = 0, count = -1;
+  int max = 0;
+  const bool complete = ReadPairedList(list, max);
+  std::lock_guard lock(mutex_);
+  state_.pairList = complete;
+  if (complete) { state_.pairMax = max; state_.pairedList = std::move(list); }
+}
+
+bool Dongle::ReadPairedList(std::vector<PairedDevice>& list, int& max) {
+  int count = -1;
   Reply r;
-  for (int i = 0; i < 64 && (count < 0 || int(list.size()) < count); ++i) {
+  for (int i = 0; i < 64 && (i == 0 || (i < max && int(list.size()) < count)); ++i) {
     const uint8_t arg = uint8_t(i);
-    if (!Command(kListEntry, &arg, 1, &r) || r.status != 0) return;   // a half list: shown next time
+    if (!Command(kListEntry, &arg, 1, &r)) return false;
     const uint8_t* d = r.data.data();
+    if (d[0] == 0 || d[0] > 64 || d[1] > d[0] || (i && (max != d[0] || count != d[1]))) return false;
     max = d[0]; count = d[1];
-    if (i >= max) break;
     if (!d[2]) continue;
     PairedDevice p;
     p.index = i; p.slot = d[3] < kSlots ? d[3] : -1; p.on = d[4] != 0;
@@ -984,8 +1054,7 @@ void Dongle::PollPairedList(double now) {
     p.name.assign(reinterpret_cast<const char*>(d + 18), std::min<size_t>(d[17], 43));
     list.push_back(std::move(p));
   }
-  std::lock_guard lock(mutex_);
-  state_.pairList = true; state_.pairMax = max; state_.pairedList = std::move(list);
+  return int(list.size()) == count;
 }
 
 void Dongle::ForgetPaired(int index, Done done) {
@@ -1022,24 +1091,67 @@ void Dongle::RenamePaired(int index, std::string name, Done done) {
   });
 }
 
-void Dongle::Forget(int slot, Done done) {
+void Dongle::Forget(int slot, Done done, std::string expectedPair, std::vector<std::string> expectedSlots,
+                    std::vector<std::string> expectedList) {
   Queue([=, this] {
+    if (!expectedSlots.empty()) {
+      const auto current = Snapshot();
+      if (slot != -1 || int(expectedSlots.size()) != current.slotCount) {
+        if (done) done(false, "slot changed");
+        return;
+      }
+      if (current.firmware >= 0x003B) {
+        int max = 0;
+        std::vector<PairedDevice> entries;
+        if (!ReadPairedList(entries,max)) {
+          if (done) done(false, TR("the dongle didn't answer"));
+          return;
+        }
+        std::vector<std::string> ids;
+        for (const auto& entry : entries) ids.push_back(entry.pairId);
+        std::sort(ids.begin(),ids.end());
+        if (ids != expectedList) {
+          if (done) done(false, "slot changed");
+          return;
+        }
+      }
+      // Read each slot page immediately before the receiver-wide forget.
+      for (size_t start = 0; start < expectedSlots.size(); start += 6) {
+        const auto first = uint8_t(start);
+        Reply slots;
+        if (!Command(kSlotsCmd,&first,1,&slots)) {
+          if (done) done(false, TR("the dongle didn't answer"));
+          return;
+        }
+        for (size_t i = start; i < std::min(start + 6,expectedSlots.size()); ++i) {
+          const auto* entry = slots.data.data() + (i - start) * 10;
+          if ((slots.data[60] & 1) || expectedSlots[i] != (entry[0] ? Hex(entry + 2,8) : std::string())) {
+            if (done) done(false, "slot changed");
+            return;
+          }
+        }
+      }
+    }
+    if (!expectedPair.empty() && !CheckSlot(slot, expectedPair, false, done)) return;
     const uint8_t a = slot < 0 ? 0xFF : uint8_t(slot);
     const bool ok = Command(kForget, &a, 1, nullptr);
+    nextSlow_ = nextLive_ = nextList_ = 0;
     if (done) done(ok, ok ? (slot < 0 ? TR("Every slot unpaired") : lh::i18n::Fmt(TR("Slot %d unpaired"), slot)) : TR("the dongle didn't answer"));
   });
 }
 
-void Dongle::PowerOff(int slot, Done done) {
+void Dongle::PowerOff(int slot, Done done, std::string expectedPair) {
   Queue([=, this] {
+    if (!expectedPair.empty() && !CheckSlot(slot, expectedPair, true, done)) return;
     const uint8_t a[2 + 7] = {uint8_t(slot), 7, 'P', 0x9f, 4, 'o', 'f', 'f', '!'};
     const bool ok = Command(kDown, a, sizeof a, nullptr);
     if (done) done(ok, ok ? lh::i18n::Fmt(TR("Power off sent to slot %d"), slot) : TR("the dongle didn't answer"));
   });
 }
 
-void Dongle::Identify(int slot, Done done) {
+void Dongle::Identify(int slot, Done done, std::string expectedPair) {
   Queue([=, this] {
+    if (!expectedPair.empty() && !CheckSlot(slot, expectedPair, true, done)) return;
     std::string json, error;
     const auto read = [&](uint8_t* data, size_t size) -> int {
       return FeatureRead(slot, data, size) ? int(size) : -1;
@@ -1051,6 +1163,7 @@ void Dongle::Identify(int slot, Done done) {
     id.serial = j.is_object() ? j.value("device_serial_number", std::string()) : std::string();
     id.model = j.is_object() ? ModelName(j) : std::string();
     id.source = "config";
+    if (!expectedPair.empty() && !CheckSlot(slot, expectedPair, true, done)) return;
     {
       std::lock_guard lock(mutex_);
       auto& s = state_.slots[slot];
@@ -1060,11 +1173,20 @@ void Dongle::Identify(int slot, Done done) {
   });
 }
 
-bool Dongle::RunOneScanSweep(std::vector<uint8_t>* sweep) {
+bool Dongle::RunOneScanSweep(std::vector<uint8_t>* sweep, int attempts, double deadline) {
   sweep->clear();
   for (uint8_t first : {uint8_t(0), uint8_t(60)}) {  // 60 channels a request: 2400..2480 MHz in two
     Reply r;
-    if (!Command(kScan, &first, 1, &r, 1500)) return false;
+    for (int attempt = 1; ; ++attempt) {
+      if (stop_ || !alive_ || (deadline && Now() >= deadline)) return false;
+      if (Command(kScan, &first, 1, &r, 1500)) break;
+      if (attempt >= attempts || stop_ || !alive_) return false;
+      { std::lock_guard lock(mutex_); state_.scanRetry = attempt; }
+      // A delayed HID reply must not discard the other half or add a partial sweep.
+      const double resume = Now() + 0.08 * attempt;
+      while (!stop_ && alive_ && Now() < resume) ReadPending(10);
+    }
+    if (attempts > 1) { std::lock_guard lock(mutex_); state_.scanRetry = 0; }
     sweep->insert(sweep->end(), r.data.begin(), r.data.begin() + 60);
   }
   sweep->resize(kScanBins);
@@ -1188,12 +1310,20 @@ void Dongle::Scan(Done done, int passes) {
       std::lock_guard lock(mutex_);
       state_.scanProgress = 0;
       state_.scanTotal = passes;
+      state_.scanRetry = 0;
+      state_.scanPasses = 0;
+      state_.scanTime = 0;
+      state_.scan.clear();
+      state_.scanAvg.clear();
+      state_.scanBusyPct.clear();
+      state_.scanPeakHold = false;
     }
     bool ok = true;
     int completed = 0;
+    const double deadline = Now() + 75;
     for (int p = 0; p < passes && !stop_; ++p) {
       std::vector<uint8_t> sweep;
-      if (!RunOneScanSweep(&sweep)) { ok = false; break; }
+      if (!RunOneScanSweep(&sweep, 4, deadline)) { ok = false; break; }
       for (size_t i = 0; i < kScanBins; ++i) {
         if (sweep[i] == 0xFF) continue;
         if (peak[i] == 0xFF || sweep[i] < peak[i]) peak[i] = sweep[i];
@@ -1232,6 +1362,7 @@ void Dongle::Scan(Done done, int passes) {
       std::lock_guard lock(mutex_);
       state_.scanProgress = 0;
       state_.scanTotal = 0;
+      state_.scanRetry = 0;
     }
     if (done) {
       std::string msg = "Band scanned";
@@ -1240,7 +1371,7 @@ void Dongle::Scan(Done done, int passes) {
         std::snprintf(buf, sizeof buf, "Deep RF scan done (%d passes)", completed);
         msg = buf;
       }
-      done(ok && completed > 0, (ok && completed > 0) ? msg : "the dongle didn't answer the scan");
+      done(ok && completed == passes, (ok && completed == passes) ? msg : "the dongle didn't answer the scan");
     }
   });
 }
@@ -1301,6 +1432,7 @@ void Dongle::ResetChannelStats() {
     state_.hopLossPeak = {};
     state_.hopLossCount = {};
     state_.hopLossSamples = 0;
+    state_.hopLossAt = 0;
     state_.hopAutoDropCount = {};
     state_.hopAutoDropSec = {};
     state_.hopAutoDropTotalEvents = 0;
@@ -1502,6 +1634,10 @@ DongleManager::~DongleManager() {
   if (g_dropping == 0) hid_exit();
 }
 
+void DongleManager::AwaitHidRelease() {
+  while (g_dropping > 0) std::this_thread::sleep_for(std::chrono::milliseconds(20));
+}
+
 void DongleManager::Scan() {
   while (!stop_) {
     std::vector<Found> found;
@@ -1534,6 +1670,15 @@ void DongleManager::Poll(double) {
     if (!foundFresh_) return;
     foundFresh_ = false;
     found = found_;
+  }
+  // A failed open has no live HID handle to report its subsequent unplug.
+  // Retain the error while enumeration still sees it, and retire it once gone.
+  for (auto it = dongles_.begin(); it != dongles_.end();) {
+    if (!(*it)->Alive() && std::none_of(found.begin(), found.end(),
+        [&](const Found& f) { return f.serial == (*it)->Serial(); })) {
+      DropLater(std::move(*it));
+      it = dongles_.erase(it);
+    } else ++it;
   }
   for (const auto& f : found) {
     bool have = false;

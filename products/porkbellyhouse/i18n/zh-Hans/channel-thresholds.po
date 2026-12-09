@@ -1,0 +1,55 @@
+msgid ""
+msgstr ""
+"Language: zh-Hans\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+
+msgid "Global thresholds · firmware 0x0034 and later"
+msgstr "全局阈值 · 支持 0x0034 及以上固件"
+
+msgid "Shared by all receivers that support threshold adjustment."
+msgstr "参数由所有支持调参的接收器共用。"
+
+msgid "Lock allowed channels and pause automatic exclusion"
+msgstr "锁定允许信道，暂停固件自动剔除"
+
+msgid "Use a clean-channel baseline (25th percentile, median by default)"
+msgstr "使用清洁信道基线（第 25 百分位，默认中位数）"
+
+msgid "Loss threshold above baseline"
+msgstr "剔除阈值"
+
+msgid "Percentage points above the loss baseline"
+msgstr "高出基线的丢包百分点"
+
+msgid "Firmware chooses 8 / 4 by default. Choose 3–16 manually."
+msgstr "默认由固件选择 8 / 4，手动可选 3–16 个信道"
+
+msgid "Pause exclusions at this threshold to distinguish occlusion from interference."
+msgstr "达到门槛时暂停剔除，避免将遮挡误判为干扰"
+
+msgid "Restore default thresholds"
+msgstr "恢复默认阈值"
+
+msgid "Default 8 / 4"
+msgstr "默认 8 / 4"
+
+msgid "Loss baseline"
+msgstr "基线"
+
+msgid "25th percentile"
+msgstr "第 25 百分位"
+
+msgid "Median loss"
+msgstr "中位数"
+
+msgid "Automatic exclusion"
+msgstr "自动剔除"
+
+msgid "Simulated device readback"
+msgstr "模拟设备回执"
+
+msgid "Device readback"
+msgstr "设备回读"
+
+msgid "Unsupported firmware"
+msgstr "固件不支持"

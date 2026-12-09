@@ -1,0 +1,813 @@
+import { TabContent, MotionFold, ContentTransition } from "content-transition.slint";
+import { Style, Panel, FramedPanel, FloatingPanel, HeadedPanel, Rule, Label, Muted, Mono, Action, Hit, TextAction, CheckMark, Checkbox, Chevron } from "design.slint";
+import { ToolBlock, ToolButton, ToolRow } from "receiver-tools.slint";
+import { ScrollSurface } from "table-scroll.slint";
+export struct HopCell {
+    mhz:int, busy:float, state:string, state-name:string, allowed:bool, held:bool, changed:bool,
+    current-loss:float, peak-loss:float, grade:int, past-pause:bool, samples:int,
+    pick:string, toggle:string, loss-tag:string
+}
+export struct SpectrumBin { peak:float, mean:float, pick:string, hop:bool, working:bool, blocked:bool }
+export struct AdjustmentEntry { frequency:int, reason:string, allocation:string, readings:string, restoring:bool }
+export struct ChannelUnit {
+    serial:string, title:string, board:string, pcb:bool, index:int,
+    hops:[HopCell], bins:[SpectrumBin], mode-name:string, mode-controls:[ToolButton], mask-count:int,
+    include:ToolButton, adaptive:ToolButton, auto-note:string, loss-hint:string,
+    active-tuning:bool, desired-tuning:bool, tuning-state:string, status:string, summary:string, scan-status:string, scan-failed:bool,
+    scan-controls:[ToolButton], diag-modes:[ToolButton], diag-action:ToolButton, diag-status:string,
+    diag-live:bool, diag-report:bool, diag-note:string, copy-fallback:string, report-actions:[ToolButton], report-rows:[ToolRow],
+    readback:[ToolRow], firmware-label:string, threshold-read:bool, selected-scan:string, grades:string, loss-actions:[ToolButton], selected-loss:string,
+    has-occupancy:bool, has-scan:bool, averaged-scan:bool, overlap:bool, rf-control:ToolButton, diag-breakdown:string, readback-status:string, history-open:bool, auto-history:[AdjustmentEntry]
+}
+export global ChannelData {
+    in-out property <string> help-owner;
+    in-out property <int> help-return;
+    in-out property <int> tab;
+    in-out property <int> hop;
+    in-out property <int> bin;
+    in-out property <int> busy-max:60;
+    in-out property <bool> editing;
+    in-out property <bool> dirty;
+    in-out property <bool> editable;
+    in-out property <[ToolButton]> tabs;
+    in-out property <[ChannelUnit]> units;
+    in-out property <[HopCell]> global-mask;
+    in-out property <[ToolButton]> policy-commands;
+    in-out property <[ToolButton]> bulk;
+    in-out property <[ToolButton]> extra-commands;
+    in-out property <[ToolButton]> batch;
+    in-out property <[ToolButton]> batch-rf;
+    in-out property <bool> can-tune;
+    in-out property <bool> simulated;
+    in-out property <[ToolButton]> threshold-toggles;
+    in-out property <[ToolRow]> detail-rows;
+    in-out property <string> selected-hop-info;
+    in-out property <[ToolRow]> threshold-rows;
+    in-out property <string> preview;
+    in-out property <string> preview-detail;
+    in-out property <string> operations-state;
+    in-out property <string> operation-notice;
+    in-out property <string> overlap;
+    in-out property <bool> show-loss;
+    in-out property <bool> has-auto;
+    in-out property <bool> has-policy-notes;
+    public pure function color-for(i:int)->color {return mod(i,2)==0 ? Style.one : Style.two;}
+}
+
+import { ToolTabs, SectionTabs } from "tool-widgets.slint";
+component BarTitle inherits Rectangle {
+    in property <string> title; in property <string> info;
+    in property <bool> dot; in property <color> tone:Style.one;
+    height:45px;
+    HorizontalLayout{x:16px;y:(parent.height - self.height)/2;width:parent.width - 32px;height:36px;spacing:7px;
+        if root.dot:Rectangle{width:7px;height:36px;
+            Rectangle{width:7px;height:7px;border-radius:4px;background:root.tone;}}
+        Label{text:root.title;font-size:15px;font-weight:650;}
+        Rectangle{horizontal-stretch:1;}
+        if root.info!="": Muted{text:root.info;}
+        @children
+    }
+}
+component Btn inherits Action {
+    in property <ToolButton> item; callback run(string);
+    height:self.compact?28px:36px;caption-size:self.compact?12px:13px;caption-weight:550;
+    caption:item.caption; available:item.available; selected:item.selected; activated=>{root.run(root.item.action);}
+}
+component Chips inherits HorizontalLayout {
+    in property <[ToolButton]> items;callback run(string);height:36px;spacing:6px;alignment:start;
+    for b in items:Btn{item:b;run(id)=>{root.run(id);}}
+}
+component CheckAction inherits Checkbox {
+    in property <ToolButton> item;callback run(string);
+    available:item.available;checked:item.selected;caption:item.caption;toggle=>{root.run(root.item.action);}
+}
+component FreqPlot inherits Rectangle {
+    in property <ChannelUnit> unit;callback run(string);
+    height:131px;
+    private property <length> slug:min(144px,max(89px,self.width*0.24));
+    VerticalLayout{x:0px;y:11px;height:102px;width:root.slug - 23px;spacing:2px;alignment:center;
+        Image{width:68px;height:48px;source:root.unit.pcb?@image-url("assets/firmware-d.svg"):@image-url("assets/receiver.svg");}
+        HorizontalLayout{height:20px;spacing:5px;alignment:start;
+            Label{text:mod(root.unit.index,2)==0?"●":"◆";font-size:12px;color:ChannelData.color-for(root.unit.index);}
+            Label{text:root.unit.title;font-size:13px;font-weight:600;}
+        }
+        Muted{text:root.unit.board;font-size:11px;wrap:word-wrap;}
+    }
+    for value[i] in [ChannelData.busy-max,round(ChannelData.busy-max/2),0]:Mono{x:root.slug - 24px;y:5px + i*54px;width:21px;height:18px;text:value;color:Style.muted;font-size:10px;horizontal-alignment:right;}
+    plot:=Rectangle{x:root.slug;y:13px;width:parent.width - self.x;height:109px;clip:true;
+        for i in 3:Rectangle{y:i*(parent.height - 1px)/2;height:1px;background:Style.line;}
+        for h[k] in root.unit.hops:Rectangle{x:k*parent.width/16;width:parent.width/16;height:parent.height;background:k==ChannelData.hop?Style.accent.transparentize(0.90):transparent;
+            Rectangle{x:0px;width:1px;background:Style.line.transparentize(0.68);}
+        }
+        for h[k] in root.unit.hops:Rectangle{
+            x:k*parent.width/16;width:parent.width/16;height:parent.height;
+            private property <float> level:clamp(h.busy / max(1,ChannelData.busy-max),0,1);
+            private property <float> prev:clamp(root.unit.hops[max(0,k - 1)].busy / max(1,ChannelData.busy-max),0,1);
+            if h.busy>=0:Rectangle{x:0px;y:parent.height*(1-parent.level);width:parent.width;height:parent.height*parent.level;
+                background:@linear-gradient(180deg,ChannelData.color-for(root.unit.index).transparentize(0.42) 0%,ChannelData.color-for(root.unit.index).transparentize(0.92) 100%);}
+            if h.busy>=0:Rectangle{x:0px;y:(parent.height - 2px)*(1-parent.level);width:parent.width;height:2px;background:ChannelData.color-for(root.unit.index);}
+            if k>0 && h.busy>=0 && root.unit.hops[max(0,k - 1)].busy>=0:Rectangle{x:0px;y:(parent.height - 2px)*(1-max(parent.prev,parent.level));width:2px;height:abs(parent.prev - parent.level)*(parent.height - 2px)+2px;background:ChannelData.color-for(root.unit.index);}
+        }
+        Rectangle{x:ChannelData.hop*parent.width/16;width:parent.width/16;
+            for j in ceil(parent.height/6px):Rectangle{x:0px;y:j*6px;height:3px;width:1px;background:Style.accent.transparentize(0.32);}
+            for j in ceil(parent.height/6px):Rectangle{x:parent.width - 1px;y:j*6px;height:3px;width:1px;background:Style.accent.transparentize(0.32);}
+        }
+        if root.unit.hops[ChannelData.hop].busy>=0:Rectangle{
+            x:ChannelData.hop*parent.width/16+2px;y:2px;width:parent.width/16 - 4px;height:17px;border-radius:4px;
+            background:ChannelData.color-for(root.unit.index);Mono{text:round(root.unit.hops[ChannelData.hop].busy)+"%";horizontal-alignment:center;font-weight:700;color:Style.panel;font-size:10px;}
+        }
+        if !root.unit.has-occupancy:Muted{text:@tr("No scan samples");horizontal-alignment:center;}
+        for h[k] in root.unit.hops:Hit{x:k*parent.width/16;width:parent.width/16;height:parent.height;name:root.unit.title+" · "+h.mhz+" MHz";act=>{root.run(h.pick);}}
+    }
+    Rule{y:parent.height - 1px;}
+}
+component PolicyGlyph inherits Path {
+    in property <bool> allowed;
+    in property <bool> held;
+    in property <color> tone:Style.muted;
+    width:13px;height:13px;viewbox-width:16;viewbox-height:16;
+    commands:held?"M5 3 V13 M11 3 V13":allowed?"M2 9 L6 13 L14 3":"M4 4 L12 12 M12 4 L4 12";
+    stroke:tone;stroke-width:1.4px;
+}
+component PolicyLegend inherits HorizontalLayout {
+    in property <bool> pending;
+    spacing:4px;alignment:start;
+    Rectangle{width:12px;PolicyGlyph{allowed:true;}}
+    Muted{text:@tr("Allow");}
+    Rectangle{width:15px;PolicyGlyph{allowed:false;}}
+    Muted{text:@tr("Block");}
+    if root.pending:Rectangle{width:outlined.preferred-width + 13px;
+        Rectangle{x:5px;height:20px;width:parent.width - 5px;border-width:1px;border-color:Style.accent;border-radius:4px;
+            outlined:=Muted{text:@tr("Outline");horizontal-alignment:center;}}}
+    if root.pending:Muted{text:@tr("Pending changes");}
+    if !root.pending && ChannelData.has-auto:Rectangle{width:15px;PolicyGlyph{held:true;}}
+    if !root.pending && ChannelData.has-auto:Muted{text:@tr("Temporarily avoided");}
+}
+component MatrixLane inherits HorizontalLayout {
+    in property <string> name;in property <string> sub;in property <[HopCell]> cells;
+    in property <int> variant; // 0 frequencies, 1 occupancy, 2 rules, 3 operational state
+    in property <color> ink:Style.muted;
+    in property <bool> editable;in property <bool> checkable;in property <ToolButton> check;
+    in property <bool> policy;
+    in property <bool> global-rule;
+    in property <length> scroll-offset;
+    in property <string> marker;
+    in property <length> slug:128px;callback run(string);
+    height:policy ? (variant==0?44px:global-rule?54px:48px) : variant==0?35px:31px;spacing:0px;
+    Rectangle{width:root.slug;z:1;Rectangle{x:root.scroll-offset;width:root.slug;background:root.policy?Style.panel:transparent;
+        if root.policy:Rectangle{x:parent.width - 1px;width:1px;background:Style.line;}
+        if root.checkable:CheckMark{x:2px;y:9px;checked:root.check.selected;tone:Style.accent;}
+        if root.marker!="":Label{x:root.checkable?21px:3px;width:9px;height:root.sub==""?parent.height:20px;y:root.sub==""?0px:6px;text:root.marker;color:root.ink;font-size:11px;}
+        Label{x:(root.checkable?21px:3px)+(root.marker!=""?13px:0px);width:parent.width - self.x - 2px;height:root.sub==""?parent.height:20px;y:root.sub==""?0px:6px;
+            text:root.name;color:root.variant==0?Style.muted:Style.ink;font-size:12px;font-weight:root.variant==0?400:600;}
+        if root.sub!="":Muted{x:3px;y:24px;height:17px;width:parent.width - 6px;text:root.sub;font-size:11px;}
+        if root.checkable:Hit{name:root.check.caption;available:root.check.available;act=>{root.run(root.check.action);}}
+    }}
+    for k in root.cells.length:cell:=Rectangle{min-width:0px;preferred-width:1px;horizontal-stretch:1;
+        property <HopCell> h:root.cells[k];
+        private property <float> selected:k==ChannelData.hop?1:0;
+        private property <float> modified:h.changed?1:0;
+        private property <float> blocked:h.allowed?0:1;
+        animate selected,modified,blocked {duration:Style.feedback;easing:ease-out;}
+        background:Style.accent.with-alpha(0.09*selected);
+        Rectangle{x:2px;y:(parent.height - self.height)/2;width:parent.width - 4px;height:30px;border-radius:4px;
+            background:root.variant==2 && (root.editable || h.held)?(h.held && !root.editable?Style.two.transparentize(0.86):Style.selected.mix(Style.muted.transparentize(0.94),cell.modified)):transparent;
+            border-color:Style.accent.with-alpha(cell.modified);border-width:root.variant==2?1phx:0px;
+            if root.variant==2 && cell.blocked>0:hatch:=Rectangle{opacity:cell.blocked;x:1px;y:1px;width:parent.width - 2px;height:parent.height - 2px;clip:true;
+                for j in ceil((hatch.width + hatch.height)/8px):Path{x:j*8px - 28px;width:28px;height:28px;viewbox-width:28;viewbox-height:28;commands:"M0 28 L28 0";stroke:Style.muted.transparentize(0.74);stroke-width:1px;}
+            }
+        }
+        if root.variant==3 && h.state=="◆":Rectangle{width:min(23px,parent.width - 2px);height:23px;border-radius:6px;background:root.ink.transparentize(0.85);}
+        if root.variant==2:Rectangle{
+            glyph-change:=ContentTransition{selection:(h.held && !root.editable)?"held":h.allowed?"allow":"block";}
+            PolicyGlyph{held:h.held && !root.editable;allowed:h.allowed;tone:root.ink;opacity:0.45 + 0.55*glyph-change.progress;}
+        }
+        Mono{visible:root.variant!=2;height:root.variant==1?parent.height - 5px:parent.height;horizontal-alignment:center;
+            text:root.variant==0?h.mhz:root.variant==1?(h.busy<0?"—":round(h.busy)):root.variant==2?(h.held?"Ⅱ":h.allowed?"✓":"×"):h.state;
+            font-size:root.variant<=1?12px:15px;font-weight:k==ChannelData.hop?700:500;
+            color:root.variant==2 || root.variant==3?root.ink:Style.ink;}
+        if root.variant==1 && h.busy>=0:Rectangle{x:7px;y:parent.height - 14px;width:parent.width - 14px;height:4px;border-radius:2px;background:Style.line;
+            Rectangle{x:0px;width:parent.width*h.busy/100;height:parent.height;background:root.ink;border-radius:2px;}}
+        if root.variant==0 && k==ChannelData.hop:Rectangle{x:2px;y:parent.height - (root.policy?8px:2px);width:parent.width - 4px;height:2px;border-radius:1px;background:Style.accent;}
+        if root.variant==3 && k==ChannelData.hop:Rectangle{
+            for j in ceil(parent.height/6px):Rectangle{x:0px;y:j*6px;width:1px;height:3px;background:Style.accent.transparentize(0.35);}
+            for j in ceil(parent.height/6px):Rectangle{x:parent.width - 1px;y:j*6px;width:1px;height:3px;background:Style.accent.transparentize(0.35);}
+        }
+        Hit{name:root.name+" · "+h.mhz+" MHz";act=>{root.run(root.variant==2 && root.editable?h.toggle:h.pick);}}
+    }
+}
+component SpectrumCompare inherits Panel{
+    callback run(string);height:79px + 131px*ChannelData.units.length + 35px + 44px + 31px*ChannelData.units.length;
+    VerticalLayout{x:20px;y:7px;width:parent.width - 40px;spacing:0px;alignment:start;
+        HorizontalLayout{height:56px;spacing:8px;Rectangle{width:19px;Path{x:0px;width:19px;height:16px;viewbox-width:24;viewbox-height:20;commands:"M1 10 C4 10 4 4 7 4 C12 4 10 16 15 16 C19 16 18 10 23 10";stroke:Style.one;stroke-width:1.8px;}}Label{text:@tr("Spectrum comparison");font-size:18px;font-weight:700;}
+            Rectangle{horizontal-stretch:1;}Muted{text:@tr("Channel occupancy")+" · %";}}
+        for u in ChannelData.units:FreqPlot{unit:u;run(id)=>{root.run(id);}}
+        MatrixLane{name:@tr("Frequency")+" / MHz";cells:ChannelData.global-mask;variant:0;slug:min(144px,max(89px,self.width*0.24));run(id)=>{root.run(id);}}
+        Rule{}
+        HorizontalLayout{height:44px;Label{text:@tr("Hop distribution");font-weight:650;}
+            Rectangle{horizontal-stretch:1;}Muted{text:"◆ "+@tr("Current frequency")+"    ━ "+@tr("Active")+"    Ⅱ "+@tr("Paused")+"    · "+@tr("Outside allocation");font-size:10px;}}
+        for u in ChannelData.units:MatrixLane{name:u.title;marker:mod(u.index,2)==0?"●":"◆";ink:ChannelData.color-for(u.index);cells:u.hops;slug:min(144px,max(89px,self.width*0.24));variant:3;run(id)=>{root.run(id);}}
+    }
+}
+component Readout inherits Panel{
+    in property <bool> horizontal;
+    in property <bool> stack-devices;
+    callback run(string);
+    private property <int> columns:stack-devices?1:2;
+    private property <length> hero-width:horizontal?(stack-devices?max(125px,self.width*0.375):max(160px,self.width*0.286)):self.width;
+    private property <length> device-row-height:horizontal?max(77px,150px/max(1,ceil(ChannelData.units.length/root.columns))):(self.height - 250px)/max(1,ChannelData.units.length);
+    min-height:horizontal?max(150px,ceil(ChannelData.units.length/root.columns)*77px)+99px:252px + 77px*ChannelData.units.length;
+    Rectangle{x:0px;y:0px;width:root.hero-width;height:150px;border-top-left-radius:root.border-radius;border-top-right-radius:root.horizontal?0px:root.border-radius;
+        background:@linear-gradient(140deg,Style.hero 0%, Style.hero-end 100%);
+        Label{x:root.horizontal?12px:20px;y:root.horizontal && parent.width<170px?8px:21px;height:22px;text:@tr("Frequency readout");font-weight:600;color:Style.hero-ink;}
+        Mono{x:root.horizontal && parent.width<170px?12px:parent.width - 68px;y:root.horizontal && parent.width<170px?29px:21px;width:55px;height:20px;text:(ChannelData.hop<9?"0":"")+(ChannelData.hop + 1)+ " / 16";color:Style.hero-ink;font-size:12px;horizontal-alignment:root.horizontal && parent.width<170px?left:right;}
+        HorizontalLayout{x:20px;y:55px;height:46px;alignment:start;spacing:2px;
+            Label{text:ChannelData.global-mask[ChannelData.hop].mhz;font-family:"Segoe UI";font-size:40px;font-weight:600;letter-spacing:-2px;color:Style.hero-ink;}
+            Label{y:20px;height:20px;text:"MHz";color:Style.hero-ink;font-size:13px;}
+        }
+        HorizontalLayout{x:20px;y:107px;height:28px;alignment:start;spacing:5px;
+            Action{width:28px;compact:true;caption:"‹";available:ChannelData.hop>0;activated=>{root.run(ChannelData.global-mask[max(0,ChannelData.hop - 1)].pick);}}
+            Action{width:28px;compact:true;caption:"›";available:ChannelData.hop<15;activated=>{root.run(ChannelData.global-mask[min(15,ChannelData.hop+1)].pick);}}
+        }
+        if !root.horizontal:Rectangle{x:parent.width - 85px;y:79px;width:60px;height:60px;border-radius:30px;border-width:1px;border-color:Style.hero-ink.transparentize(0.70);
+            for j in 16:Path{width:60px;height:60px;viewbox-width:60;viewbox-height:60;
+                commands:"M"+(30+25*cos((203+j*20.88)*1deg))+" "+(30+25*sin((203+j*20.88)*1deg))+" L"+(30+(mod(j,5)==0?19:22)*cos((203+j*20.88)*1deg))+" "+(30+(mod(j,5)==0?19:22)*sin((203+j*20.88)*1deg));stroke:Style.hero-ink.transparentize(0.25);stroke-width:1px;}
+            Path{width:60px;height:60px;viewbox-width:60;viewbox-height:60;commands:"M30 30 L"+(30+19*cos((203+ChannelData.hop*20.88)*1deg))+" "+(30+19*sin((203+ChannelData.hop*20.88)*1deg));stroke:Style.hero-ink;stroke-width:1.7px;}
+        }
+    }
+    for u[i] in ChannelData.units:Rectangle{
+        x:root.horizontal?root.hero-width + (root.width - root.hero-width)*mod(i,root.columns)/root.columns + 10px:16px;
+        width:root.horizontal?(root.width - root.hero-width)/root.columns - 20px:parent.width - 32px;
+        y:root.horizontal?floor(i/root.columns)*root.device-row-height:150px+i*root.device-row-height;height:root.device-row-height;
+        HorizontalLayout{x:0px;y:parent.height/2 - (parent.width<211px?31px:20px);width:parent.width - 50px;height:21px;spacing:5px;alignment:start;
+            Label{text:mod(i,2)==0?"●":"◆";color:ChannelData.color-for(i);font-size:11px;}
+            Label{text:u.title;font-weight:600;font-size:12px;}
+            if parent.width>=161px:Mono{text:u.serial;font-size:10px;color:Style.muted;}
+        }
+        if parent.width<211px:Mono{x:0px;y:parent.height/2 - 9px;width:parent.width - 42px;height:16px;text:u.serial;font-size:10px;color:Style.muted;}
+        Mono{x:parent.width - 68px;y:parent.height/2 - 24px;width:68px;height:29px;text:u.hops[ChannelData.hop].busy>=0?round(u.hops[ChannelData.hop].busy)+"%":"—";
+            color:ChannelData.color-for(i);horizontal-alignment:right;font-family:"Segoe UI";font-size:root.horizontal && root.stack-devices?18px:23px;font-weight:600;}
+        Muted{x:0px;y:parent.height/2+4px;height:33px;wrap:word-wrap;text:u.status;font-size:11px;}
+        if !root.horizontal && i+1<ChannelData.units.length:Rule{y:parent.height - 1px;}
+    }
+    VerticalLayout{x:15px;y:parent.height - 95px;height:80px;width:parent.width - 30px;spacing:8px;alignment:start;
+        HorizontalLayout{height:36px;alignment:start;Action{caption-size:13px;caption-weight:550;available:ChannelData.editable;caption:@tr("Edit {} MHz policy", ChannelData.global-mask[ChannelData.hop].mhz);activated=>{root.run("[\"edit-frequency\",\"\",\"\"]");}}}
+        HorizontalLayout{height:36px;alignment:start;Action{caption-size:13px;caption-weight:550;caption:@tr("Band scan")+" ›";activated=>{root.run("[\"tab\",\"\",\"2\"]");}}}
+    }
+}
+component HelpButton inherits Rectangle {
+    in property <string> owner;
+    callback open();
+    property <int> return-sequence:ChannelData.help-return;
+    changed return-sequence => {if root.owner==ChannelData.help-owner {hit.focus();}}
+    width:24px;height:24px;
+    Rectangle {width:15px;height:15px;border-radius:7.5px;border-width:1phx;border-color:hit.hover?Style.accent:Style.muted;
+        background:hit.hover?Style.selected:transparent;
+        Label {text:"?";font-size:11px;font-weight:650;horizontal-alignment:center;color:hit.hover?Style.accent:Style.muted;}
+    }
+    hit:=Hit{name:@tr("How dynamic tuning works");act=>{ChannelData.help-owner=root.owner;root.open();}}
+}
+component HelpSection inherits VerticalLayout {
+    in property <string> title; in property <string> body;
+    spacing:3px;
+    Label {text:root.title; font-weight:650; wrap:word-wrap;}
+    Muted {text:root.body; font-size:13px; wrap:word-wrap;}
+}
+export component TuningHelpDialog inherits FloatingPanel {
+    in property <length> available-height; callback close();
+    public function enter-panel() {dismiss.take-focus();}
+    height:min(root.available-height,body.preferred-height+116px);
+    FocusScope {
+        key-pressed(e)=>{if e.text==Key.Tab {Style.keyboard-nav=true;dismiss.take-focus();return accept;}
+            if e.text==Key.PageDown || e.text==Key.PageUp {scroll.scroll-by-delta(0px,e.text==Key.PageDown?-scroll.height:scroll.height);return accept;} return reject;}
+        VerticalLayout {spacing:0px;
+            HorizontalLayout {height:54px;padding-left:22px;padding-right:22px;
+                Label{text:@tr("How dynamic tuning works");font-size:19px;font-weight:650;}}
+            Rule {}
+            scroll:=ScrollSurface {vertical-stretch:1; natural-height:body.preferred-height;
+                body:=VerticalLayout {width:root.width;height:self.preferred-height;padding:20px;spacing:14px;
+                    HelpSection {title:@tr("Compare each receiver's frequencies");body:@tr("Only fresh readings count. A hop is a candidate when loss exceeds its receiver's baseline by the configured margin (8 percentage points by default) in at least three of the last four readings, including the latest. Widespread loss suppresses loss-based exclusions.");}
+                    HelpSection {title:@tr("Use scans when link readings are unavailable");body:@tr("Repeated RF scans must show at least 65% occupancy and a local excess of 25 percentage points. A recent healthy link reading takes priority.");}
+                    HelpSection {title:@tr("Avoid gradually and check recovery");body:@tr("At most one frequency changes per receiver every 10 seconds. Recovery requires at least 30 seconds and four complete scans at or below 25% occupancy. Repeated interference extends the hold to a maximum of 4 minutes.");}
+                    HelpSection {title:@tr("Keep your channel allocation");body:@tr("Manual rules and the minimum channel count stay in force. Stopping tuning restores the frequencies temporarily changed by this session.");}
+                }
+            }
+            Rule {}
+            HorizontalLayout {height:60px;padding-right:20px;alignment:end;cross-axis-alignment:center;
+                dismiss:=Action {caption:@tr("Got it");primary:true;activated=>{root.close();}}}
+        }
+    }
+}
+component PolicyModes inherits Rectangle {
+    in property <ChannelUnit> unit;callback run(string);
+    min-width:0px;preferred-width:1px;horizontal-stretch:1;
+    private property <length> mode-offset:identity.preferred-width + 16px;
+    private property <bool> wrap-toggle:root.mode-offset + switches.min-width + toggle.min-width + 44px > root.width;
+    height:ChannelData.editing?(root.wrap-toggle?61px:34px):25px;
+    animate height {duration:Style.travel?Style.feedback:0ms;easing:ease-out;}
+    edit-phase:=ContentTransition{selection:ChannelData.editing?"edit":"view";}
+    opacity:0.55 + 0.45*edit-phase.progress;
+    identity:=HorizontalLayout{x:0px;y:0px;height:ChannelData.editing?34px:25px;spacing:5px;alignment:start;
+        Label{text:"●";color:ChannelData.color-for(root.unit.index);font-size:12px;}
+        Label{text:root.unit.title;font-size:13px;font-weight:600;}
+    }
+    if !ChannelData.editing:HorizontalLayout{x:root.mode-offset;height:25px;spacing:16px;alignment:start;
+        Label{text:root.unit.mode-name;font-weight:600;font-size:14px;}
+        HorizontalLayout{spacing:0px;cross-axis-alignment:center;
+            TextAction{caption:@tr("Dynamic tuning")+" · "+root.unit.tuning-state;available:root.unit.adaptive.available;
+                activated=>{root.run(root.unit.adaptive.action);}}
+            HelpButton {owner:"view/"+root.unit.serial;open=>{root.run("[\"tuning-help\",\"\",\"\"]");}}
+        }
+    }
+    switches:=ToolTabs{visible:ChannelData.editing;x:root.mode-offset;y:1px;width:self.min-width;choices:root.unit.mode-controls;trigger(a)=>{root.run(a);}}
+    toggle:=CheckAction{visible:ChannelData.editing;x:root.wrap-toggle?root.mode-offset:root.mode-offset + switches.width + 16px;y:root.wrap-toggle?35px:5px;
+        width:self.min-width;item:root.unit.adaptive;run(a)=>{root.run(a);}}
+    if ChannelData.editing:HelpButton{x:toggle.x+toggle.width+2px;y:toggle.y;owner:"edit/"+root.unit.serial;open=>{root.run("[\"tuning-help\",\"\",\"\"]");}}
+}
+component TuningHistory inherits FramedPanel {
+    in property <ChannelUnit> unit;
+    callback toggle();
+    border-radius:8px;
+    height:heading.height + fold.height;
+    heading:=Rectangle {x:0px;y:0px;width:root.width;height:summary.preferred-height;background:Style.rail;
+        summary:=VerticalLayout {width:parent.width;height:self.preferred-height;padding:10px;spacing:2px;
+            HorizontalLayout {height:28px;spacing:7px;cross-axis-alignment:center;
+                Rectangle {width:6px;height:6px;border-radius:3px;background:ChannelData.color-for(root.unit.index);}
+                Label {text:root.unit.title;font-size:13px;font-weight:650;horizontal-stretch:1;}
+                if root.unit.active-tuning || root.unit.auto-history.length>0:TextAction {
+                    caption:@tr("Recent adjustments") + (root.unit.auto-history.length>0?" · "+root.unit.auto-history.length:"");
+                    disclose:true;expanded:root.unit.history-open;activated=>{root.toggle();}}
+            }
+            if root.unit.auto-note!="":Muted {text:root.unit.auto-note;wrap:word-wrap;}
+        }
+    }
+    fold:=Rectangle {x:0px;y:heading.height;width:root.width;clip:true;
+        height:root.unit.history-open?entries.preferred-height:0px;
+        animate height {duration:Style.travel?Style.enter:0ms;easing:ease-out;}
+        entries:=VerticalLayout {width:parent.width;height:self.preferred-height;
+            if root.unit.auto-history.length==0:VerticalLayout {
+                Rule {}
+                HorizontalLayout {height:40px;padding-left:14px;Muted {text:@tr("No adjustments yet");}}
+            }
+            for entry in root.unit.auto-history:VerticalLayout {Rule {}
+                VerticalLayout {padding-left:14px;padding-right:14px;padding-top:8px;padding-bottom:8px;spacing:3px;
+                    HorizontalLayout {spacing:10px;cross-axis-alignment:center;
+                        Mono {text:entry.frequency+" MHz";font-weight:650;color:entry.restoring?Style.online:ChannelData.color-for(root.unit.index);}
+                        Label {text:entry.reason;horizontal-stretch:1;wrap:word-wrap;font-size:12px;}
+                        Muted {text:@tr("Available hops")+"  "+entry.allocation;font-size:11px;}
+                    }
+                    Muted {text:entry.readings;wrap:word-wrap;font-size:11px;}
+                }
+            }
+        }
+    }
+}
+component PolicyPanel inherits HeadedPanel {
+    header-height:58px;
+    callback run(string);height:stack.preferred-height+2px;
+    edit-phase:=ContentTransition{selection:ChannelData.editing?"edit":"view";}
+    stack:=VerticalLayout{x:1px;y:1px;width:parent.width - 2px;spacing:0px;alignment:start;
+        BarTitle{height:57px;opacity:0.55 + 0.45*edit-phase.progress;title:ChannelData.editing?@tr("Edit channel policy"):@tr("Channel policy");
+            for i in ChannelData.policy-commands.length:Btn{item:ChannelData.policy-commands[i];primary:i+1==ChannelData.policy-commands.length;run(a)=>{root.run(a);}}}
+        VerticalLayout{padding-left:15px;padding-right:15px;padding-top:12px;padding-bottom:ChannelData.editing?19px:11px;spacing:7px;
+            Muted{height:17px;text:@tr("Policy mode");}
+            for n in ceil(ChannelData.units.length / (root.width>750px?2:1)):HorizontalLayout{spacing:18px;
+                for j in min(root.width>750px?2:1,ChannelData.units.length - n*(root.width>750px?2:1)):PolicyModes{
+                    unit:ChannelData.units[n*(root.width>750px?2:1)+j];run(a)=>{root.run(a);}}
+            }
+            if ChannelData.editing:Muted{text:@tr("Dynamic tuning temporarily avoids persistent interference within the allowed channels.");wrap:word-wrap;}
+            if ChannelData.has-policy-notes:VerticalLayout{spacing:6px;
+                for u in ChannelData.units:VerticalLayout{
+                    if u.active-tuning || u.auto-note!="" || u.auto-history.length>0:TuningHistory{
+                        unit:u;toggle=>{root.run("[\"toggle-modes\",\""+u.serial+"\",\"\"]");}}
+                }
+            }
+        }
+        Rule{}
+        matrix:=ScrollSurface{minimum-content-width:790px;natural-height:44px+54px+96px*ChannelData.units.length+14px;height:self.natural-height+(self.width<790px?10px:0px);
+            VerticalLayout{x:8px;y:4px;width:matrix.content-width - 16px;spacing:0px;
+                MatrixLane{policy:true;scroll-offset:-matrix.content-x;name:@tr("Frequency");sub:"MHz";cells:ChannelData.global-mask;variant:0;run(a)=>{root.run(a);}}
+                for u in ChannelData.units:MatrixLane{policy:true;scroll-offset:-matrix.content-x;name:u.title;marker:"●";sub:@tr("Occupancy")+" / %";ink:ChannelData.color-for(u.index);cells:u.hops;variant:1;run(a)=>{root.run(a);}}
+                Rule{}
+                MatrixLane{policy:true;scroll-offset:-matrix.content-x;global-rule:true;name:@tr("Global defaults");sub:@tr("Shared by automatic mode");cells:ChannelData.global-mask;editable:ChannelData.editing;variant:2;run(a)=>{root.run(a);}}
+                for u in ChannelData.units:MatrixLane{policy:true;scroll-offset:-matrix.content-x;name:u.title;marker:"●";sub:(ChannelData.editing?@tr("Base allows"):@tr("Available hops"))+" "+u.mask-count+" / 16";ink:ChannelData.color-for(u.index);cells:u.hops;variant:2;
+                    editable:ChannelData.editing && u.include.available;checkable:ChannelData.editing;check:u.include;run(a)=>{root.run(a);}}
+            }
+        }
+        Rule{}
+        MotionFold{expanded:ChannelData.editing;Rectangle{height:root.width<780px?83px:56px;
+            HorizontalLayout{x:14px;y:10px;height:36px;spacing:12px;alignment:start;
+                CheckAction{y:6px;item:ChannelData.bulk[0];run(a)=>{root.run(a);}}
+                Mono{horizontal-stretch:0;min-width:self.preferred-width;text:ChannelData.global-mask[ChannelData.hop].mhz+" MHz";font-size:14px;font-weight:600;}
+                Btn{item:ChannelData.bulk[1];run(a)=>{root.run(a);}}
+                Btn{item:ChannelData.bulk[2];run(a)=>{root.run(a);}}
+            }
+            PolicyLegend{x:root.width<780px?14px:parent.width - self.preferred-width - 16px;y:root.width<780px?49px:10px;width:self.preferred-width;height:root.width<780px?24px:36px;pending:true;}
+        }}
+        if ChannelData.overlap!="":Muted{x:12px;width:parent.width - 24px;text:ChannelData.overlap;height:22px;color:Style.two;}
+        MotionFold{expanded:ChannelData.editing && ChannelData.dirty;Rectangle{height:preview-lines.preferred-height + 25px;background:Style.rail;
+            Rectangle{x:0px;width:3px;background:Style.accent;}
+            preview-lines:=VerticalLayout{x:14px;y:9px;width:parent.width - 28px;height:self.preferred-height;spacing:3px;
+                Label{wrap:word-wrap;text:ChannelData.preview;font-size:14px;font-weight:600;}
+                if ChannelData.preview-detail!="":Muted{wrap:word-wrap;text:ChannelData.preview-detail;}}}}
+        MotionFold{expanded:!ChannelData.editing;Rectangle{height:32px;PolicyLegend{x:parent.width - self.preferred-width - 16px;width:self.preferred-width;height:parent.height;}}}
+    }
+}
+component SelectedReadings inherits HeadedPanel{
+    callback run(string);height:bar.height + ChannelData.detail-rows.length*38px + 3px;
+    bar:=BarTitle{x:1px;y:1px;width:parent.width - 2px;title:@tr("{} MHz readings",ChannelData.global-mask[ChannelData.hop].mhz);info:ChannelData.selected-hop-info;}
+    table:=Flickable{x:1px;y:bar.height + 1px;width:parent.width - 2px;height:parent.height - self.y - 2px;
+        content-width:max(self.width,700px);content-height:self.height;
+        for row[i] in ChannelData.detail-rows:Rectangle{x:0px;y:i*38px;width:table.content-width;height:38px;
+            HorizontalLayout{x:12px;width:parent.width - 24px;height:parent.height;spacing:6px;
+                for cell[k] in row.cells:Rectangle{min-width:0px;preferred-width:1px;horizontal-stretch:k==0?120:k==1?101:k==2?100:k==3?119:k==4?106:k==5?194:140;
+                    if !row.heading && k==0:Label{x:0px;width:9px;text:"●";font-size:11px;color:ChannelData.color-for(i - 1);}
+                    Label{x:!row.heading && k==0?12px:0px;width:parent.width - self.x;text:cell;font-size:12px;
+                        font-weight:!row.heading && k==0?600:400;color:row.heading?Style.muted:Style.ink;}
+                }
+            }
+            if i+1<ChannelData.detail-rows.length:Rule{y:parent.height - 1px;}
+        }
+    }
+}
+component HopLoss inherits Rectangle{
+    in property <ChannelUnit> unit;callback run(string);
+    height:stack.preferred-height;
+    stack:=VerticalLayout{x:0px;y:0px;width:parent.width;spacing:0px;alignment:start;
+        Rectangle{height:ChannelData.editing && root.width<690px?81px:56px;
+            HorizontalLayout{x:15px;y:10px;height:36px;spacing:8px;alignment:start;
+                Label{text:"●";color:ChannelData.color-for(root.unit.index);font-size:11px;}
+                Label{text:root.unit.title;font-size:13px;font-weight:600;}
+                if ChannelData.editing:Btn{item:root.unit.loss-actions[1];run(a)=>{root.run(a);}}
+                if ChannelData.editing:Btn{item:root.unit.loss-actions[0];run(a)=>{root.run(a);}}
+                if !ChannelData.editing || root.width>=690px:Muted{text:root.unit.loss-hint;}
+            }
+            if ChannelData.editing && root.width<690px:Muted{x:15px;y:48px;height:25px;text:root.unit.loss-hint;}
+        }
+        BarTitle{background:Style.well;title:@tr("Hop losses");info:root.width>=590px?@tr("Bar height: 2-second loss · line: rolling peak · range: 0–30%"):"";}
+        Rule{}
+        if root.width<590px:Muted{height:32px;text:@tr("Bar height: 2-second loss · line: rolling peak · range: 0–30%");horizontal-alignment:center;}
+        chart:=Flickable{height:122px;content-width:max(self.width,710px);content-height:self.height;
+            HorizontalLayout{x:12px;y:10px;width:chart.content-width - 24px;height:100px;spacing:3px;
+                for h[i] in root.unit.hops:Rectangle{min-width:0px;preferred-width:1px;horizontal-stretch:1;
+                    border-radius:4px;border-width:i==ChannelData.hop?1px:0px;border-color:Style.accent;
+                    background:i==ChannelData.hop?Style.selected:pick.hover?Style.rail:transparent;
+                    Rectangle{x:4px;y:4px;width:parent.width - 8px;height:3px;
+                        background:h.grade<0?Style.line:h.grade==0?Style.online:h.grade==1?Style.accent:h.grade==2?#d6a258:Style.danger;}
+                    Rectangle{x:4px;y:11px;width:parent.width - 8px;height:56px;
+                        Rule{y:27px;}Rule{y:55px;}
+                        if h.allowed && h.current-loss>=0:Rectangle{x:parent.width*0.17;width:parent.width*0.66;height:max(1px,55px*clamp(h.current-loss/30,0,1));y:parent.height - self.height;background:Style.accent;}
+                        if h.allowed && h.peak-loss>0:Rectangle{x:parent.width*0.17;width:parent.width*0.66;height:2px;y:54px*(1-clamp(h.peak-loss/30,0,0.96));background:#d6a258;}
+                        if h.state=="◆":Rectangle{border-color:Style.accent;border-width:1px;}
+                        if h.past-pause:Rectangle{x:parent.width - 6px;y:3px;width:4px;height:4px;border-radius:2px;background:Style.two;}
+                        if !h.allowed:Mono{text:"×";color:Style.two;horizontal-alignment:center;}
+                    }
+                    Mono{y:69px;height:15px;text:h.mhz;font-size:11px;horizontal-alignment:center;}
+                    Muted{y:84px;height:15px;text:h.loss-tag;font-size:10px;horizontal-alignment:center;}
+                    pick:=Hit{name:h.mhz+" MHz · "+h.loss-tag;act=>{root.run(h.pick);}}
+                }
+            }
+        }
+        VerticalLayout{padding-left:15px;padding-right:15px;padding-bottom:12px;spacing:4px;
+            Muted{text:root.unit.summary;wrap:word-wrap;}
+            Muted{text:@tr("The strip shows congestion, the outline marks the current frequency, and a dot marks a past automatic pause.");wrap:word-wrap;}
+            Muted{text:root.unit.selected-loss;wrap:word-wrap;}
+        }
+    }
+}
+component DiagnosticChoice inherits Rectangle {
+    in property <ToolButton> item;
+    callback run(string);
+    height:36px;min-width:caption.preferred-width+20px;horizontal-stretch:0;border-radius:8px;
+    private property <float> selection:item.selected?1:0;
+    private property <float> hover:hit.hover?1:0;
+    animate selection,hover {duration:Style.feedback;easing:ease-out;}
+    border-width:1phx;border-color:Style.accent.with-alpha(selection);
+    background:Style.accent.mix(Style.selected,hit.activation*0.14).with-alpha(max(selection,hover*0.55,hit.activation*0.35));
+    caption:=Label{text:root.item.caption;horizontal-alignment:center;font-size:13px;font-weight:500;
+        color:Style.accent.mix(root.item.available?Style.ink:Style.muted,root.selection);}
+    hit:=Hit{name:root.item.caption;available:root.item.available;accessible-role:radio-button;
+        accessible-checked:root.item.selected;act=>{root.run(root.item.action);}}
+}
+component OperationToolbar inherits Rectangle {
+    in property <bool> scan;callback run(string);
+    private property <bool> show-start:root.scan && (ChannelData.batch-rf[0].available || !ChannelData.batch-rf[1].available);
+    private property <bool> show-stop:root.scan && ChannelData.batch-rf[1].available;
+    private property <length> total:main-buttons.preferred-width + preview.min-width + 6px;
+    private property <bool> stacked:title.preferred-width+state.preferred-width+total+20px>root.width;
+    private property <bool> wrap-preview:total>root.width;
+    height:preview.y + preview.height;
+    title:=Label{x:0px;y:0px;width:self.preferred-width;height:36px;text:root.scan?@tr("Band scan"):@tr("Continuous diagnostics");font-size:17px;font-weight:650;}
+    state:=Muted{x:title.width+8px;y:0px;width:self.preferred-width;height:36px;text:ChannelData.operations-state;}
+    main-buttons:=HorizontalLayout{x:root.stacked?0px:root.width - root.total;y:root.stacked?42px:0px;
+        width:self.preferred-width;height:36px;spacing:6px;alignment:start;
+        Btn{item:ChannelData.batch[0];run(a)=>{root.run(a);}}
+        Btn{item:ChannelData.batch[1];run(a)=>{root.run(a);}}
+        if root.show-start:Btn{item:ChannelData.batch-rf[0];run(a)=>{root.run(a);}}
+        if root.show-stop:Btn{item:ChannelData.batch-rf[1];run(a)=>{root.run(a);}}
+    }
+    preview:=Btn{x:root.wrap-preview?0px:main-buttons.x+main-buttons.width+6px;
+        y:main-buttons.y+(root.wrap-preview?42px:0px);width:self.min-width;
+        item:ChannelData.batch[2];run(a)=>{root.run(a);}}
+}
+component OperationCard inherits HeadedPanel {
+    in property <ChannelUnit> unit;in property <bool> scan;callback run(string);
+    height:card.preferred-height+2px;
+    card:=VerticalLayout{x:1px;y:1px;width:parent.width - 2px;spacing:0px;
+        BarTitle{title:root.unit.title;info:root.unit.serial;dot:true;tone:ChannelData.color-for(root.unit.index);}
+        VerticalLayout{padding-left:15px;padding-right:15px;padding-top:10px;padding-bottom:10px;spacing:8px;
+            if root.scan:HorizontalLayout{height:36px;spacing:6px;alignment:start;
+                Btn{item:root.unit.scan-controls[0];primary:true;run(a)=>{root.run(a);}}
+                Btn{item:root.unit.scan-controls[1];run(a)=>{root.run(a);}}
+                Btn{item:root.unit.rf-control;run(a)=>{root.run(a);}}
+                Btn{item:root.unit.scan-controls[2];run(a)=>{root.run(a);}}
+            }
+            if !root.scan:Rectangle{
+                property <bool> wrap-modes:second.x+second.width+third.width+2px > self.width;
+                property <bool> wrap-command:third.x+third.width+cmd.width+8px > self.width;
+                height:cmd.y+36px;
+                first:=DiagnosticChoice{x:0px;y:0px;width:self.min-width;item:root.unit.diag-modes[0];run(a)=>{root.run(a);}}
+                second:=DiagnosticChoice{x:first.width+2px;y:0px;width:self.min-width;item:root.unit.diag-modes[1];run(a)=>{root.run(a);}}
+                third:=DiagnosticChoice{x:parent.wrap-modes?0px:second.x+second.width+2px;y:parent.wrap-modes?43px:0px;
+                    width:self.min-width;item:root.unit.diag-modes[2];run(a)=>{root.run(a);}}
+                diag-phase:=ContentTransition{selection:root.unit.diag-live?"running":"idle";}
+                cmd:=Btn{opacity:0.5 + 0.5*diag-phase.progress;x:parent.wrap-command?0px:third.x+third.width+8px;y:third.y+(parent.wrap-command?43px:0px);
+                    width:self.min-width;item:root.unit.diag-action;primary:true;run(a)=>{root.run(a);}}
+            }
+            Muted{text:root.scan?root.unit.scan-status:root.unit.diag-live?@tr("Running")+" · "+root.unit.diag-status:root.unit.diag-report?@tr("Diagnostics finished"):root.unit.diag-status;
+                min-height:19px;wrap:word-wrap;color:root.scan && root.unit.scan-failed?Style.danger:Style.muted;}
+            if !root.scan && root.unit.diag-note!="":Muted{text:root.unit.diag-note;wrap:word-wrap;color:Style.two;}
+        }
+    }
+}
+component BandSpectrum inherits HeadedPanel{
+    in property <ChannelUnit> unit;callback run(string);
+    height:max(337px,notes.y+notes.preferred-height+16px);
+    BarTitle{x:1px;y:1px;width:parent.width - 2px;title:@tr("Spectrum")+" · 2400–2480 MHz";info:@tr("1 MHz / bin");}
+    Rectangle{x:bars.x;y:58px;width:bars.width;height:18px;
+        for c[i] in ["Wi-Fi 1","Wi-Fi 6","Wi-Fi 11"]:Rectangle{x:parent.width*(2+i*25)/81;width:parent.width*20/81;background:Style.well;Mono{text:c;font-size:11px;color:Style.accent;horizontal-alignment:center;}}}
+    for level[i] in ["−40","−70","−100\ndBm"]:Mono{x:4px;y:i==2?bars.y+bars.height - 24px:bars.y - 2px+i*53px;
+        width:bars.x - 9px;height:i==2?24px:15px;text:level;font-size:10px;horizontal-alignment:right;color:Style.muted;}
+    bars:=FocusScope{accessible-role:slider;accessible-label:root.unit.title+" · "+@tr("Spectrum");
+        accessible-value:2400+ChannelData.bin;accessible-value-minimum:2400;accessible-value-maximum:2480;
+        key-pressed(e)=>{
+            let next=e.text==Key.LeftArrow?max(0,ChannelData.bin - 1):e.text==Key.RightArrow?min(80,ChannelData.bin+1):e.text==Key.Home?0:e.text==Key.End?80:-1;
+            if next>=0 {Style.keyboard-nav=true;root.run(root.unit.bins[next].pick);return accept;}return reject;
+        }
+        if self.has-focus && Style.keyboard-nav:Rectangle{border-color:Style.accent;border-width:1px;}
+        x:65px;y:81px;width:parent.width - self.x - 16px;height:125px;
+        for i in 3:Rule{y:(parent.height - 1px)*i/2;}
+        for v[i] in root.unit.bins:Rectangle{x:i*parent.width/81;width:parent.width/81;height:parent.height;
+            background:i==ChannelData.bin?Style.accent.transparentize(0.78):transparent;
+            if v.peak>=0:Rectangle{x:parent.width*0.08;width:max(1px,parent.width*0.84);y:parent.height*(1-v.peak);height:parent.height*v.peak;background:root.unit.averaged-scan?ChannelData.color-for(root.unit.index).mix(Style.panel,40%):ChannelData.color-for(root.unit.index);}
+            if v.mean>=0 && root.unit.averaged-scan:Rectangle{x:parent.width*0.08;width:max(1px,parent.width*0.84);y:parent.height*(1-v.mean);height:parent.height*v.mean;background:ChannelData.color-for(root.unit.index);}
+            if v.hop:Path{x:0px;y:parent.height+1px;width:parent.width;height:6px;viewbox-width:5;viewbox-height:5;commands:"M2.5 0 L5 5 H0 Z";fill:v.blocked?Style.danger:v.working?Style.accent:Style.muted;}
+            TouchArea{mouse-cursor:MouseCursor.pointer;
+                moved=>{if self.has-hover && ChannelData.bin!=i {root.run(v.pick);}}
+                clicked=>{Style.keyboard-nav=false;bars.focus();root.run(v.pick);}}
+        }
+    }
+    Rectangle{x:bars.x;y:218px;width:bars.width;height:15px;
+        for i in 9:Mono{x:clamp(6px,(i*10+0.5)*parent.width/81,parent.width - 10px) - 14px;width:28px;height:15px;visible:parent.width>=297px||mod(i,2)==0;
+            text:2400+i*10;font-size:11px;horizontal-alignment:center;}}
+    notes:=VerticalLayout{x:16px;y:244px;width:parent.width - 32px;height:self.preferred-height;spacing:5px;alignment:start;
+        Mono{text:root.unit.selected-scan;color:Style.ink;font-size:12px;wrap:word-wrap;}
+        Muted{text:(root.unit.averaged-scan?@tr("Pale bars show peaks and solid bars show averages."):@tr("Bar height shows noise from a single sweep."))+" "+@tr("Triangles mark hops. Accent means active, gray inactive, and red blocked.");font-size:12px;wrap:word-wrap;}
+        Muted{text:root.unit.grades;font-size:12px;wrap:word-wrap;}
+    }
+}
+import { ScrollView } from "std-widgets.slint";
+component ReportMatrix inherits Rectangle {
+    in property <[ToolRow]> rows;callback run(string);
+    private property <length> table-width:max(self.width,790px);
+    height:body.preferred-height+(root.table-width>root.width?14px:0px);
+    ScrollView{
+        width:root.width;height:root.height;vertical-scrollbar-policy:always-off;
+        horizontal-scrollbar-policy:root.table-width>root.width?always-on:always-off;
+        content-width:root.table-width;content-height:body.preferred-height;
+        body:=VerticalLayout{width:root.table-width;height:self.preferred-height;spacing:0px;
+            for r in root.rows:Rectangle{
+                height:max(r.heading?30px:36px,cells.preferred-height+4px);
+                background:Style.panel;
+                cells:=HorizontalLayout{x:1px;width:parent.width - 2px;spacing:0px;
+                    for portion[i] in [0.116,0.090,0.240,0.161,0.102,0.157,0.134]:VerticalLayout{
+                        width:cells.width*portion;padding-left:8px;padding-right:5px;alignment:center;
+                        if i!=6 || r.heading:Label{text:r.cells[i];font-size:12px;font-weight:r.heading?400:i==0?500:400;
+                            color:r.heading?Style.muted:Style.ink;wrap:word-wrap;}
+                        if i==6 && !r.heading:HorizontalLayout{height:27px;alignment:start;
+                            Rectangle{min-width:caption.preferred-width+18px;horizontal-stretch:0;
+                                border-radius:6px;border-width:1px;border-color:Style.line;background:hit.hover?Style.selected:Style.panel;
+                                caption:=Label{text:r.cells[i];horizontal-alignment:center;font-size:12px;font-weight:500;color:r.action!=""?Style.ink:Style.muted;}
+                                hit:=Hit{name:r.cells[i]+" · "+r.cells[0];available:r.action!="";act=>{root.run(r.action);}}
+                            }
+                        }
+                    }
+                }
+                Rule{y:0px;}
+            }
+        }
+    }
+}
+component DiagReport inherits HeadedPanel {
+    in property <ChannelUnit> unit;callback run(string);
+    height:wrap.preferred-height;header-height:45px;
+    wrap:=VerticalLayout{x:0px;y:0px;width:parent.width;height:self.preferred-height;spacing:0px;
+        BarTitle{title:root.unit.title+" · "+@tr("Diagnostics report");info:root.unit.diag-status;}
+        VerticalLayout{padding-left:15px;padding-right:15px;padding-top:9px;padding-bottom:10px;spacing:18px;
+            Muted{text:root.unit.diag-breakdown;wrap:word-wrap;}
+            Rectangle{
+                property <bool> wrap-actions:first.width+second.width+third.width+fourth.width+24px>self.width;
+                height:self.wrap-actions?79px:36px;
+                first:=Btn{x:0px;y:0px;width:self.min-width;primary:true;item:root.unit.report-actions[0];run(a)=>{root.run(a);}}
+                second:=Btn{x:first.width+8px;y:0px;width:self.min-width;item:root.unit.report-actions[1];run(a)=>{root.run(a);}}
+                third:=Btn{x:parent.wrap-actions?0px:second.x+second.width+8px;y:parent.wrap-actions?43px:0px;width:self.min-width;item:root.unit.report-actions[2];run(a)=>{root.run(a);}}
+                fourth:=Btn{x:third.x+third.width+8px;y:third.y;width:self.min-width;item:root.unit.report-actions[3];run(a)=>{root.run(a);}}
+            }
+        }
+        if root.unit.copy-fallback!="":VerticalLayout{padding-left:15px;padding-right:15px;padding-bottom:12px;spacing:5px;
+            Muted{text:@tr("Select and copy the diagnostic summary with Ctrl+C.");}
+            Rectangle{height:92px;border-width:1px;border-color:Style.accent;border-radius:6px;clip:true;
+                source:=TextInput{x:8px;y:5px;width:parent.width - 16px;height:parent.height - 10px;read-only:true;
+                    text:root.unit.copy-fallback;color:Style.ink;font-size:12px;single-line:false;accessible-label:@tr("Diagnostics report");
+                    init=>{source.focus();source.select-all();}}
+            }
+        }
+        ReportMatrix{rows:root.unit.report-rows;run(a)=>{root.run(a);}}
+    }
+}
+component ThresholdSlider inherits FocusScope {
+    in property <ToolRow> setting;
+    in property <bool> available;
+    in property <float> low: setting.cells[1].to-float();
+    in property <float> high: setting.cells[2].to-float();
+    in property <float> current: setting.cells[3].to-float();
+    callback run(string);
+    function set-value(v:float) {
+        if root.available { root.run("[\"set-threshold\",\""+root.setting.action+"\",\""+round(clamp(v,root.low,root.high))+"\"]"); }
+    }
+    enabled:available; height:32px;min-width:50px;
+    accessible-role:slider;accessible-label:setting.cells[0];accessible-value:current;
+    accessible-value-minimum:low;accessible-value-maximum:high;accessible-value-step:1;
+    accessible-action-increment=>{root.set-value(root.current+1);}
+    accessible-action-decrement=>{root.set-value(root.current - 1);}
+    key-pressed(e)=>{
+        Style.keyboard-nav=true;
+        if e.text==Key.LeftArrow || e.text==Key.DownArrow {root.set-value(root.current - 1);return accept;}
+        if e.text==Key.RightArrow || e.text==Key.UpArrow {root.set-value(root.current+1);return accept;}
+        if e.text==Key.Home {root.set-value(root.low);return accept;}
+        if e.text==Key.End {root.set-value(root.high);return accept;}
+        return reject;
+    }
+    private property <float> fraction:clamp((current - low)/max(1,high - low),0,1);
+    Rectangle{x:0px;y:12px;width:parent.width;height:8px;border-radius:4px;
+        background:Style.rail;border-width:1px;border-color:Style.line;
+        Rectangle{x:0px;width:7px + (parent.width - 14px)*root.fraction;height:parent.height;border-radius:4px;background:root.available?Style.one:Style.muted;}
+    }
+    Rectangle{x:(parent.width - 14px)*root.fraction;y:9px;width:14px;height:14px;border-radius:7px;background:root.available?Style.one:Style.muted;
+        border-width:root.has-focus && Style.keyboard-nav?2px:0px;border-color:Style.accent;}
+    TouchArea{enabled:root.available;mouse-cursor:MouseCursor.pointer;
+        function pick(){root.set-value(root.low + clamp((self.mouse-x - 7px)/max(1px,self.width - 14px),0,1)*(root.high - root.low));}
+        pointer-event(e)=>{if e.kind==PointerEventKind.down{Style.keyboard-nav=false;root.focus();self.pick();}}
+        moved=>{if self.pressed {self.pick();}}
+    }
+}
+component ThresholdPanel inherits HeadedPanel{
+    callback run(string);height:layout.preferred-height+2px;border-radius:10px;
+    layout:=VerticalLayout{x:1px;y:1px;width:parent.width - 2px;spacing:0px;
+        BarTitle{title:@tr("Adaptive hopping");info:@tr("Global thresholds · firmware 0x0034 and later");}
+        VerticalLayout{padding:0px;padding-left:15px;padding-right:15px;padding-top:12px;padding-bottom:12px;spacing:0px;
+            Muted{height:18px;text:@tr("Shared by all receivers that support threshold adjustment.");}
+            for b in ChannelData.threshold-toggles:CheckAction{item:b;height:35px;label-size:14px;run(a)=>{root.run(a);}}
+            Rectangle{height:10px;}
+            for r in ChannelData.threshold-rows:Rectangle{
+                private property <bool> narrow:self.width<570px;
+                private property <length> value-width:self.narrow?64px:70px;
+                private property <length> gap:self.narrow?8px:15px;
+                private property <length> label-width:(self.width - self.value-width - 2*self.gap)*0.535;
+                height:max(54px,texts.preferred-height + 10px);
+                Rule{y:0px;}
+                texts:=VerticalLayout{x:0px;y:(parent.height - self.height)/2;width:parent.label-width;height:self.preferred-height;spacing:2px;
+                    Label{text:r.cells[0];font-size:14px;wrap:word-wrap;}
+                    Muted{text:r.cells[5];font-size:11px;wrap:word-wrap;}
+                }
+                ThresholdSlider{x:parent.label-width+parent.gap;y:(parent.height - self.height)/2;
+                    width:parent.width - self.x - parent.gap - parent.value-width;
+                    setting:r;available:ChannelData.can-tune && !ChannelData.threshold-toggles[0].selected;run(a)=>{root.run(a);}}
+                Mono{x:parent.width - parent.value-width;width:parent.value-width;text:r.cells[4];color:Style.accent;wrap:word-wrap;}
+            }
+            HorizontalLayout{height:36px;spacing:6px;
+                Action{caption:@tr("Restore default thresholds");caption-size:13px;caption-weight:550;available:ChannelData.can-tune;
+                    activated=>{root.run("[\"threshold-reset\",\"\",\"\"]");}}
+                Rectangle{horizontal-stretch:1;}
+                if ChannelData.editing:Chips{items:ChannelData.policy-commands;run(a)=>{root.run(a);}}
+            }
+        }
+    }
+}
+component ThresholdReadback inherits Rectangle {
+    in property <ChannelUnit> unit;
+    in property <bool> divided;
+    private property <int> columns:self.width>=425px?3:self.width>=275px?2:1;
+    height:44px + (unit.threshold-read?ceil(unit.readback.length/columns)*44px:32px);
+    if divided:Rectangle{x:0px;y:0px;width:1px;height:parent.height;background:Style.line;}
+    HorizontalLayout{x:15px;y:7px;width:parent.width - 30px;height:24px;spacing:6px;
+        Rectangle{width:7px;Rectangle{width:7px;height:7px;border-radius:4px;background:ChannelData.color-for(root.unit.index);}}
+        Label{text:root.unit.title;font-weight:650;font-size:13px;}
+        Mono{text:root.unit.firmware-label;color:Style.muted;font-size:11px;}
+        Rectangle{horizontal-stretch:1;}
+        if root.unit.threshold-read:Muted{text:root.unit.readback-status;}
+    }
+    if root.unit.threshold-read:Rectangle{x:15px;y:39px;width:parent.width - 30px;height:parent.height - 39px;
+        for fact[i] in root.unit.readback:VerticalLayout{
+            x:mod(i,root.columns)*(parent.width + 12px)/root.columns;
+            y:floor(i/root.columns)*44px;width:(parent.width + 12px)/root.columns - 12px;height:38px;spacing:1px;alignment:start;
+            Muted{text:fact.cells[0];font-size:11px;}
+            Label{text:fact.cells[1];font-size:13px;}
+        }
+    }
+    if !root.unit.threshold-read:Muted{x:15px;y:35px;height:25px;text:root.unit.readback-status;}
+}
+export component ChannelPage inherits VerticalLayout {
+    in property <[ToolBlock]> blocks;callback trigger(string);
+    in property <length> available-width:1000px;
+    in property <length> viewport-width:1250px;
+    in property <bool> english;
+    private property <bool> pair:viewport-width>950px && (ChannelData.tab!=2 || available-width >= (english?1120px:840px));
+    private property <bool> compact-compare:viewport-width<=980px;
+    spacing:12px;alignment:start;
+    Rectangle{height:52px;
+        SectionTabs{x:0px;y:0px;choices:ChannelData.tabs;compact:root.english && root.available-width<720px;
+            width:min(parent.width,self.preferred-width);trigger(a)=>{root.trigger(a);}}
+    }
+    TabContent{selection:"channels/"+ChannelData.tab;
+    if ChannelData.tab!=0 && ChannelData.dirty:Rectangle{
+        height:56px;border-radius:8px;background:Style.selected;
+        HorizontalLayout{x:16px;y:10px;width:parent.width - 32px;height:36px;spacing:12px;
+            Label{text:@tr("Channel policy has pending changes");horizontal-stretch:1;}
+            Action{caption:@tr("View draft")+" ›";activated=>{root.trigger("[\"tab\",\"\",\"0\"]");}}
+        }
+    }
+    if ChannelData.units.length==0:Panel{height:70px;Muted{x:16px;text:@tr("No dongles connected");}}
+    if ChannelData.tab==1 && ChannelData.units.length>0:VerticalLayout{spacing:12px;
+        if !root.compact-compare:HorizontalLayout{spacing:16px;
+            SpectrumCompare{horizontal-stretch:1;run(a)=>{root.trigger(a);}}
+            Readout{width:clamp(220px,root.available-width*0.255,322px);run(a)=>{root.trigger(a);}}}
+        if root.compact-compare:SpectrumCompare{run(a)=>{root.trigger(a);}}
+        if root.compact-compare:Readout{horizontal:true;stack-devices:root.viewport-width<=760px;height:self.min-height;run(a)=>{root.trigger(a);}}
+    }
+    if ChannelData.tab==0 && ChannelData.units.length>0:VerticalLayout{spacing:12px;
+        PolicyPanel{run(a)=>{root.trigger(a);}}SelectedReadings{run(a)=>{root.trigger(a);}}
+        VerticalLayout{spacing:0px;
+        FramedPanel{height:loss-stack.preferred-height;
+            loss-stack:=VerticalLayout{x:0px;y:0px;width:parent.width;height:self.preferred-height;spacing:0px;
+                Rectangle{height:40px;
+                    Chevron{x:15px;width:9px;height:9px;expanded:ChannelData.show-loss;}
+                    Label{x:31px;text:@tr("Per-hop loss");font-size:13px;color:Style.muted;}
+                    Hit{name:@tr("Per-hop loss");accessible-role:button;accessible-expandable:true;accessible-expanded:ChannelData.show-loss;act=>{root.trigger("[\"toggle-loss\",\"\",\"\"]");}}
+                }
+                loss-fold:=MotionFold {expanded:ChannelData.show-loss;
+                    if loss-fold.presenting:VerticalLayout {spacing:0px;for i in ChannelData.units.length:HopLoss{unit:ChannelData.units[i];run(a)=>{root.trigger(a);}}}
+                }
+            }
+        }
+        MotionFold{expanded:ChannelData.editing;leading-gap:12px;VerticalLayout{spacing:6px;
+            for r in ceil(ChannelData.extra-commands.length/(root.available-width<760px?2:4)):HorizontalLayout{height:36px;alignment:start;spacing:8px;
+                for j in min(root.available-width<760px?2:4,ChannelData.extra-commands.length - r*(root.available-width<760px?2:4)):Btn{
+                    item:ChannelData.extra-commands[r*(root.available-width<760px?2:4)+j];run(a)=>{root.trigger(a);}}
+            }
+        }}
+        }
+    }
+    if (ChannelData.tab==2 || ChannelData.tab==3) && ChannelData.units.length>0:VerticalLayout{spacing:12px;
+        if ChannelData.operation-notice!="":Rectangle{height:max(24px,feedback.preferred-height+6px);
+            Rectangle{x:0px;width:2px;height:parent.height;background:Style.accent;}
+            feedback:=Label{x:10px;width:parent.width - 10px;height:parent.height;text:ChannelData.operation-notice;
+                color:Style.accent;font-size:13px;font-weight:400;wrap:word-wrap;}}
+        OperationToolbar{scan:ChannelData.tab==2;run(a)=>{root.trigger(a);}}
+        Rule{}
+        for r in ceil(ChannelData.units.length/(root.pair?2:1)):HorizontalLayout{spacing:12px;
+            for c in (root.pair?2:1):VerticalLayout{min-width:0px;preferred-width:1px;horizontal-stretch:1;spacing:8px;alignment:start;
+                if r*(root.pair?2:1)+c<ChannelData.units.length:OperationCard{unit:ChannelData.units[r*(root.pair?2:1)+c];scan:ChannelData.tab==2;run(a)=>{root.trigger(a);}}
+                if ChannelData.tab==2 && r*(root.pair?2:1)+c<ChannelData.units.length && ChannelData.units[r*(root.pair?2:1)+c].has-scan:BandSpectrum{unit:ChannelData.units[r*(root.pair?2:1)+c];run(a)=>{root.trigger(a);}}
+            }
+        }
+        if ChannelData.tab==3:VerticalLayout{spacing:0px;
+            for i in ChannelData.units.length:report:=MotionFold{property <ChannelUnit> unit:ChannelData.units[i];expanded:unit.diag-live || unit.diag-report;leading-gap:i>0?12px:0px;
+                if report.presenting:DiagReport{unit:report.unit;run(a)=>{root.trigger(a);}}}}
+    }
+    if ChannelData.tab==4 && ChannelData.units.length>0:VerticalLayout{spacing:12px;
+        ThresholdPanel{run(a)=>{root.trigger(a);}}
+        HeadedPanel{height:read.preferred-height+2px;border-radius:10px;
+            read:=VerticalLayout{x:1px;y:1px;width:parent.width - 2px;spacing:0px;
+                BarTitle{title:@tr("Receiver readback");info:ChannelData.simulated?@tr("Simulated device readback"):@tr("Device readback");}
+                for r in ceil(ChannelData.units.length/(root.pair?2:1)):HorizontalLayout{spacing:0px;
+                    for c in (root.pair?2:1):VerticalLayout{min-width:0px;preferred-width:1px;horizontal-stretch:1;alignment:start;
+                        if r*(root.pair?2:1)+c>0 && !root.pair:Rule{}
+                        if r*(root.pair?2:1)+c<ChannelData.units.length:ThresholdReadback{
+                            unit:ChannelData.units[r*(root.pair?2:1)+c];divided:c>0;}
+                    }
+                }
+            }}
+    }
+    }
+}

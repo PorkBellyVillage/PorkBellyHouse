@@ -1,0 +1,223 @@
+msgid ""
+msgstr ""
+"Language: zh-Hans\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+
+msgid "Accepted"
+msgstr "采纳"
+
+msgid "Allow repeater role"
+msgstr "允许成为中继器"
+
+msgid "Automatic · standby"
+msgstr "自动加入 · 待命"
+
+msgid "Automatic · weak signal"
+msgstr "自动加入 · 信号弱"
+
+msgid "Automatic · wireless power"
+msgstr "自动加入 · 无线供电"
+
+msgid "Available for a USB dongle"
+msgstr "可关联 USB 接收器"
+
+msgid "Cannot open USB"
+msgstr "无法打开 USB"
+
+msgid "Connect USB to read local repeater telemetry"
+msgstr "接入 USB 可查看设备本机读数。"
+
+msgid "Connect an eligible spare dongle"
+msgstr "请再接入一只空闲备用机。"
+
+msgid "Disable"
+msgstr "禁用"
+
+msgid "Enable"
+msgstr "启用"
+
+msgid "Enable requests"
+msgstr "启用请求"
+
+msgid "Free repeater socket"
+msgstr "空闲中继位"
+
+msgid "Hide placement guide"
+msgstr "收起放置指南"
+
+msgid "Host signal"
+msgstr "主机信号"
+
+msgid "Independent dongles"
+msgstr "两只独立接收器"
+
+msgid "Link dongle"
+msgstr "关联设备"
+
+msgid "Link fails at the main"
+msgstr "关联时主机写入失败"
+
+msgid "Link readings"
+msgstr "链路读数"
+
+msgid "Main alone → actual loss"
+msgstr "单独 → 实际丢包"
+
+msgid "Main disconnected; waiting for USB telemetry"
+msgstr "主机离线，无法读取 R1 / R2。"
+
+msgid "Manual link · USB"
+msgstr "手动关联 · USB 直连"
+
+msgid "Manual link · no reply"
+msgstr "手动关联 · 无应答"
+
+msgid "No paired devices"
+msgstr "尚无配对设备。"
+
+msgid "Offline"
+msgstr "离线"
+
+msgid "Old firmware"
+msgstr "旧固件"
+
+msgid "One spare dongle"
+msgstr "一只空闲备用机"
+
+msgid "Pause requests"
+msgstr "暂停请求"
+
+msgid "Paused"
+msgstr "已暂停"
+
+msgid "Per-slot recovery"
+msgstr "逐槽补包效果"
+
+msgid "Place across the room at head height"
+msgstr "放在房间另一侧，与头部等高"
+
+msgid "Place the repeater"
+msgstr "放置中继器"
+
+msgid "Placement guide"
+msgstr "放置指南"
+
+msgid "R1 and R2 occupied"
+msgstr "R1、R2 均已占用"
+
+msgid "Reading role"
+msgstr "等待读取角色"
+
+msgid "Receiver details"
+msgstr "接收器详情"
+
+msgid "Recovered"
+msgstr "中继补回"
+
+msgid "Recovered / missed per second"
+msgstr "补回 / 漏收每秒"
+
+msgid "Recovering packets"
+msgstr "在线补包"
+
+msgid "Remaining loss"
+msgstr "仍丢失"
+
+msgid "Remembered repeater"
+msgstr "已记录的中继器"
+
+msgid "Repeater searching"
+msgstr "中继搜索中"
+
+msgid "Repeater starting"
+msgstr "中继启动中"
+
+msgid "Replies"
+msgstr "应答"
+
+msgid "Requests"
+msgstr "请求"
+
+msgid "Requests / replies"
+msgstr "请求 / 应答"
+
+msgid "Session · average loss with and without repeaters"
+msgstr "本次会话 · 开启与关闭中继的平均丢包"
+
+msgid "Simulation scenario"
+msgstr "模拟场景"
+
+msgid "Slot / device"
+msgstr "槽位 / 设备"
+
+msgid "Slot reception and LED"
+msgstr "逐槽接收率与 LED"
+
+msgid "Steady with a short blink each second: following. Fast blinking at 4 Hz: searching. Short periodic flashes: standalone."
+msgstr "常亮、每秒短灭表示跟随；4 Hz 快闪表示搜索；周期短亮表示独立运行。"
+
+msgid "USB disconnected"
+msgstr "设备未接 USB"
+
+msgid "USB dongles"
+msgstr "只 USB 接收器"
+
+msgid "Wireless repeater"
+msgstr "无线中继器"
+
+msgid "linked repeater sockets"
+msgstr "个已关联中继位"
+
+msgid "online"
+msgstr "台在线"
+
+msgid "paired"
+msgstr "个配对"
+
+msgid "Simulate USB connection"
+msgstr "模拟接入 USB"
+
+msgid "Simulate automatic joining"
+msgstr "模拟自动加入"
+
+msgid "Simulate automatic leave"
+msgstr "模拟自动离开"
+
+msgid "Simulate wireless reply"
+msgstr "模拟收到无线应答"
+
+msgid "Simulate unplugging to a charger"
+msgstr "模拟拔下并接充电器"
+
+msgid "Connect another receiver"
+msgstr "需再接入一只接收器"
+
+msgid "USB direct"
+msgstr "USB 直连"
+
+msgid "Restore standalone dongle"
+msgstr "恢复独立接收器"
+
+msgid "Enabled"
+msgstr "已启用"
+
+msgid "Disabled"
+msgstr "已禁用"
+
+msgid "Automatic association"
+msgstr "自动加入"
+
+msgid "Manual association"
+msgstr "手动关联"
+
+msgid "{} is linked to R{}. Connect another receiver to use this socket."
+msgstr "{} 已占用 R{}，接入另一只接收器即可使用此中继位。"
+
+msgid "Repeater on"
+msgstr "中继开启"
+
+msgid "Repeater off"
+msgstr "中继关闭"
+
+msgid "Sampling {}/5 s"
+msgstr "采样 {}/5 s"

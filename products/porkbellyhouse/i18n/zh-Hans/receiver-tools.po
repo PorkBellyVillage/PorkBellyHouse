@@ -1,0 +1,562 @@
+msgid ""
+msgstr ""
+"Language: zh-Hans\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+
+msgid "Accepted/s"
+msgstr "采纳/秒"
+
+msgid "Access denied"
+msgstr "无读取权限"
+
+msgid "Active"
+msgstr "工作中"
+
+msgid "Adaptive (default)"
+msgstr "自适应（默认）"
+
+msgid "Air rate"
+msgstr "空中数据速率"
+
+msgid "Allow selected"
+msgstr "允许所选接收器"
+
+msgid "Apply changes"
+msgstr "应用更改"
+
+msgid "Assessment"
+msgstr "判定"
+
+msgid "Assigned"
+msgstr "已分配"
+
+msgid "Automatic"
+msgstr "自动（跟随全局）"
+
+msgid "Automatic repeater"
+msgstr "自动加入的中继器"
+
+msgid "Automatic rules inherit the global blacklist"
+msgstr "自动模式沿用全局黑名单，手动模式使用各接收器自己的规则。"
+
+msgid "Average"
+msgstr "均值"
+
+msgid "Average cycle"
+msgstr "平均周期"
+
+msgid "Average exchange"
+msgstr "平均交换耗时"
+
+msgid "Average loss"
+msgstr "平均丢包率"
+
+msgid "Band scan"
+msgstr "射频扫描"
+
+msgid "Band-wide loss"
+msgstr "全频段丢包门槛"
+
+msgid "Blacklist"
+msgstr "黑名单"
+
+msgid "Block selected"
+msgstr "屏蔽所选接收器"
+
+msgid "Busy %"
+msgstr "占用率 %"
+
+msgid "CRC/s"
+msgstr "CRC 错误/秒"
+
+msgid "Change repeater mode?"
+msgstr "更改中继模式？"
+
+msgid "Channel policy"
+msgstr "信道策略"
+
+msgid "Channel workspace"
+msgstr "多接收器信道策略"
+
+msgid "Check the repeater role and switch its socket on the main"
+msgstr "请核对中继器角色，并在主接收器上切换对应的中继位。"
+
+msgid "Clear report"
+msgstr "清除报告"
+
+msgid "Clipboard unavailable"
+msgstr "无法访问剪贴板"
+
+msgid "Confirm change?"
+msgstr "确认更改？"
+
+msgid "Cooldown"
+msgstr "冷却时间"
+
+msgid "Copied"
+msgstr "已复制"
+
+msgid "Could not save settings"
+msgstr "设置保存失败"
+
+msgid "Current loss"
+msgstr "当前丢包率"
+
+msgid "Cycle"
+msgstr "周期"
+
+msgid "Cycles/s"
+msgstr "周期/秒"
+
+msgid "Data rate"
+msgstr "数据速率"
+
+msgid "Deep scan all dongles"
+msgstr "全部深度扫描"
+
+msgid "Deep scan · 12 passes"
+msgstr "深度扫描 · 12 轮"
+
+msgid "Device CRC"
+msgstr "设备 CRC 错误"
+
+msgid "Device busy"
+msgstr "设备忙"
+
+msgid "Device changed"
+msgstr "设备连接已变更"
+
+msgid "Device drops/s"
+msgstr "设备丢弃/秒"
+
+msgid "Device missed"
+msgstr "设备漏收"
+
+msgid "Device signal"
+msgstr "设备端信号"
+
+msgid "Diagnostics"
+msgstr "连续诊断"
+
+msgid "Dongle drops/s"
+msgstr "接收器丢弃/秒"
+
+msgid "Drops"
+msgstr "累计丢弃"
+
+msgid "Duplicate/s"
+msgstr "重复/秒"
+
+msgid "Dynamic tuning"
+msgstr "动态调优"
+
+msgid "Edit policy"
+msgstr "编辑策略"
+
+msgid "Enable dynamic channel tuning?"
+msgstr "开启动态信道调优？"
+
+msgid "Enable dynamic tuning"
+msgstr "开启动态调优"
+
+msgid "Failed"
+msgstr "失败"
+
+msgid "Firmware default"
+msgstr "固件默认"
+
+msgid "Firmware thresholds"
+msgstr "固件跳频阈值"
+
+msgid "Firmware thresholds unavailable"
+msgstr "当前固件未返回跳频阈值。"
+
+msgid "Four-way split"
+msgstr "四路分配"
+
+msgid "Frames"
+msgstr "累计帧数"
+
+msgid "Hop channels"
+msgstr "逐频点统计"
+
+msgid "Hop tuning"
+msgstr "跳频阈值"
+
+msgid "Hybrid"
+msgstr "混合"
+
+msgid "IMU Hz"
+msgstr "IMU 频率"
+
+msgid "In effect"
+msgstr "生效模式"
+
+msgid "Include in batch"
+msgstr "加入批量编辑"
+
+msgid "Input/s"
+msgstr "输入/秒"
+
+msgid "Join window"
+msgstr "加入窗口"
+
+msgid "Keep this mode"
+msgstr "固定此模式"
+
+msgid "Large answers"
+msgstr "大应答"
+
+msgid "Last reply"
+msgstr "最近应答"
+
+msgid "Link this spare dongle?"
+msgstr "将这只备用接收器设为中继器？"
+
+msgid "Link to"
+msgstr "关联至"
+
+msgid "Linked repeater"
+msgstr "手动关联的中继器"
+
+msgid "Lock allowed channels"
+msgstr "锁定允许信道"
+
+msgid "Longest exchange"
+msgstr "最长交换耗时"
+
+msgid "Loss delta"
+msgstr "丢包差值门槛"
+
+msgid "Loss samples"
+msgstr "丢包样本"
+
+msgid "Lower quartile baseline"
+msgstr "使用第 25 百分位基线"
+
+msgid "Main dongle"
+msgstr "主接收器"
+
+msgid "Main network"
+msgstr "主机网络"
+
+msgid "Max RSSI"
+msgstr "最强信号"
+
+msgid "Min RSSI"
+msgstr "最弱信号"
+
+msgid "Mode 1"
+msgstr "模式 1"
+
+msgid "Network"
+msgstr "网络标识"
+
+msgid "No dongles connected"
+msgstr "未连接接收器"
+
+msgid "No online devices for loss samples"
+msgstr "当前没有在线设备可供丢包采样。"
+
+msgid "Normal reply"
+msgstr "常规应答"
+
+msgid "Observing fresh samples"
+msgstr "正在观察新采样"
+
+msgid "Operation results"
+msgstr "执行结果"
+
+msgid "Optical/s"
+msgstr "光学数据/秒"
+
+msgid "Outside allocation"
+msgstr "分配区外"
+
+msgid "Overlay"
+msgstr "叠加对比"
+
+msgid "Partial change; check both dongles"
+msgstr "部分完成，请核对两只接收器。"
+
+msgid "Passes"
+msgstr "扫描轮数"
+
+msgid "Passive"
+msgstr "仅跟踪丢包"
+
+msgid "Paused"
+msgstr "已暂停"
+
+msgid "Paused (s)"
+msgstr "暂停秒数"
+
+msgid "Peak"
+msgstr "峰值"
+
+msgid "Peak dBm"
+msgstr "峰值 dBm"
+
+msgid "Peak loss"
+msgstr "峰值丢包"
+
+msgid "RF only"
+msgstr "仅射频"
+
+msgid "RF sweeps"
+msgstr "射频轮数"
+
+msgid "Radio history"
+msgstr "射频趋势"
+
+msgid "Readback did not match"
+msgstr "回读未确认"
+
+msgid "Relayed/s"
+msgstr "转发/秒"
+
+msgid "Remove pin"
+msgstr "取消固定"
+
+msgid "Repeater ID"
+msgstr "中继位"
+
+msgid "Repeater comparison"
+msgstr "中继效果对照"
+
+msgid "Repeater controls unavailable"
+msgstr "当前接收器暂无法配置中继。"
+
+msgid "Repeater reserve"
+msgstr "中继预留时间"
+
+msgid "Repeater signal"
+msgstr "中继端信号"
+
+msgid "Replies/s"
+msgstr "应答/秒"
+
+msgid "Reply drops/s"
+msgstr "应答丢弃/秒"
+
+msgid "Requested"
+msgstr "请求模式"
+
+msgid "Requests/s"
+msgstr "请求/秒"
+
+msgid "Resends"
+msgstr "重发"
+
+msgid "Reserved time"
+msgstr "预留时间"
+
+msgid "Reset all rules"
+msgstr "重置全部规则"
+
+msgid "Reset comparison"
+msgstr "重置对照记录"
+
+msgid "Reset statistics"
+msgstr "重置统计"
+
+msgid "Return this repeater to normal?"
+msgstr "将中继器恢复为普通接收器？"
+
+msgid "Review high-loss channels"
+msgstr "预览高丢包屏蔽建议"
+
+msgid "Review suggested rules"
+msgstr "预览建议规则"
+
+msgid "Role unavailable"
+msgstr "等待读取角色"
+
+msgid "Samples"
+msgstr "样本"
+
+msgid "Scan all dongles"
+msgstr "全部扫描"
+
+msgid "Scan once"
+msgstr "单轮扫描"
+
+msgid "Separate charts"
+msgstr "分图展示"
+
+msgid "Settings changed; reopen the editor"
+msgstr "配置已变更，请取消草稿并重新编辑。"
+
+msgid "Single dongle"
+msgstr "单只接收器"
+
+msgid "Slot duration"
+msgstr "槽位时长"
+
+msgid "Sort by severity"
+msgstr "按严重程度排序"
+
+msgid "Spare dongle"
+msgstr "备用接收器"
+
+msgid "Standby"
+msgstr "待命"
+
+msgid "Start all"
+msgstr "全部开始"
+
+msgid "SteamVR manages the active channel allocation"
+msgstr "SteamVR 正在管理信道分配。"
+
+msgid "Stop all"
+msgstr "全部停止"
+
+msgid "Stop and restore"
+msgstr "停止并恢复"
+
+msgid "Stop and summarize"
+msgstr "停止并汇总"
+
+msgid "Stop dynamic tuning before editing its baseline"
+msgstr "请先停止动态调优，再修改基础规则。"
+
+msgid "Suggest clean channels"
+msgstr "推荐清洁信道"
+
+msgid "Temporary channel exclusions are restored when tuning stops."
+msgstr "工作台会采样信道并临时避开拥塞频点。停止后恢复原分配。"
+
+msgid "The change will be read back from the dongle."
+msgstr "操作后会从接收器回读结果。"
+
+msgid "The dongle returns to its main role."
+msgstr "这只接收器将恢复普通角色。"
+
+msgid "The spare takes the repeater role and the main enables its socket."
+msgstr "备用接收器将切换为中继角色，主接收器将启用对应的中继位。"
+
+msgid "Timeouts/s"
+msgstr "超时/秒"
+
+msgid "Timing controls unavailable"
+msgstr "当前接收器暂无法调整时序。"
+
+msgid "Timing follows the main dongle"
+msgstr "中继器跟随主接收器的时序。"
+
+msgid "Too few allowed channels"
+msgstr "保留的信道数少于固件要求。"
+
+msgid "Unknown"
+msgstr "未知"
+
+msgid "Unsupported"
+msgstr "当前设备不支持"
+
+msgid "Verified"
+msgstr "已回读确认"
+
+msgid "Waiting for readback"
+msgstr "等待回读"
+
+msgid "Waiting for receiver telemetry"
+msgstr "等待接收器遥测"
+
+msgid "Weak signal"
+msgstr "信号弱"
+
+msgid "Whitelist"
+msgstr "白名单"
+
+msgid "Whitelists overlap"
+msgstr "白名单频点有重叠。"
+
+msgid "Write failed"
+msgstr "写入失败"
+
+msgid "Live cycle"
+msgstr "实时周期"
+
+msgid "Replay cycle"
+msgstr "回放周期"
+
+msgid "Pause playback"
+msgstr "暂停回放"
+
+msgid "Preview as spare dongle"
+msgstr "模拟空闲备用机"
+
+msgid "Unplug the linked repeater"
+msgstr "拔下已关联的中继器"
+
+msgid "Power it from a USB charger"
+msgstr "接入 USB 充电器供电"
+
+msgid "Restore mode 3 and remove pin"
+msgstr "恢复模式 3 并取消固定"
+
+msgid "Main alone"
+msgstr "主机单独丢包"
+
+msgid "Mode 3"
+msgstr "模式 3"
+
+msgid "Blocked"
+msgstr "已屏蔽"
+
+msgid "Dismiss"
+msgstr "收起结果"
+
+msgid "Show results"
+msgstr "展开结果"
+
+msgid "Hide results"
+msgstr "收起结果"
+
+msgid "Clear finished results"
+msgstr "清除已完成的结果"
+
+msgid "Online slots only"
+msgstr "仅在线槽位"
+
+msgid "Line"
+msgstr "折线"
+
+msgid "Area"
+msgstr "面积"
+
+msgid "Bars"
+msgstr "柱状"
+
+msgid "Seconds"
+msgstr "秒"
+
+msgid "Minutes"
+msgstr "分钟"
+
+msgid "All slots"
+msgstr "全部槽位汇总"
+
+msgid "Repeater links"
+msgstr "中继链路"
+
+msgid "Waiting for reply"
+msgstr "等待应答"
+
+msgid "Heard / cycle"
+msgstr "收到 / 周期"
+
+msgid "Connection"
+msgstr "连接方式"
+
+msgid "Mode"
+msgstr "模式"
+
+msgid "Relaying"
+msgstr "中继转发中"
+
+msgid "Retry"
+msgstr "重试"
+
+msgid "Serial"
+msgstr "序列号"

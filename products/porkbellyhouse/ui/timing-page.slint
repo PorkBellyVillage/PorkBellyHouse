@@ -1,0 +1,258 @@
+import { Style, Panel, FramedPanel, Rule, Label, Muted, Mono, Action, Hit, TextAction, Checkbox } from "design.slint";
+import { ToolBlock, ToolButton } from "receiver-tools.slint";
+import { MotionFold, ContentTransition } from "content-transition.slint";
+import { ToolSelect } from "tool-widgets.slint";
+
+export struct TimingSlice { name: string, action: string, kind: int, selected: bool, share: float, average: float, peak: float }
+export struct TimingLinkRow { slot: string, name: string, online: bool, signal: string, loss: string, loss-level: float, adaptive: string, classic: string, extra: string }
+export struct TimingSummaryRow { mode: string, count: string, cycle: string, exchange: string, loss: string }
+export struct TimingCardData {
+    name: string, serial: string, board: string, role: string, pcb: bool, second: bool, view: int,
+    editable: bool, editing: bool, mode: int, draft-mode: int, adaptive-state: string, classic-state: string,
+    draft-pin: bool, can-pin: bool, can-apply: bool, can-reset: bool, pin-value: string, external: string,
+    edit-id: string, apply-id: string, cancel-id: string, adaptive-id: string, classic-id: string, pin-id: string, reset-id: string,
+    playing: bool, playable: bool, play-id: string, rate: string, period: string, online: string, age: string, stale: bool,
+    total: string, slices: [TimingSlice], segment-detail: string, meta: string,
+    links: [TimingLinkRow], summary: [TimingSummaryRow], show-stats: bool, stats-id: string, reset-stats-id: string, extra: string,
+    feedback: string, can-retry: bool, retry-id: string, focused: bool, return-id: string, host-name: string, host-sub: string, host-id: string, socket: string,
+}
+
+export global TimingSurface {
+    in property <[TimingCardData]> cards;
+    in property <bool> demo;
+    in property <bool> reconnect;
+    in property <string> scene-name;
+    in property <[ToolButton]> scenes;
+}
+export component TimingHeader inherits HorizontalLayout {
+    callback trigger(string);
+    spacing: 8px; alignment: end;
+    if TimingSurface.demo: Muted { text: @tr("Simulation scenario"); }
+    if TimingSurface.demo: ToolSelect {caption: TimingSurface.scene-name; choices: TimingSurface.scenes;}
+    if TimingSurface.demo: Action {caption: @tr("Reconnect B"); available: TimingSurface.reconnect; compact: true; activated=>{root.trigger("[\"tm-reconnect\",\"\",\"\"]");}}
+}
+component SectionName inherits Label {font-size:14px; font-weight:650;}
+component Soft inherits Muted {font-size:11px;}
+// A one-second illustration of the cycle, independent of USB refresh and segment selection.
+component CyclePlayhead inherits Rectangle {
+    Rectangle {
+        x: (mod(animation-tick() / 1ms, 1000) / 1000) * (parent.width - self.width);
+        width: 2phx; y: 0px; height: parent.height; background: Style.ink.with-alpha(90%);
+    }
+}
+component ModeTile inherits Rectangle {
+    in property <TimingCardData> data;
+    in property <bool> adaptive;
+    in property <color> identity;
+    private property <int> number: adaptive ? 3 : 1;
+    private property <bool> current: data.mode==number && data.view==0;
+    private property <bool> picked: data.draft-mode==number;
+    private property <float> hovered: hit.hover && data.editing ? 0.7 : 0;
+    private property <float> chosen: data.editing && picked ? 1 : 0;
+    animate hovered, chosen {duration: Style.feedback;}
+    private property <float> edit-mark:data.editing?1:0;
+    animate edit-mark {duration:Style.travel?Style.feedback:0ms;}
+    callback trigger(string);
+    horizontal-stretch:1; height:90px; border-radius:8px;
+    background: Style.selected.mix(current ? root.identity.mix(Style.panel,6%) : Style.rail,max(hovered * 0.6,chosen * 0.85));
+    border-width: 1phx;
+    border-color: Style.accent.mix(current ? root.identity.mix(Style.line,42%) : Style.line,chosen);
+    HorizontalLayout {x:10px; y:8px; width:parent.width - 20px; height:23px; spacing:5px;
+        cross-axis-alignment:center;
+        if root.edit-mark>0: Rectangle {width:15px*root.edit-mark;opacity:root.edit-mark;height:15px;clip:true;
+          Rectangle {x:0px;y:0px;width:15px;height:15px;border-radius:7.5px;border-width:1phx;
+            border-color:Style.accent.mix(Style.muted,root.chosen);background:Style.accent.mix(Style.panel,root.chosen);
+            Rectangle {width:7px;height:7px;x:(parent.width - self.width)/2;y:(parent.height - self.height)/2;
+                border-radius:3.5px;background:Style.panel;opacity:root.chosen;}}}
+        Label {text: root.adaptive ? "3 · " + @tr("Adaptive") : "1 · " + @tr("Classic");horizontal-stretch:1;font-size:14px;font-weight:650;}
+        Soft {text: root.adaptive ? @tr("Default") : @tr("Troubleshooting");}
+    }
+    Rectangle { x:11px; y:36px; width:min(parent.width - 30px,124px); height:15px;
+      HorizontalLayout { spacing:3px;
+        for i in 3: Rectangle {horizontal-stretch:1;
+            Rectangle {x:1px; y:6px; width:parent.width - 2px; height:8px; background:Style.line.mix(Style.rail,45%);}
+            Rectangle {x:1px; y:6px; width:2px; height:8px; background:Style.accent;}
+            Rectangle {x:4px; y:9px; width:(parent.width - 4px)*0.63; height:3px; background:Style.two;}
+            Path {x:0px;y:0px;width:6px;height:5px;viewbox-width:6;viewbox-height:5;commands:"M0 0h6L3 5z";fill:root.adaptive ? Style.accent : transparent; stroke:Style.accent;stroke-width:0.8px;}
+        }
+      }
+      if root.current && root.data.playing && Style.travel: CyclePlayhead {}
+    }
+    HorizontalLayout {x:10px;y:62px;width:parent.width - 20px;height:19px;spacing:4px;
+        Soft {text:root.adaptive ? @tr("Hardware-timed start") : @tr("Software start");horizontal-stretch:1;}
+        Soft {text:root.adaptive ? root.data.adaptive-state : root.data.classic-state; color:root.current ? root.identity : Style.muted;}
+    }
+    hit := Hit {available:root.data.editing; accessible-role:radio-button;accessible-checkable:true;accessible-checked:root.picked; name:root.adaptive ? @tr("Adaptive") : @tr("Classic");
+        act=>{root.trigger(root.adaptive ? root.data.adaptive-id : root.data.classic-id);}}
+}
+component LegendMark inherits HorizontalLayout {
+    in property <string> caption; in property <color> ink; spacing:4px; horizontal-stretch:0;
+    Rectangle {width:8px; height:4px; background:root.ink;}
+    Soft {text:root.caption; font-size:10px;}
+}
+component LinksRow inherits Rectangle {
+    in property <TimingLinkRow> item; in property <bool> heading; in property <bool> extra; in property <color> tint;
+    private property <length> reveal-height:root.extra && !root.heading && root.item.extra!="" ? 14px : 0px;
+    animate reveal-height {duration:Style.travel?Style.feedback:0ms;easing:ease-out;}
+    height:32px + reveal-height;clip:true;
+    background: heading ? Style.rail : transparent;
+    HorizontalLayout {x:12px;y:0px; width:parent.width - 24px; height:30px;spacing:5px;
+        Rectangle {horizontal-stretch: 17;preferred-width:17px;
+            HorizontalLayout {spacing:4px;
+                if !root.heading: Mono {text:root.item.slot;font-size:10px;color:Style.muted; }
+                Label {text:root.heading ? @tr("Slot / device") : root.item.name; horizontal-stretch:1; font-size:root.heading ? 11px : 12px;color:root.heading || !root.item.online ? Style.muted : Style.ink;}
+            }}
+        Soft {horizontal-stretch:9;preferred-width:9px;min-width:0px; text:root.heading ? @tr("Signal") : root.item.signal; }
+        Rectangle {horizontal-stretch:9;preferred-width:9px;
+            HorizontalLayout {spacing:3px;
+                if !root.heading && root.item.online && root.item.loss!="—": Rectangle {width:14px;height:3px;background:Style.line;Rectangle {x:0px;width:parent.width * root.item.loss-level;height:parent.height;background:root.tint;}}
+                Soft {horizontal-stretch:1; text:root.heading ? @tr("Current loss") : root.item.loss; }}}
+        Soft {horizontal-stretch:10;preferred-width:10px;min-width:0px;text:root.heading ? @tr("Mode 3 mean") : root.item.adaptive;}
+        Soft {horizontal-stretch:10;preferred-width:10px;min-width:0px;text:root.heading ? @tr("Mode 1 mean") : root.item.classic;}
+    }
+    if reveal-height>0px: Soft {opacity:reveal-height/14px;x:34px;y:28px;height:15px;width:parent.width - 48px;text:root.item.extra;}
+    Rule {y:parent.height - self.height;}
+}
+component Card inherits FramedPanel {
+    in property <TimingCardData> data;
+    callback trigger(string);
+    private property <color> identity: data.second ? Style.two : Style.one;
+    edit-phase:=ContentTransition {selection:root.data.editing?"edit":"view";}
+    preferred-height: stack.preferred-height; max-height:self.preferred-height;
+    stack := VerticalLayout {x:0px;y:0px;width:parent.width;height:self.preferred-height;spacing:0px;
+        Rectangle {height:78px;
+            background:@linear-gradient(105deg,root.identity.mix(Style.panel,12%) 0%,Style.panel 78%);
+            HorizontalLayout {padding-left:16px;padding-right:16px;spacing:8px;
+                Image {width:46px;source: root.data.pcb ? @image-url("assets/firmware-d.svg") : @image-url("assets/receiver.svg");}
+                VerticalLayout {padding-top:12px;padding-bottom:12px;horizontal-stretch:1;
+                    Label {text:root.data.name;font-size:17px;font-weight:650;}
+                    Soft {text:root.data.board + " · " + root.data.serial;}}
+                if root.data.focused: TextAction {caption:@tr("All dongles"); activated=>{root.trigger(root.data.return-id);}}
+                Soft {text:root.data.role;color:root.identity;}
+            }
+            Rule {y:parent.height - self.height;}
+        }
+        if root.data.feedback!="": Rectangle {height:32px;background:Style.selected;
+            HorizontalLayout {padding-left:14px;padding-right:12px;spacing:6px;
+                Muted {horizontal-stretch:1;text:root.data.feedback;}
+                if root.data.can-retry: TextAction {caption:@tr("Retry");activated=>{root.trigger(root.data.retry-id);}}}}
+        if root.data.view==0 || root.data.view==2 || root.data.view==5: VerticalLayout {padding-left:16px;padding-right:16px;padding-top:13px;padding-bottom:13px;spacing:9px;
+            HorizontalLayout {height:36px;spacing:5px;opacity:0.55 + 0.45*edit-phase.progress;
+                SectionName {horizontal-stretch:1;text:@tr("Timing mode");}
+                if root.data.editing: Action {compact:true;caption:@tr("Cancel");activated=>{root.trigger(root.data.cancel-id);}}
+                if root.data.editing: Action {compact:true;primary:true;available:root.data.can-apply;caption:@tr("Apply");activated=>{root.trigger(root.data.apply-id);}}
+                if !root.data.editing: Action {compact:true;available:root.data.editable;caption:@tr("Edit timing");activated=>{root.trigger(root.data.edit-id);}}
+            }
+            HorizontalLayout {spacing:8px;
+                ModeTile {data:root.data;adaptive:true;identity:root.identity;trigger(a)=>{root.trigger(a);}}
+                ModeTile {data:root.data;adaptive:false;identity:root.identity;trigger(a)=>{root.trigger(a);}}
+            }
+            HorizontalLayout {height:root.data.editing ? 30px : 19px;spacing:6px;opacity:0.55 + 0.45*edit-phase.progress;
+                animate height {duration:Style.travel?Style.feedback:0ms;easing:ease-out;}
+                if !root.data.editing: Soft {text:@tr("On reconnect");}
+                if !root.data.editing: Muted {text:root.data.pin-value;horizontal-stretch:1;}
+                if root.data.editing:Checkbox {available:root.data.can-pin;checked:root.data.draft-pin;
+                    caption:@tr("Restore selection on reconnect");toggle=>{root.trigger(root.data.pin-id);}}
+                if root.data.editing: Rectangle {horizontal-stretch:1;}
+                if root.data.editing && root.data.can-reset: TextAction {caption:@tr("Restore defaults");activated=>{root.trigger(root.data.reset-id);}}
+            }
+            if root.data.external!="" && root.data.view==0: Muted {text:root.data.external;wrap:word-wrap;}
+        }
+        if root.data.view==0: Rule {}
+        if root.data.view==0: VerticalLayout {padding:14px;spacing:5px;
+            HorizontalLayout {height:28px;spacing:7px;
+                SectionName {text:@tr("Live cycle");horizontal-stretch:1;}
+                Soft {text:root.data.age;color:root.data.stale ? Style.two : Style.muted;}
+                if root.data.playable && Style.travel: Action {compact:true;caption:root.data.playing ? @tr("Pause playback") : @tr("Replay cycle");activated=>{root.trigger(root.data.play-id);}}
+            }
+            HorizontalLayout {height:32px;spacing:6px;
+                Mono {text:root.data.rate;font-size:23px;font-weight:650;} Soft {text:@tr("cycles/s");}
+                Rectangle {width:6px;}
+                Mono {text:root.data.period;font-size:23px;font-weight:650;} Soft {text:@tr("ms / cycle");}
+                Rectangle {horizontal-stretch:1;}
+                Soft {text:root.data.online;color:root.identity;}
+            }
+            HorizontalLayout {height:16px;
+                Soft {text:"0";font-size:10px;} Rectangle {horizontal-stretch:1;} Soft {text:root.data.total;font-size:10px;}}
+            FramedPanel {height:32px;border-radius:5px;background:Style.rail;opacity:root.data.stale ? 0.6 : 1;
+                HorizontalLayout {x:0px;y:0px;width:parent.width;height:parent.height;
+                    for part[i] in root.data.slices: Rectangle {min-width:0px;preferred-width:0px; horizontal-stretch:max(1,round(part.share));clip:true;
+                        background:part.kind==1 ? Style.muted.mix(Style.panel,15%) : part.kind==2 ? Style.two.mix(Style.panel,24%) : Style.rail;
+                        if part.kind==0: Rectangle {x:0px;width:2px;background:Style.accent;}
+                        if part.kind==0: Rectangle {x:3px;y:parent.height - 7px;width:max(1px,(parent.width - 3px)*part.average);height:4px;background:Style.two;}
+                        if part.kind==0: Rectangle {x:(parent.width - 2px)*part.peak;y:parent.height - 11px;width:1px;height:9px;background:Style.ink;}
+                        if part.selected: Rectangle {y:parent.height - 2px;height:2px;background:Style.accent;}
+                        Soft {text:part.name;horizontal-alignment:center;}
+                        if i>0: Rectangle {x:0px;width:1phx;background:Style.line;}
+                        Hit {name:part.name;act=>{root.trigger(part.action);}}
+                    }
+                }
+                if root.data.playing && Style.travel: CyclePlayhead {}
+            }
+            HorizontalLayout {height:15px;spacing:8px;alignment:start;
+                LegendMark {caption:@tr("Poll");ink:Style.accent;}
+                LegendMark {caption:@tr("Device reply");ink:Style.two;}
+                LegendMark {caption:@tr("Longest exchange");ink:Style.ink;}
+                LegendMark {caption:@tr("Join");ink:Style.muted;}}
+            Soft {text:root.data.segment-detail;wrap:word-wrap;}
+            Soft {text:root.data.meta;wrap:word-wrap;}
+        }
+        if root.data.view==0: Rule {}
+        if root.data.view==0: HorizontalLayout {height:40px;padding-left:14px;padding-right:14px;spacing:8px;
+            SectionName {text:@tr("Device links");horizontal-stretch:1;} Soft {text:@tr("This session · by active mode");}}
+        if root.data.view==0: LinksRow {heading:true;tint:root.identity;}
+        if root.data.view==0: VerticalLayout {spacing:0px;
+            for i in root.data.links.length: LinksRow {item:root.data.links[i];tint:root.identity;extra:root.data.show-stats;}}
+        if root.data.view==0 && root.data.links.length==0: Muted {height:38px;text:@tr("No paired devices");horizontal-alignment:center;}
+        if root.data.view==0: HorizontalLayout {height:46px;padding-top:10px;padding-bottom:8px;padding-left:10px;padding-right:12px;alignment:start;spacing:5px;
+            TextAction {caption:@tr("Mode comparison");disclose:true;expanded:root.data.show-stats;activated=>{root.trigger(root.data.stats-id);}}
+        }
+        if root.data.view==0:MotionFold {expanded:root.data.show-stats;VerticalLayout {spacing:4px;padding:12px;
+            Soft {text:root.data.extra;wrap:word-wrap;}
+            HorizontalLayout {height:23px;spacing:6px;
+                Soft {horizontal-stretch:1;preferred-width:1px;text:@tr("Mode");}
+                Soft {horizontal-stretch:1;preferred-width:1px;text:@tr("Samples");}
+                Soft {horizontal-stretch:1;preferred-width:1px;text:@tr("Average cycle");}
+                Soft {horizontal-stretch:1;preferred-width:1px;text:@tr("Average exchange");}
+                Soft {horizontal-stretch:1;preferred-width:1px;text:@tr("Average loss");}}
+            for row in root.data.summary: HorizontalLayout {height:25px;spacing:6px;
+                Soft {horizontal-stretch:1;preferred-width:1px;text:row.mode;}
+                Soft {horizontal-stretch:1;preferred-width:1px;text:row.count;}
+                Soft {horizontal-stretch:1;preferred-width:1px;text:row.cycle;}
+                Soft {horizontal-stretch:1;preferred-width:1px;text:row.exchange;}
+                Soft {horizontal-stretch:1;preferred-width:1px;text:row.loss;}}
+            HorizontalLayout {alignment:end;TextAction {caption:@tr("Reset comparison");activated=>{root.trigger(root.data.reset-stats-id);}}}
+        }}
+        if root.data.view==4: VerticalLayout {padding:16px;spacing:10px;
+            SectionName {text:@tr("Follow host timing");}
+            HorizontalLayout {spacing:8px;alignment:start;
+                Label {text:root.data.socket;color:root.identity;font-weight:650;}
+                Soft {text:"→";}
+                Label {text:root.data.host-name;font-weight:650;}}
+            Muted {text:root.data.host-sub;wrap:word-wrap;}
+            if root.data.host-id!="": HorizontalLayout {alignment:start; TextAction {caption:@tr("View host timing");activated=>{root.trigger(root.data.host-id);}}}}
+        if root.data.view>0 && root.data.view!=4: Muted {height:48px;text:root.data.view==1 ? @tr("Reading receiver role…") : root.data.view==2 ? @tr("This dongle firmware has no timing modes") : root.data.view==3 ? @tr("Waiting for the running role…") : @tr("Waiting for timing readback…");horizontal-alignment:center;}
+    }
+}
+export component TimingPage inherits VerticalLayout {
+    in property <[ToolBlock]> blocks;
+    in property <length> available-width;
+    callback trigger(string);
+    private property <int> columns: root.available-width>=900px && TimingSurface.cards.length>1 ? 2 : 1;
+    width:root.available-width;
+    spacing:14px; alignment:start;
+    if TimingSurface.cards.length==0: Panel {height:76px;Muted {text:@tr("No dongles connected");horizontal-alignment:center;}}
+    for i in ceil(TimingSurface.cards.length/root.columns): Rectangle {
+        private property <bool> paired: root.columns==2 && i*2+1<TimingSurface.cards.length;
+        width:root.available-width;
+        height:max(first.preferred-height, self.paired ? second.preferred-height : 0px);
+        first := Card {
+            x:0px;y:0px;width:(root.available-width - (root.columns - 1)*14px)/root.columns;height:self.preferred-height;
+            data:TimingSurface.cards[i*root.columns];trigger(a)=>{root.trigger(a);}
+        }
+        second := Card {
+            visible:parent.paired;x:first.width + 14px;y:0px;width:first.width;height:self.preferred-height;
+            data:TimingSurface.cards[parent.paired ? i*2+1 : i*root.columns];trigger(a)=>{root.trigger(a);}
+        }
+    }
+}

@@ -1,0 +1,332 @@
+import { ScrollSurface } from "table-scroll.slint";
+import { ContentTransition } from "content-transition.slint";
+import { Style, Label, Muted, Mono, Panel, HeadedPanel, Rule, Hit, Chevron } from "design.slint";
+import { ToolBlock, ToolButton, ToolRow, ToolPlots } from "receiver-tools.slint";
+import { ToolMenus } from "tool-widgets.slint";
+
+component RfTabs inherits Rectangle {
+    in property <[ToolButton]> choices;
+    in property <bool> metrics;
+    callback trigger(string);
+    width: items.preferred-width; height: metrics ? 36px : 42px;
+    background: metrics ? transparent : Style.rail; border-radius: 8px;
+    items := HorizontalLayout {
+        padding: root.metrics ? 0px : 3px; spacing: 5px; alignment: start;
+        for i in root.choices.length: entry := Rectangle {
+            property <ToolButton> choice:root.choices[i];
+            property <float> selected:choice.selected ? 1 : 0;
+            property <float> hovered:hit.hover ? 1 : 0;
+            property <float> pressed:hit.down ? 1 : 0;
+            animate selected, hovered {duration:Style.feedback; easing:cubic-bezier(0.2,0,0.2,1);}
+            animate pressed {duration:Style.travel ? 80ms : 0ms;}
+            width: label.preferred-width + 26px;
+            Rectangle {
+                x:0px;y:0px;width:parent.width;height:parent.height;border-radius:8px;
+                border-width:1phx;border-color:Style.accent.with-alpha(max(entry.selected,entry.hovered * 0.4));
+                background:Style.accent.mix(Style.selected.mix(root.metrics ? Style.panel : Style.rail,max(entry.selected,entry.hovered * 0.5)),entry.pressed * 0.12);
+                label := Label {text:entry.choice.caption; horizontal-alignment:center; font-size:13px; font-weight:550;
+                    color:Style.accent.mix(Style.ink,entry.selected);}
+            }
+            hit := Hit {name:entry.choice.caption; available:entry.choice.available; focus-outset:4px;
+                accessible-checkable:true; accessible-checked:entry.choice.selected; act => {root.trigger(entry.choice.action);}}
+        }
+    }
+}
+
+component RfSelect inherits HorizontalLayout {
+    in property <string> label;
+    in property <[ToolButton]> choices;
+    in property <length> max-field: 280px;
+    private property <bool> return-focus;
+    private property <string> menu-anchor: ToolMenus.anchor;
+    changed menu-anchor => {
+        if (root.return-focus && root.menu-anchor == "") {
+            root.return-focus = false;
+            hit.focus();
+        }
+    }
+    alignment: start; horizontal-stretch: 0; height: 36px; spacing: 5px;
+    Muted {text: root.label; horizontal-stretch: 0;}
+    field := Rectangle {
+        private property <bool> opened:root.choices.length > 0 && ToolMenus.anchor == root.choices[0].action;
+        private property <float> highlight:opened ? 1 : hit.hover ? 0.55 : 0;
+        animate highlight {duration:Style.feedback; easing:cubic-bezier(0.2,0,0.2,1);}
+        width: min(root.max-field, caption.preferred-width + 47px); height: 36px;
+        border-radius: 7px; border-width: 1px; border-color:Style.accent.mix(Style.line,highlight);
+        background:Style.selected.mix(Style.panel,highlight);
+        caption := Label {x: 10px; width: parent.width - 30px; text: ToolMenus.selection(root.choices); font-size: 12px; font-weight: 550;}
+        Chevron {x: parent.width - 20px; width: 10px; height: 10px; down-when-closed: true; expanded:field.opened;}
+        hit := Hit {name: root.label + " " + caption.text; available: root.choices.length > 0;
+            act => {
+                ToolMenus.show(root.choices,field.absolute-position.x + field.width,field.absolute-position.y + field.height);
+                root.return-focus = ToolMenus.anchor == root.choices[0].action;
+            }}
+    }
+}
+
+component RfRow inherits Rectangle {
+    in property <ToolRow> record;
+    callback trigger(string);
+    private property <float> selected:record.selected ? 1 : 0;
+    private property <float> hovered:area.hover ? 1 : 0;
+    animate selected, hovered {duration:Style.feedback; easing:cubic-bezier(0.2,0,0.2,1);}
+    background:record.heading ? Style.panel : Style.selected.mix(Style.panel,max(selected,hovered * 0.55));
+    Rectangle {x:0px; width:3px; background:Style.accent.with-alpha(root.selected);}
+    HorizontalLayout {
+        for i in 10: Rectangle {
+            width: root.width * [16,13,6,8,6.2,7.6,9,7.7,10.6,15.9][i] / 100;
+            private property <length> inset: i == 0 ? 17px : 8px;
+            private property <bool> marked: !root.record.heading && (i == 1 || i == 2);
+            if self.marked && (i != 1 || root.record.cells[10] == "A"): Rectangle {
+                x: parent.inset; y: (parent.height - self.height) / 2;
+                width: i == 1 ? 7px : 6px; height: self.width;
+                border-radius: 4px;
+                background: i == 1 ? Style.one
+                    : root.record.cells[11] == "true" ? Style.online : Style.muted;
+            }
+            if self.marked && i == 1 && root.record.cells[10] != "A": Path {
+                x: parent.inset; y: (parent.height - 8px) / 2; width: 8px; height: 8px; fit: preserve;
+                commands: "M4 0L8 4L4 8L0 4Z"; fill: Style.two; stroke-width: 0px;
+            }
+            if root.record.heading: HorizontalLayout {
+                x: parent.inset; width: parent.width - self.x - (i == 9 ? 17px : 8px);
+                spacing: 3px; alignment: i < 3 ? start : end;
+                Muted {text: root.record.cells[i]; font-size: 12px; horizontal-stretch: 0;}
+                if root.record.cells[10+i] != "": Muted {text: root.record.cells[10+i]; font-size: 10px; horizontal-stretch: 0;}
+            }
+            if !root.record.heading: Label {
+                x: parent.inset + (parent.marked ? 13px : 0px);
+                width: parent.width - self.x - (i == 9 ? 17px : 8px);
+                text: root.record.cells[i]; font-size: 12px; horizontal-alignment: i < 3 ? left : right;
+                font-family: i > 2 ? "Consolas" : "Microsoft YaHei UI";
+                color: i == 2 && root.record.cells[11] == "true" ? Style.online
+                    : i == 0 ? Style.accent.mix(root.record.cells[12] == "false" ? Style.muted : Style.ink,root.selected) : root.record.cells[12] == "false" ? Style.muted : Style.ink;
+                font-weight: root.record.selected && i == 0 ? 600 : 400;
+            }
+        }
+    }
+    Rule {y: parent.height - 1px;}
+    area := Hit {available: !root.record.heading; name: root.record.cells[0] + " " + root.record.cells[1];
+        act => {root.trigger(root.record.action);}}
+    if root.record.heading: TouchArea {}
+}
+
+component LinkTable inherits HeadedPanel {
+    in property <ToolBlock> block;
+    in property <bool> compact;
+    callback trigger(string);
+    callback scroll-page(length,length) -> bool;
+    private property <length> rows-height: 31px + max(block.rows.length - 1, 1) * 33px;
+    height: 47px + min(root.compact ? 197px : 218px, rows-height + (root.width - 2px < 940px ? 10px : 0px));
+    clip: true;
+    header-color:Style.well;
+    HorizontalLayout {
+        x: 17px; width: parent.width - 34px; y: 1px; height: 44px; spacing: 8px;
+        Label {text: root.block.title; font-size: 15px; font-weight: 650; horizontal-stretch: 1;}
+        Rectangle {
+            width: 27px + toggle-label.preferred-width + count.preferred-width; height: 44px;
+            Rectangle {x: 0px; width: 13px; height: 13px; border-radius: 3px; border-width: 1px; border-color: Style.muted;
+                background: root.block.controls[0].buttons[0].selected ? Style.accent : Style.panel;
+                if root.block.controls[0].buttons[0].selected: Path {x: 2px; y: 2px; width: 9px; height: 9px; viewbox-width: 12; viewbox-height: 12;
+                    commands: "M1 6l3 3 7-7"; stroke: Style.panel; stroke-width: 1.7px;}
+            }
+            toggle-label := Muted {x: 19px; width: self.preferred-width; text: root.block.subtitle;}
+            count := Mono {x: toggle-label.x + toggle-label.width + 4px; width: self.preferred-width; text: root.block.scale; color: Style.muted; font-size: 12px;}
+            Hit {name: root.block.subtitle; accessible-role: checkbox; accessible-checked: root.block.controls[0].buttons[0].selected;
+                act => {root.trigger(root.block.controls[0].buttons[0].action);}}
+        }
+    }
+    table := ScrollSurface {
+        x: 1px; y: 46px; width: parent.width - 2px; height: parent.height - self.y - 1px;
+        minimum-content-width:940px; natural-height:root.rows-height; nested:true;
+        wheel-at-edge(dx,dy) => {return root.scroll-page(dx,dy);}
+        for i in max(0,root.block.rows.length - 1): RfRow {
+            x: 0px; y: 31px + i * 33px; width: table.content-width; height: 33px; record: root.block.rows[i+1];
+            trigger(id) => {root.trigger(id);}
+        }
+        if root.block.note != "": Muted {x: 17px; y: 31px; height: 33px; text: root.block.note;}
+        RfRow {x: 0px; y: -table.content-y; width: table.content-width; height: 31px; record: root.block.rows[0];}
+    }
+}
+
+component RfPlot inherits Rectangle {
+    in property <ToolBlock> block;
+    in property <bool> divided;
+    private property <length> top: divided ? 15px : 0px;
+    private property <bool> wrap-legend: root.width < 600px || root.block.traces.length > 2;
+    private property <length> legend-height: root.wrap-legend ? ceil(root.block.traces.length / 2) * 21px : 22px;
+    height: root.top + 154px + (root.wrap-legend ? root.legend-height : 0px);
+    if root.divided: Rule {y: 4px;}
+    Label {x: 0px; y: root.top; width: parent.width; height: 22px; text: root.block.title; font-size: 13px; font-weight: 650;}
+    for row in (root.wrap-legend ? ceil(root.block.traces.length / 2) : 1): HorizontalLayout {
+        x: 0px; width: parent.width; y: root.top + (root.wrap-legend ? 22px + row * 21px : 0px);
+        height: 22px; alignment: root.wrap-legend ? start : end; spacing: 14px;
+        for col in min(2,root.block.traces.length - row*2): HorizontalLayout {
+            private property <int> index: row * 2 + col;
+            private property <int> ink-index: root.block.traces[self.index].color-index;
+            spacing: 4px; horizontal-stretch: 0;
+            Rectangle {width: 17px;
+                property <int> ink-index: parent.ink-index;
+                for k in (parent.ink-index == 0 ? 1 : 2): Rectangle {
+                    x: k * 10px; y: 10px; width: parent.ink-index == 0 ? 17px : 7px; height: 2px;
+                    background: parent.ink-index == 0 ? Style.one : Style.two;
+                }}
+            Muted {text: root.block.traces[parent.index].name;}
+            Mono {text: root.block.rows[parent.index].cells[0]; font-size: 12px;}
+        }
+    }
+    graph := Rectangle {
+        x: 42px; y: root.top + 29px + (root.wrap-legend ? root.legend-height : 0px);
+        width: parent.width - self.x; height: 104px;
+        for k in 3: Rectangle {x: 0px; y: k * (parent.height - 1px) / 2; width: parent.width; height: 1px; background: Style.line;}
+        for k in 5: Rectangle {x: k * (parent.width - 1px) / 4; y: 0px; width: 1px; height: parent.height; background: Style.line;}
+        for t[line] in root.block.traces: Rectangle {
+            x: 0px; y: 0px; width: parent.width; height: parent.height;
+            private property <color> ink: t.color-index == 0 ? Style.one : Style.two;
+            private property <length> stride: (self.width - 1px) / max(1,t.values.length - 1);
+            private property <length> group-width: self.stride * 0.62;
+            private property <length> bar-width: self.group-width / max(1,root.block.traces.length);
+            if root.block.style == 1: Path {
+                x: 0px; y: 0px; width: parent.width; height: parent.height; fit: preserve;
+                commands: ToolPlots.line(t.values,t.values.length,(self.width - 1px)/1px,(self.height - 1px)/1px,1);
+                fill: parent.ink.with-alpha(14%); stroke-width: 0px;
+            }
+            if root.block.style != 2: Path {
+                x: 0px; y: 0px; width: parent.width; height: parent.height; fit: preserve;
+                commands: ToolPlots.line(t.values,t.values.length,(self.width - 1px)/1px,(self.height - 1px)/1px,t.color-index == 0 ? 0 : 3);
+                stroke: parent.ink; stroke-width: 2.2px; fill: transparent;
+            }
+            for v[i] in t.values: Rectangle {
+                private property <bool> marker: v >= 0 && (i == t.values.length - 1 || t.values[i+1] < 0);
+                visible: root.block.style == 2 ? v >= 0 : self.marker;
+                x: root.block.style == 2 ? clamp(i * parent.stride - parent.group-width / 2,0px,parent.width - parent.group-width) + line * parent.bar-width
+                    : i * parent.stride - self.width / 2;
+                height: root.block.style == 2 ? max(1px,v * (parent.height - 1px)) : 5px;
+                y: root.block.style == 2 ? parent.height - self.height : (1 - v) * (parent.height - 1px) - self.height / 2;
+                width: root.block.style == 2 ? parent.bar-width * 0.9 : 5px;
+                border-radius: root.block.style == 2 ? 0px : 2.5px;
+                background: root.block.style == 2 ? parent.ink.with-alpha(82%) : parent.ink;
+            }
+        }
+        if root.block.note != "": Muted {text: root.block.note; horizontal-alignment: center;}
+    }
+    for i in 3: Mono {
+        x: 0px; width: 35px; y: graph.y + i * (graph.height - self.height) / 2;
+        height: 14px; text: root.block.axis[i]; horizontal-alignment: right; font-size: 11px; color: Style.muted;
+    }
+    HorizontalLayout {
+        x: graph.x; width: graph.width; y: graph.y + graph.height + 4px; height: 16px; alignment: space-between;
+        for k in 5: Mono {width: self.preferred-width; text: root.block.axis[3+k]; font-size: 11px; color: Style.muted;}
+    }
+}
+
+component ChartChange inherits Rectangle {
+    in property <ToolBlock> block;
+    in property <string> selection;
+    in property <float> progress:1;
+    in property <bool> divided;
+    in property <bool> present:true;
+    private property <ToolBlock> displayed;
+    private property <ToolBlock> outgoing;
+    private property <string> displayed-key;
+    private property <bool> has-outgoing;
+    function update() {
+        if (!root.present || !root.block.chart) {return;}
+        if (root.displayed-key != root.selection) {
+            root.has-outgoing=root.displayed.chart;
+            root.outgoing=root.displayed;
+            root.displayed-key=root.selection;
+        }
+        root.displayed=root.block;
+    }
+    init => {root.update();}
+    changed block => {root.update();}
+    changed selection => {root.update();}
+    changed present => {root.update();}
+    height:root.present ? incoming.height : Style.travel ? incoming.height * (1 - root.progress) : 0px;
+    clip:true; background:Style.panel;
+    if root.present && root.has-outgoing && root.progress < 1: RfPlot {
+        x:0px; y:0px; width:parent.width; block:root.outgoing; divided:root.divided;
+    }
+    incoming := Rectangle {
+        x:0px; y:!Style.travel || !root.present ? 0px : (1-root.progress)*4px; width:parent.width; height:plot.height;
+        // An opaque incoming panel dissolves both the old grid labels and its traces together.
+        background:Style.panel; opacity:root.present ? root.progress : 1-root.progress;
+        plot := RfPlot {x:0px; y:0px; width:parent.width; block:root.displayed; divided:root.divided;}
+    }
+}
+
+export component RadioPage inherits VerticalLayout {
+    callback scroll-page(length,length) -> bool;
+    in property <[ToolBlock]> blocks;
+    in property <bool> compact;
+    callback trigger(string);
+    spacing: 14px; alignment: start;
+    private property <ToolBlock> options: root.blocks[1];
+    private property <ToolBlock> inspected: root.blocks[root.blocks.length - 1];
+    private property <string> plot-selection:
+        ToolMenus.selection(options.controls[0].buttons) + "/" + ToolMenus.selection(options.controls[1].buttons) + "/" +
+        ToolMenus.selection(options.controls[2].buttons) + "/" + ToolMenus.selection(options.controls[3].buttons) + "/" +
+        ToolMenus.selection(options.controls[4].buttons) + "/" + (options.art == 0 ?
+            ToolMenus.selection(options.controls[5].buttons) + "/" + ToolMenus.selection(options.controls[6].buttons) : "");
+    private property <int> needed-plots:max(0, root.blocks.length - 3);
+    private property <int> previous-plots;
+    changed needed-plots => {if (root.needed-plots > root.previous-plots) {root.previous-plots=root.needed-plots;}}
+    LinkTable {block: root.blocks[0]; compact: root.compact; trigger(id) => {root.trigger(id);} scroll-page(dx,dy) => {return root.scroll-page(dx,dy);}}
+    Panel {
+        private property <length> inset: root.compact ? 10px : 17px;
+        height: plots.y + plots.height + 10px;
+        Label {x: parent.inset; y: 13px; height: 42px; width: parent.width - tabs.width - 42px;
+            text: root.options.title; font-size: 17px; font-weight: 650;}
+        tabs := RfTabs {x: parent.width - parent.inset - self.width; y: 13px; choices: root.options.controls[0].buttons; trigger(id) => {root.trigger(id);}}
+        metrics := RfTabs {x: parent.inset; y: tabs.y + tabs.height + 8px; metrics: true; choices: root.options.controls[1].buttons; trigger(id) => {root.trigger(id);}}
+        controls := HorizontalLayout {
+            private property <bool> wrap: metrics.width + self.width + parent.inset * 2 + 10px > parent.width;
+            x: self.wrap ? parent.inset : parent.width - parent.inset - self.width;
+            y: metrics.y + (self.wrap ? metrics.height + 7px : 0px);
+            width: self.preferred-width; height: 36px; spacing: 10px; alignment: start;
+            RfSelect {label: @tr("Graph style"); choices: root.options.controls[2].buttons;}
+            RfSelect {label: @tr("Time range"); choices: root.options.controls[3].buttons;}
+            RfSelect {label: @tr("Time axis"); choices: root.options.controls[4].buttons;}
+        }
+        separator := Rule {y: controls.y + controls.height + 9px;}
+        plots := VerticalLayout {
+            x: parent.inset; y: separator.y + 10px; width: parent.width - 2 * parent.inset;
+            height: self.preferred-height; spacing: 7px;
+            if root.options.art == 0: HorizontalLayout {height: 36px; spacing: 12px; alignment: start;
+                RfSelect {label: @tr("Dongle"); choices: root.options.controls[5].buttons; max-field: plots.width * 0.42 - 50px;}
+                RfSelect {label: @tr("Link"); choices: root.options.controls[6].buttons; max-field: plots.width * 0.55 - 50px;}
+            }
+            for i in max(root.needed-plots, plot-phase.running ? root.previous-plots : 0): ChartChange {
+                block:root.blocks[i+2]; divided:i > 0; present:i < root.needed-plots;
+                selection:root.plot-selection; progress:plot-phase.progress;
+            }
+            Rectangle {height: 18px;
+                Muted {x: 42px; width: parent.width - 42px; height: parent.height; text: root.options.note; font-size: 12px;}}
+        }
+        plot-phase := ContentTransition {selection:root.plot-selection;
+            changed running => {if (!self.running) {root.previous-plots=root.needed-plots;}}}
+    }
+    Panel {
+        property <int> columns: max(1,floor((self.width - 34px + 16px) / 131px));
+        height: 48px + (root.inspected.rows.length > 0 ? 12px + ceil(root.inspected.rows.length / self.columns) * 47px : 43px);
+        HorizontalLayout {x: 17px; y: 1px; width: parent.width - 34px; height: 46px; spacing: 9px;
+            Label {text: root.inspected.title; font-size: 17px; font-weight: 650; horizontal-stretch: 0;}
+            Muted {text: root.inspected.subtitle; font-size: 13px; horizontal-stretch: 1;}
+            Mono {text: root.inspected.scale; font-size: 12px; color: Style.muted; horizontal-stretch: 0;}
+        }
+        Rule {y: 47px;}
+        inspector-phase := ContentTransition {selection:root.inspected.subtitle + "/" + root.inspected.scale;}
+        facts := Rectangle {x: 17px; y: 57px + (Style.travel ? (1-inspector-phase.progress)*4px : 0px);
+            opacity:0.35 + 0.65*inspector-phase.progress; width: parent.width - 34px; height: parent.height - self.y;
+            private property <int> cols: parent.columns;
+            for item[i] in root.inspected.rows: Rectangle {
+                width: (parent.width + 16px) / facts.cols - 16px; height: 37px;
+                x: mod(i,facts.cols) * (self.width + 16px); y: floor(i/facts.cols) * 47px;
+                Muted {x: 0px; y: 0px; width: parent.width; text: item.cells[0]; height: 17px;}
+                Mono {x: 0px; y: 18px; width: parent.width; text: item.cells[1]; height: 19px; font-size: 13px;}
+            }
+            if root.inspected.note != "": Muted {text: root.inspected.note; height: 23px;}
+        }
+    }
+}

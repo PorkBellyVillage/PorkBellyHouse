@@ -1,0 +1,96 @@
+import { MotionFold } from "content-transition.slint";
+import { Style, FramedPanel, Rule, Label, Muted, Mono, Action, TextAction, Hit } from "design.slint";
+export struct ToolButton {caption:string,action:string,selected:bool,available:bool}
+export struct ToolControls {buttons:[ToolButton], compact:bool}
+export struct ToolRow {cells:[string], heading:bool, action:string, selected:bool}
+export struct ToolTrace { name:string, values:[float], color-index:int }
+export struct CyclePart {name:string, share:float}
+export struct ToolBlock { kind:string, segments:[CyclePart], play:bool, art:int, style:int, title:string, subtitle:string, note:string, controls:[ToolControls], rows:[ToolRow],
+    traces:[ToolTrace], chart:bool, scale:string, axis:[string], time-label:string, window:int, alert:bool }
+export global ToolPlots {pure callback line([float],int,float,float,int) -> string;}
+component Controls inherits VerticalLayout {
+    in property <[ToolControls]> groups; callback trigger(string);
+    spacing: 6px;
+    for group in groups: HorizontalLayout {spacing: 5px; alignment: start;
+        for item in group.buttons: Action {
+            compact: true; caption: item.caption; selected: item.selected; available: item.available;
+            activated => {root.trigger(item.action);}
+        }
+    }
+}
+component Plot inherits Rectangle {
+    in property <ToolBlock> block;
+    pure function ink(i:int)->color {return i==0 ? Style.accent : i==1 ? Style.two : i==2 ? Style.one : Style.danger;}
+    background: Style.rail; border-radius: 8px; height: 124px;
+    Mono {x: 10px; y: 4px; height: 19px; text: root.block.scale; color: Style.muted; font-size: 11px;}
+    graph := Rectangle {x: 12px; y: 27px; width: parent.width - 24px; height: 66px; clip: true;
+        for i in 3: Rectangle {y: i*(parent.height - 1px)/2; height: 1px; background: Style.line;}
+        for line in root.block.traces: Path {width: parent.width; height: parent.height; viewbox-width: self.width/1px; viewbox-height: self.height/1px;
+            commands: ToolPlots.line(line.values,root.block.window,self.width/1px,self.height/1px,root.block.style);
+            fill: root.block.style==1 ? root.ink(line.color-index).transparentize(0.85) : transparent;
+            stroke: root.ink(line.color-index); stroke-width: root.block.style==2 ? 3px : 1.8px;
+        }
+    }
+    if root.block.traces.length==0: Muted {text: @tr("workbench" => "暂无设备数据采样");horizontal-alignment:center;}
+    HorizontalLayout {x: 10px; y: 3px; width: parent.width - 20px; height: 20px; alignment: end; spacing: 12px;
+        for series in root.block.traces: Muted {text:"● "+series.name; color:root.ink(series.color-index); font-size:11px;}
+    }
+    Muted {x: 12px; y: 98px; height: 18px; text: root.block.time-label; font-size: 11px;}
+}
+component ToolSection inherits FramedPanel {
+    in property <ToolBlock> section;
+    in property <bool> collapsed;
+    callback toggle();
+    callback trigger(string);
+    height:stack.preferred-height;
+    stack:=VerticalLayout {x:0px;y:0px;width:root.width;height:self.preferred-height;padding:15px;spacing:0px;
+            HorizontalLayout {height: 30px; spacing: 10px;
+                if section.art>0: Image {width:35px;source: section.art==2 ? @image-url("assets/firmware-d.svg") : @image-url("assets/receiver.svg");}
+                Label {text: section.title; font-size: 17px; font-weight: 700; horizontal-stretch: 1;}
+                if section.kind=="result":TextAction {caption:root.collapsed?@tr("Show results"):@tr("Hide results");disclose:true;expanded:!root.collapsed;activated=>{root.toggle();}}
+            }
+            MotionFold {expanded:!root.collapsed;leading-gap:9px;
+            VerticalLayout {spacing:9px;
+            if section.segments.length>0: Rectangle {height: 25px;clip:true;
+                HorizontalLayout {spacing: 2px;for part[i] in section.segments: Rectangle {
+                    horizontal-stretch: max(1,round(part.share * 100));border-radius: 4px;
+                    background: i==section.segments.length - 1 ? Style.two : i==0 ? Style.one : Style.accent;
+                }}
+                if section.play && Style.travel: Rectangle {width: 3px; height: parent.height; background: Style.panel; x: (mod(animation-tick()/1ms,1000)/1000)*parent.width;}
+            }
+            if section.subtitle!="": Muted {text: section.subtitle; wrap: word-wrap;}
+            if section.controls.length>0: Controls {groups:section.controls; trigger(id)=>{root.trigger(id);}}
+            if section.chart: Plot {block:section;}
+            for row in section.rows: Rectangle {
+                height: max(29px, line.preferred-height + 8px);
+                background: row.heading ? Style.rail : row.selected ? Style.selected : transparent;
+                line := HorizontalLayout {x: 8px; width: parent.width - 16px; spacing: 6px;
+                    for cell in row.cells: Label {text: cell; min-width: 0px; preferred-width: 1px; horizontal-stretch: 1; wrap: word-wrap;
+                         font-size: 12px; color: row.heading ? Style.muted : Style.ink; font-weight: row.heading ? 650 : 400;}
+                }
+                if row.action!="": Hit {name: row.cells[0]; act=>{root.trigger(row.action);}}
+                Rule {y: parent.height - 1px;}
+            }
+            if section.note!="": Muted {text: section.note; wrap: word-wrap; color: section.alert ? Style.danger : Style.muted;}
+            }}
+    }
+}
+
+export component ReceiverTools inherits VerticalLayout {
+    in property <[ToolBlock]> blocks;
+    in property <string> scope;
+    callback trigger(string);
+    private property <bool> has-result:blocks.length>0 && blocks[0].kind=="result";
+    private property <ToolBlock> previous-result;
+    private property <bool> collapsed;
+    changed blocks => {if has-result {previous-result=blocks[0];}}
+    changed has-result => {if has-result {collapsed=false;}}
+    changed scope => {collapsed=false;}
+    spacing:0px;alignment:start;
+    result-fold:=MotionFold {expanded:root.has-result;
+        if result-fold.presenting:ToolSection {section:root.has-result?root.blocks[0]:root.previous-result;
+            collapsed:root.collapsed;toggle=>{root.collapsed=!root.collapsed;}trigger(id)=>{root.trigger(id);}}
+    }
+    for i in root.blocks.length - (root.has-result?1:0):VerticalLayout {padding-top:root.has-result || i>0?12px:0px;
+        ToolSection {section:root.blocks[i + (root.has-result?1:0)];trigger(id)=>{root.trigger(id);}}}
+}

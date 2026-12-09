@@ -1,0 +1,301 @@
+import { WorkspaceRoutes } from "workspace-routes.slint";
+import { Style, FramedPanel, Rule, Label, Muted, Mono, Action, Hit, TextAction, Chevron } from "design.slint";
+import { MotionFold, ContentTransition } from "content-transition.slint";
+import { ToolButton, ToolBlock } from "receiver-tools.slint";
+import { ToolSelect } from "tool-widgets.slint";
+
+export struct RpDevice { serial: string, title: string, caption: string, board: string, meta: string, tag: string, art: int, second: bool, chosen: bool, action: string }
+export struct RpPort { queue-key: string, name: string, title: string, subtitle: string, status: string, tone: int, occupied: bool, expanded: bool, readings: string, toggle: string, button: ToolButton, demo: ToolButton }
+export struct RpSlot { number: string, name: string, signal: string, loss: string, own: float, remaining: float, packets: string, remote: string, mean-on: string, mean-off: string }
+export struct RpFact { name: string, value: string }
+export struct RpDetail { serial:string, id-line: string, permission: string, status: string, title: string, description: string, led: string, permission-button: ToolButton, role-button: ToolButton, demo-button: ToolButton }
+export global RepeaterView {
+    in-out property <bool> show-scenes;
+    in-out property <string> summary;
+    in-out property <[ToolButton]> scenes;
+    in-out property <[ToolButton]> hosts;
+    in-out property <string> scene-title;
+    in-out property <RpDevice> host;
+    in-out property <bool> host-present;
+    in-out property <int> socket-count;
+    in-out property <string> map-meta;
+    in-out property <[RpPort]> ports;
+    callback open-firmware(string);
+    in-out property <[RpDevice]> devices;
+    in-out property <string> usb-caption;
+    in-out property <[RpSlot]> slots;
+    in-out property <string> table-caption;
+    in-out property <bool> averages;
+    in-out property <bool> placement;
+    in-out property <ToolButton> placement-step;
+    in-out property <bool> heard-expanded;
+    in-out property <RpDetail> detail;
+    in-out property <[RpFact]> facts;
+    in-out property <[RpFact]> heard;
+    in-out property <string> comparison;
+    in-out property <ToolButton> reset;
+}
+export component RepeaterHeader inherits HorizontalLayout {
+    callback trigger(string);
+    spacing: 8px;
+    if RepeaterView.show-scenes: ToolSelect { label: @tr("Simulation scenario"); caption: RepeaterView.scene-title; choices: RepeaterView.scenes; }
+}
+component Heading inherits HorizontalLayout {
+    in property <string> title; height: 48px; padding-left: 16px; padding-right: 16px; spacing: 8px;
+    cross-axis-alignment:center;
+    Label { text: root.title; font-size: 16px; font-weight: 650; horizontal-stretch: 1; wrap:word-wrap; }
+    @children
+}
+component Command inherits Action {
+    in property <ToolButton> data;
+    state-change:=ContentTransition{selection:root.data.action;}
+    opacity:0.6 + 0.4*state-change.progress;
+    caption: data.caption; width:self.min-width; compact:true; available: data.available; selected: data.selected;
+    callback trigger(string); activated => {root.trigger(data.action);}
+}
+component HardwareImage inherits Image {
+    in property <int> art; image-fit: contain;
+    source: art == 2 ? @image-url("assets/firmware-d.svg") : @image-url("assets/receiver.svg");
+}
+component Hub inherits Rectangle {
+    in property <RpDevice> data;
+    private property <color> accent: data.second ? Style.two : Style.one;
+    min-width: 0px; border-radius: 9px; border-width: 1phx; border-color: accent.mix(Style.line,43%);
+    background: @linear-gradient(125deg, accent.mix(Style.rail,12%), Style.rail);
+    VerticalLayout { padding: 13px; spacing: 4px; alignment:center;
+        Muted {height: 18px; text:"●  " + root.data.tag; color:root.accent; font-weight:600;}
+        HardwareImage { width:78px; height:54px; art: root.data.art; }
+        Label {height:26px; text:root.data.title;font-size:20px;font-weight:650;}
+        Muted {height: max(17px,self.preferred-height); text:root.data.board; wrap:word-wrap; font-size:11px;}
+        Muted {height:20px; text:root.data.meta; }
+    }
+}
+component Port inherits Rectangle {
+    in property <RpPort> data;
+    callback trigger(string);
+    min-width:0px;
+    height:content.preferred-height + 22px;
+    border-radius:8px; border-width:1phx; border-color:Style.line;
+    background:data.occupied ? Style.rail : Style.panel;
+    content := VerticalLayout {x:12px;y:11px;width:root.width - 24px;height:self.preferred-height;spacing:0px;
+        VerticalLayout {spacing:6px;
+        HorizontalLayout {spacing:7px;cross-axis-alignment:center;
+            Rectangle {width:27px;height:21px;border-radius:4px;background:root.data.occupied?Style.selected:Style.rail;
+                Mono {text:root.data.name;horizontal-alignment:center;font-size:12px;color:root.data.occupied?Style.accent:Style.muted;}}
+            Label {min-width:0px;horizontal-stretch:1;text:root.data.title;font-weight:650;font-size:13px;wrap:word-wrap;}
+            if root.data.status!="":Muted {text:"● "+root.data.status;font-size:11px;color:root.data.tone==2?Style.two:root.data.tone==1?Style.online:Style.muted;}
+        }
+        Muted {text:root.data.subtitle;wrap:word-wrap;font-size:11px;}
+        if root.data.occupied || root.data.button.caption!="":HorizontalLayout {height:28px;cross-axis-alignment:center;
+            if root.data.occupied:TextAction {caption:@tr("Link readings");disclose:true;expanded:root.data.expanded;activated=>{root.trigger(root.data.toggle);}}
+            Rectangle {horizontal-stretch:1;}
+            if root.data.button.caption!="":Command {data:root.data.button;trigger(id)=>{root.trigger(id);}}
+        }
+        }
+        MotionFold{expanded:root.data.expanded;leading-gap:6px;VerticalLayout {spacing:6px;Rule {}
+            Muted {text:root.data.readings;wrap:word-wrap;font-size:11px;}
+            if root.data.queue-key!="":TextAction {caption:WorkspaceRoutes.title("queue");activated=>{RepeaterView.open-firmware(root.data.queue-key);}}
+            if root.data.demo.caption!="":Command {data:root.data.demo;trigger(id)=>{root.trigger(id);}}
+        }}
+    }
+}
+component RouteMap inherits FramedPanel {
+    callback trigger(string);
+    height: contents.preferred-height;
+    contents := VerticalLayout {x:0px;y:0px;width:parent.width;height:self.preferred-height;
+        Heading {height:56px;title:@tr("Repeater links");
+            if RepeaterView.hosts.length > 1: ToolSelect {label:@tr("Main dongle"); caption:RepeaterView.host.title; choices:RepeaterView.hosts;}
+            if RepeaterView.hosts.length <= 1: Rectangle {width:guide-button.min-width; guide-button := Action {width:self.min-width; y:(parent.height - self.height)/2; compact:true;caption:RepeaterView.placement ? @tr("Hide placement guide") : @tr("Placement guide");activated=>{root.trigger("[\"placement\",\"\",\"\"]");}}}
+        }
+        Rule {}
+        if RepeaterView.host-present: Rectangle {height:max(root.width>=500px ? 207px : 96px, ports.preferred-height + (root.width>=500px ? 0px : 158px)) + 32px;
+            hub := Hub {x:16px; y:root.width>=500px ? (parent.height - self.height)/2 : 10px;
+                width:root.width>=500px ? (parent.width - 32px)*0.355 : parent.width - 28px; height:root.width>=500px ? 207px : 145px; data:RepeaterView.host; }
+            if root.width>=500px: Rectangle { x:hub.x+hub.width; y:hub.y+hub.height/2; width:20px;height:1phx;background:Style.muted.mix(Style.line,38%); }
+            if root.width>=500px: Rectangle { x:hub.x+hub.width+20px; y:ports.y+first-port.height/2; width:1phx;height:second-port.y+second-port.height/2-first-port.height/2+1phx;background:Style.muted.mix(Style.line,38%); }
+            if root.width>=500px: Rectangle { x:hub.x+hub.width+20px; y:ports.y+first-port.height/2; width:16px;height:1phx;background:Style.muted.mix(Style.line,38%); }
+            if root.width>=500px: Rectangle { x:hub.x+hub.width+20px; y:ports.y+second-port.y+second-port.height/2; width:16px;height:1phx;background:Style.muted.mix(Style.line,38%); }
+            ports := VerticalLayout {x:root.width>=500px ? hub.x+hub.width+36px : 14px; y:root.width>=500px ? (parent.height - self.height)/2 : 163px;
+                width:parent.width - self.x - 16px;height:self.preferred-height;spacing:8px;
+                first-port := Port {data:RepeaterView.ports[0];trigger(id)=>{root.trigger(id);}}
+                second-port := Port {data:RepeaterView.ports[1];trigger(id)=>{root.trigger(id);}}
+            }
+        }
+        if !RepeaterView.host-present: Muted {height:86px; horizontal-alignment:center; text:@tr("Main disconnected; waiting for USB telemetry");}
+        Rule {}
+        Rectangle {height:max(40px,meta.preferred-height + 12px);background:Style.rail; HorizontalLayout {padding-left:16px;padding-right:16px; spacing:8px;cross-axis-alignment:center;
+            meta:=Muted {text:RepeaterView.map-meta;horizontal-stretch:1;font-size:11px;wrap:word-wrap;}
+            if RepeaterView.hosts.length>1: Action {compact:true;caption:RepeaterView.placement ? @tr("Hide placement guide") : @tr("Placement guide");activated=>{root.trigger("[\"placement\",\"\",\"\"]");}}
+        }}
+    }
+}
+component PlacementGuide inherits FramedPanel {
+    callback trigger(string);
+    height: guide.preferred-height;
+    guide := VerticalLayout { x:0px; y:0px; width:parent.width;height:self.preferred-height;
+        Heading {title:@tr("Place the repeater");} Rule {}
+        VerticalLayout {padding:14px;spacing:7px;
+            for step[i] in [@tr("Unplug the linked repeater"), @tr("Power it from a USB charger"), @tr("Place across the room at head height")]:HorizontalLayout {spacing:8px;cross-axis-alignment:center;
+                Rectangle {width:21px;height:21px;border-radius:11px;background:Style.selected;Mono{text:i+1;color:Style.accent;font-size:11px;horizontal-alignment:center;}}
+                Label {text:step;horizontal-stretch:1;wrap:word-wrap;}
+            }
+            if RepeaterView.placement-step.caption!="": Command {data:RepeaterView.placement-step;trigger(id)=>{root.trigger(id);}}
+            Muted {text:@tr("Steady with a short blink each second: following. Fast blinking at 4 Hz: searching. Short periodic flashes: standalone.");wrap:word-wrap;}
+        }
+    }
+}
+component LegendKey inherits HorizontalLayout {
+    in property <string> caption;
+    in property <int> kind;
+    width:self.preferred-width;
+    spacing:4px;
+    Rectangle {width:14px;
+        Rectangle {height:7px;border-radius:1px;border-width:1phx;
+            border-color:root.kind==0 ? Style.muted : root.kind==1 ? Style.one : Style.two;
+            background:root.kind==2 ? Style.two : Style.panel;
+            if root.kind==1: Path {x:1px;y:1px;width:12px;height:5px;viewbox-width:12;viewbox-height:5;
+                commands:"M0 4 L4 0 M3 5 L8 0 M7 5 L12 0 M11 5 L12 4";stroke:Style.one;stroke-width:0.8px;}
+        }
+    }
+    Muted {text:root.caption;font-size:11px;}
+}
+component LossTable inherits FramedPanel {
+    callback trigger(string);
+    height: body.preferred-height;
+    private property <bool> narrow: self.width<530px;
+    private property <length> table-space: self.width - 24px - (narrow?16px:32px);
+    private property <length> device-col: table-space*(narrow?0.36:0.26);
+    private property <length> signal-col: table-space*0.14;
+    private property <length> loss-col: table-space*(narrow?0.31:0.23);
+    body := VerticalLayout {x:0px;y:0px;width:parent.width;height:self.preferred-height;
+        Heading {title:@tr("Per-slot recovery"); Muted {text:RepeaterView.table-caption;}}
+        Rule {}
+        HorizontalLayout {height:36px;padding-left:12px;padding-right:12px;spacing:8px;
+            LegendKey {caption:@tr("Main alone");kind:0;}
+            LegendKey {caption:@tr("Recovered");kind:1;}
+            LegendKey {caption:@tr("Remaining loss");kind:2;}
+            Rectangle {horizontal-stretch:1;} if !root.narrow: Muted {text:"0–30%";}
+        }
+        Rule {}
+        if RepeaterView.slots.length==0: Muted {height:47px; text:@tr("No paired devices");horizontal-alignment:center;}
+        if RepeaterView.slots.length>0: Rectangle {height:max(36px,headers.preferred-height + 10px);background:Style.rail; headers:=HorizontalLayout {padding-left:12px; padding-right:12px; spacing:8px;cross-axis-alignment:center;
+            Muted {width:root.device-col;text:@tr("Slot / device");wrap:word-wrap;}
+            if !root.narrow: Muted {width:root.signal-col;text:@tr("Host signal");wrap:word-wrap;}
+            Muted {width:root.loss-col;text:@tr("Main alone → actual loss");wrap:word-wrap;}
+            Muted {min-width:0px;horizontal-stretch:1;text:@tr("Recovered / missed per second");wrap:word-wrap;}
+            if !root.narrow: Muted {width:root.signal-col;text:@tr("Repeater signal");wrap:word-wrap;}
+        }}
+        for row in RepeaterView.slots: VerticalLayout {
+            Rule {}
+            HorizontalLayout {height:max(41px,device.preferred-height + 10px);padding-left:12px;padding-right:12px;spacing:8px;
+                device:=Label {width:root.device-col; text:row.number+"  "+row.name; font-size:12px;wrap:word-wrap;}
+                if !root.narrow: Mono {width:root.signal-col;text:row.signal; font-size:11px;}
+                Rectangle {width:root.loss-col;
+                    if row.own>=0: Rectangle {x:0px;y:8px;width:min(parent.width - 7px,85px);height:5px;background:Style.rail;border-radius:2px;
+                        Rectangle {x:0px;width:max(1px,parent.width*min(1,row.own/30));background:Style.one.mix(Style.panel,22%);clip:true;
+                            for item[stripe] in 22: Path {x:stripe*5px;y:0px;width:5px;height:5px;viewbox-width:5;viewbox-height:5;commands:"M0 5 L5 0";stroke:Style.one;stroke-width:1px;}
+                        }
+                        if row.remaining>0: Rectangle {x:0px;width:max(1px,parent.width*min(1,row.remaining/30)); background:Style.two;}
+                    }
+                    Mono {x:0px;width:parent.width;horizontal-alignment:left;y:row.own>=0 ? 13px : 0px;height:row.own>=0 ? 25px : parent.height;text:row.loss;font-size:11px;}
+                }
+                Mono {min-width:0px;horizontal-stretch:1;text:row.packets;font-size:11px;}
+                if !root.narrow: Mono {width:root.signal-col;text:row.remote;font-size:11px;}
+            }
+            if root.narrow: Muted {x:12px;width:parent.width - 24px; height:20px;text:@tr("Host signal")+" "+row.signal+"   ·   "+@tr("Repeater signal")+" "+row.remote;font-size:10px;}
+        }
+        Rule {}
+        HorizontalLayout {height:40px;padding-left:6px;alignment:start;cross-axis-alignment:center;
+            TextAction {caption:@tr("Session · average loss with and without repeaters");disclose:true;expanded:RepeaterView.averages;activated=>{root.trigger("[\"rp-fold\",\"averages\",\"\"]");}}}
+        MotionFold{expanded:RepeaterView.averages;VerticalLayout {padding:12px;spacing:5px;
+            HorizontalLayout {spacing:10px;Muted {text:@tr("Slot / device");horizontal-stretch:1;} Muted {width:100px;text:@tr("Repeater on");} Muted {width:100px;text:@tr("Repeater off");}}
+            Rule {}
+            for row in RepeaterView.slots:HorizontalLayout {spacing:10px;
+                Label {text:row.number+"  "+row.name;horizontal-stretch:1;font-size:12px;wrap:word-wrap;}
+                Mono {width:100px;text:row.mean-on;font-size:12px;} Mono {width:100px;text:row.mean-off;font-size:12px;}}
+            Muted {text:RepeaterView.comparison;wrap:word-wrap;}
+            Command {data:RepeaterView.reset;trigger(id)=>{root.trigger(id);}}
+        }}
+    }
+}
+component FactView inherits VerticalLayout {
+    in property <RpFact> data; min-width:0px;preferred-width:0px;horizontal-stretch:1;spacing:2px;alignment:start;
+    Muted {text:root.data.name;font-size:11px;wrap:word-wrap;} Mono {text:root.data.value;font-size:12px;wrap:word-wrap;}
+}
+component DeviceChoice inherits Rectangle {
+    in property <RpDevice> data;
+    callback trigger(string);
+    horizontal-stretch:1;min-width:0px;preferred-width:0px;border-radius:7px;border-width:1phx;
+    private property <color> identity: data.second ? Style.two : Style.one;
+    private property <float> selection:data.chosen?1:0;
+    private property <float> hover:hit.hover?1:0;
+    animate selection,hover {duration:Style.feedback;easing:ease-out;}
+    border-color:identity.mix(Style.line,selection);
+    background:identity.mix(identity.mix(Style.rail,12%).mix(Style.rail.mix(Style.panel,hover),selection),hit.activation*0.12);
+    height:labels.preferred-height + 18px;
+    HardwareImage {x:8px;y:(parent.height - self.height)/2;width:25px;height:28px;art:root.data.art;}
+    labels:=VerticalLayout {x:39px;y:(parent.height - self.height)/2;width:parent.width - 55px;height:self.preferred-height;spacing:2px;
+        Label {text:root.data.title;font-size:12px;font-weight:650;wrap:word-wrap;}
+        Muted {text:root.data.caption;font-size:10px;wrap:word-wrap;}
+    }
+    Chevron {opacity:root.selection;x:parent.width - 13px;y:(parent.height - self.height)/2;width:7px;height:9px;ink:root.identity;}
+    hit := Hit {name:root.data.title;accessible-checkable:true;accessible-checked:root.data.chosen;act=>{root.trigger(root.data.action);}}
+}
+component ReceiverDetails inherits FramedPanel {
+    callback trigger(string);
+    height: body.preferred-height;
+    body := VerticalLayout {x:0px;y:0px;width:parent.width;height:self.preferred-height;
+        Heading {title:@tr("Receiver details"); Muted {text:RepeaterView.usb-caption;}} Rule {}
+        // Use stable two-column rows even when more USB receivers are attached.
+        VerticalLayout {padding:13px; spacing:7px;
+            for pair in ceil(RepeaterView.devices.length/2): HorizontalLayout {spacing:7px;
+                DeviceChoice {data:RepeaterView.devices[pair*2];trigger(id)=>{root.trigger(id);}}
+                if pair*2+1<RepeaterView.devices.length: DeviceChoice {data:RepeaterView.devices[pair*2+1];trigger(id)=>{root.trigger(id);}}
+                if pair*2+1>=RepeaterView.devices.length:Rectangle {preferred-width:0px;horizontal-stretch:1;}
+            }
+        }
+        inspector-phase:=ContentTransition {selection:RepeaterView.detail.serial;}
+        VerticalLayout {padding-left:13px;padding-right:13px;padding-bottom:12px;spacing:9px;opacity:0.55 + 0.45*inspector-phase.progress;
+            Muted {text:RepeaterView.detail.id-line; wrap:word-wrap;font-size:11px;}
+            if RepeaterView.detail.permission-button.caption!="": HorizontalLayout {spacing:8px;cross-axis-alignment:center;
+                Label {text:RepeaterView.detail.permission; horizontal-stretch:1; font-size:12px; wrap:word-wrap;}
+                Command {data:RepeaterView.detail.permission-button;trigger(id)=>{root.trigger(id);}}
+            }
+            Rule {}
+            HorizontalLayout {spacing:6px;cross-axis-alignment:center;
+                Label {text:RepeaterView.detail.title;horizontal-stretch:1; font-weight:650;wrap:word-wrap;}
+                if RepeaterView.detail.status!="": Muted {text:"● "+RepeaterView.detail.status;color:Style.one;font-size:11px;}
+            }
+            Muted {text:RepeaterView.detail.description;wrap:word-wrap;}
+            for pair in ceil(RepeaterView.facts.length/2): HorizontalLayout {spacing:10px;
+                FactView {data:RepeaterView.facts[pair*2];}
+                if pair*2+1<RepeaterView.facts.length: FactView {data:RepeaterView.facts[pair*2+1];}
+                if pair*2+1>=RepeaterView.facts.length:Rectangle {preferred-width:0px;horizontal-stretch:1;}
+            }
+            if RepeaterView.detail.led!="":VerticalLayout {spacing:0px;TextAction {caption:@tr("Slot reception and LED");disclose:true;expanded:RepeaterView.heard-expanded; activated=>{root.trigger("[\"rp-fold\",\"heard\",\"\"]");}}
+            MotionFold {expanded:RepeaterView.heard-expanded;leading-gap:6px;VerticalLayout {spacing:4px;
+                Muted {text:RepeaterView.detail.led;wrap:word-wrap;}
+                for f in RepeaterView.heard: Muted {text:f.name+"   "+f.value;wrap:word-wrap;}
+            }}}
+            if RepeaterView.detail.role-button.caption!="": Command {data:RepeaterView.detail.role-button;trigger(id)=>{root.trigger(id);}}
+            if RepeaterView.detail.demo-button.caption!="": Command {data:RepeaterView.detail.demo-button;trigger(id)=>{root.trigger(id);}}
+        }
+    }
+}
+export component RepeaterPage inherits VerticalLayout {
+    in property <[ToolBlock]> blocks;
+    callback trigger(string);
+    Rectangle {
+        horizontal-stretch:1; private property <bool> wide: self.width >= 900px;
+        height:wide ? max(left.height,details.height) : left.height + details.height + 14px;
+        left := VerticalLayout { x:0px;y:0px;width:parent.wide ? parent.width - max(282px,parent.width*0.31) - 14px : parent.width; height:self.preferred-height;spacing:14px;
+            VerticalLayout {spacing:0px;
+                RouteMap {trigger(id)=>{root.trigger(id);}}
+                guide-fold:=MotionFold {expanded:RepeaterView.placement;leading-gap:14px;
+                    if guide-fold.presenting:PlacementGuide {trigger(id)=>{root.trigger(id);}}}
+            }
+            if RepeaterView.host-present: LossTable {trigger(id)=>{root.trigger(id);}}
+        }
+        details := ReceiverDetails {x:parent.wide ? left.width + 14px : 0px; y:parent.wide ? 0px : left.height+14px; width:parent.wide ? parent.width - self.x : parent.width; trigger(id)=>{root.trigger(id);}}
+    }
+}

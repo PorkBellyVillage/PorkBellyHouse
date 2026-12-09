@@ -1,0 +1,88 @@
+import {Style, Label, Muted, Rule, Action, MenuChoice, FloatingPanel} from "design.slint";
+
+component DurationField inherits Rectangle {
+    in property <string> label;
+    in-out property <string> value;
+    out property <bool> focused: input.has-focus;
+    callback submit();
+    public function edit() { input.focus(); input.select-all(); }
+    height: 38px; border-width: input.has-focus ? 2px : 1px; border-radius: 7px;
+    border-color: input.has-focus ? Style.accent : Style.line; background: Style.bg;
+    input := TextInput { x: 10px; width: parent.width - unit.width - 22px; height: root.height;
+        text <=> root.value; single-line: true; input-type: number; font-size: 15px;
+        color: Style.ink; vertical-alignment: center; accessible-label: root.label;
+        selection-background-color: Style.accent; selection-foreground-color: Style.panel;
+        accepted => {root.submit();}
+    }
+    unit := Muted {x: parent.width - self.width - 9px; width: self.preferred-width; text: root.label;}
+}
+
+export component RadioRangePicker inherits FloatingPanel {
+    in property <[MenuChoice]> presets;
+    in property <int> current;
+    pure callback parse(string,string,string) -> int;
+    callback apply(int);
+    callback cancel();
+    private property <int> draft: root.parse(hours.value,minutes.value,seconds.value);
+    private property <int> cursor;
+    private property <int> focus-epoch;
+    function focus-item(i:int) {
+        root.cursor = i;
+        if (i < root.presets.length) {root.focus-epoch += 1;}
+        else if (i == root.presets.length) {hours.edit();}
+        else if (i == root.presets.length + 1) {minutes.edit();}
+        else if (i == root.presets.length + 2) {seconds.edit();}
+        else {apply-button.take-focus();}
+    }
+    public function begin(value:int) {
+        hours.value = floor(value / 3600);
+        minutes.value = mod(floor(value / 60),60);
+        seconds.value = mod(value,60);
+        root.focus-item(root.presets.length);
+    }
+    function accept-draft() { if (root.draft > 0) { root.apply(root.draft); } }
+    height: 318px;
+    body := FocusScope {
+        key-pressed(e) => {
+            if (e.text == Key.Escape) {root.cancel(); return accept;}
+            let n = root.presets.length;
+            if (e.text == Key.Tab || e.text == Key.Backtab) {
+                Style.keyboard-nav = true;
+                let count = n + (root.draft > 0 ? 4 : 3);
+                let backwards = e.text == Key.Backtab || e.modifiers.shift;
+                root.focus-item(mod(root.cursor + count + (backwards ? -1 : 1),count));
+                return accept;
+            }
+            if (root.cursor < n && n > 0) {
+                if (e.text == Key.RightArrow || e.text == Key.LeftArrow || e.text == Key.UpArrow || e.text == Key.DownArrow) {
+                    let delta = e.text == Key.RightArrow ? 1 : e.text == Key.LeftArrow ? -1 : e.text == Key.DownArrow ? 3 : -3;
+                    root.focus-item(mod(root.cursor + n + delta,n)); return accept;
+                }
+            }
+            return reject;
+        }
+        Label {x:16px; y:12px; height:26px; text:@tr("Time range"); font-size:16px; font-weight:650;}
+        for preset[i] in root.presets: Action {
+            private property <int> focus-epoch: root.focus-epoch;
+            changed focus-epoch => {if (i == root.cursor) {self.take-focus();}}
+            changed focused => {if (self.focused) {root.cursor = i;}}
+            private property <length> space: 6px;
+            width:(root.width - 32px - self.space * 2) / 3; height:33px;
+            x:16px + mod(i,3) * (self.width + self.space); y:48px + floor(i/3) * (self.height + self.space);
+            caption:preset.label; selected:root.current == preset.value; activated => {root.apply(preset.value);}
+        }
+        Rule {x:16px; y:174px; width:root.width - 32px;}
+        Label {x:16px; y:185px; height:23px; text:@tr("Custom duration"); font-size:13px; font-weight:600;}
+        Muted {x:root.width - self.width - 16px; y:185px; height:23px; width:self.preferred-width; text:@tr("Up to 24 hours");}
+        HorizontalLayout {x:16px; y:216px; width:root.width - 32px; height:38px; spacing:6px;
+            hours := DurationField {changed focused => {if(self.focused){root.cursor = root.presets.length;}} label:@tr("Hours"); submit => {root.accept-draft();}}
+            minutes := DurationField {changed focused => {if(self.focused){root.cursor = root.presets.length+1;}} label:@tr("Minutes"); submit => {root.accept-draft();}}
+            seconds := DurationField {changed focused => {if(self.focused){root.cursor = root.presets.length+2;}} label:@tr("Seconds"); submit => {root.accept-draft();}}
+        }
+        Muted {x:16px; y:262px; width:root.width - apply-button.width - 48px; height:42px; wrap:word-wrap;
+            text:root.draft == 0 ? @tr("Use 1 second to 24 hours. Minutes and seconds must be 0–59.") : "";
+        }
+        apply-button := Action {changed focused => {if(self.focused){root.cursor = root.presets.length+3;}} x:root.width - self.width - 16px; y:269px; width:self.min-width; primary:true;
+            caption:@tr("Apply"); available:root.draft > 0; activated => {root.accept-draft();}}
+    }
+}

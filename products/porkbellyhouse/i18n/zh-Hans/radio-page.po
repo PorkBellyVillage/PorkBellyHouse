@@ -1,0 +1,208 @@
+msgid ""
+msgstr ""
+"Language: zh-Hans\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+
+msgid "Wireless links"
+msgstr "无线链路"
+
+msgid "Dongle / slot"
+msgstr "接收器 / 槽位"
+
+msgid "Data (kB/s)"
+msgstr "数据 kB/s"
+
+msgid "Air rate (kB/s)"
+msgstr "空中速率 kB/s"
+
+msgid "RX / device (dBm)"
+msgstr "接收端 / 设备端 dBm"
+
+msgid "Link trends"
+msgstr "链路趋势"
+
+msgid "Packet loss"
+msgstr "丢包率"
+
+msgid "Receiver signal"
+msgstr "接收端信号"
+
+msgid "Slot readings"
+msgstr "槽位读数"
+
+msgid "Time axis"
+msgstr "横轴"
+
+msgid "Time range"
+msgstr "范围"
+
+msgid "Graph style"
+msgstr "图形"
+
+msgid "Link"
+msgstr "链路"
+
+msgid "Signal range"
+msgstr "信号范围"
+
+msgid "Mean of online slot samples"
+msgstr "在线槽位有效读数的均值"
+
+msgid "Weakest valid slot signal"
+msgstr "各槽位中最弱的有效信号"
+
+msgid "Sum of slot data rates"
+msgstr "各槽位有效速率之和"
+
+msgid "Selected physical slot"
+msgstr "按物理槽位显示"
+
+msgid "No online slots"
+msgstr "当前没有在线槽位"
+
+msgid "Empty slot; no paired device"
+msgstr "空槽，尚未配对设备。"
+
+msgid "Device offline; no current readings"
+msgstr "设备离线，暂无当前读数。"
+
+msgid "No samples in this period"
+msgstr "所选时段没有采样"
+
+msgid "{} dongles · {} physical slots"
+msgstr "{} 只接收器 · {} 个物理槽位"
+
+msgid "16 hop channels"
+msgstr "16 个跳频位"
+
+msgid "{} USB dongles · cycle and device links"
+msgstr "{} 只 USB 接收器 · 周期与设备链路"
+
+msgid "No current sample"
+msgstr "暂无当前采样"
+
+msgid "Online"
+msgstr "在线"
+
+msgid "Online only"
+msgstr "仅在线"
+
+msgid "Single receiver"
+msgstr "单接收器"
+
+msgid "Separate plots"
+msgstr "分开展示"
+
+msgid "Overlay comparison"
+msgstr "同图对比"
+
+msgid "Empty slot"
+msgstr "空槽"
+
+msgid "Last {} seconds"
+msgstr "最近 {} 秒"
+
+msgid "Periods without samples are left blank"
+msgstr "缺少采样的时段留空"
+
+msgid "Polls"
+msgstr "轮询"
+
+msgid "Resends"
+msgstr "重发"
+
+msgid "Data frames"
+msgstr "数据帧"
+
+msgid "Data"
+msgstr "数据"
+
+msgid "Air rate"
+msgstr "空中速率"
+
+msgid "RX / device"
+msgstr "接收端 / 设备端"
+
+msgid "polls/s"
+msgstr "次/s"
+
+msgid "events/s"
+msgstr "次/s"
+
+msgid "frames/s"
+msgstr "帧/s"
+
+msgid "events"
+msgstr "次"
+
+msgid "frames"
+msgstr "帧"
+
+msgid "IMU"
+msgstr "IMU"
+
+msgid "Optical frames"
+msgstr "光学帧"
+
+msgid "Corrupt replies"
+msgstr "应答损坏"
+
+msgid "Unanswered polls"
+msgstr "无应答"
+
+msgid "Missed device polls"
+msgstr "设备漏收轮询"
+
+msgid "Corrupt device polls"
+msgstr "设备端损坏轮询"
+
+msgid "Dongle drops"
+msgstr "接收器端丢弃"
+
+msgid "Device drops"
+msgstr "设备端丢弃"
+
+msgid "Dropped replies"
+msgstr "应答丢弃"
+
+msgid "Compression savings"
+msgstr "压缩节省"
+
+msgid "Total frames"
+msgstr "累计帧数"
+
+msgid "{} to {}"
+msgstr "{} 至 {}"
+
+msgid "Now"
+msgstr "现在"
+
+msgid "Answer saturation"
+msgstr "饱和度"
+
+msgid "Hours"
+msgstr "小时"
+
+msgid "Custom duration"
+msgstr "自定义时长"
+
+msgid "Up to 24 hours"
+msgstr "最长 24 小时"
+
+msgid "Use 1 second to 24 hours. Minutes and seconds must be 0–59."
+msgstr "时长为 1 秒至 24 小时，分和秒须在 0–59 之间。"
+
+msgid "Last {}"
+msgstr "最近 {}"
+
+msgid "{} h"
+msgstr "{} 小时"
+
+msgid "{} min"
+msgstr "{} 分钟"
+
+msgid "{} s"
+msgstr "{} 秒"
+
+msgid "Auto"
+msgstr "自动"

@@ -1,0 +1,196 @@
+msgid ""
+msgstr ""
+"Language: zh-Hans\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+
+msgid "All dongles"
+msgstr "全部接收器"
+
+msgid "Apply"
+msgstr "应用"
+
+msgid "B as a repeater"
+msgstr "B 作为中继器"
+
+msgid "B has an external mode request"
+msgstr "B 收到外部自定义请求"
+
+msgid "B has no paired devices"
+msgstr "B 无配对设备"
+
+msgid "B has older firmware"
+msgstr "B 使用旧固件"
+
+msgid "B is changing roles"
+msgstr "B 正在切换角色"
+
+msgid "B uses a custom mode"
+msgstr "B 运行外部自定义模式"
+
+msgid "B's host is unplugged"
+msgstr "B 的主机未连接"
+
+msgid "B's readback is stale"
+msgstr "B 的读数过期"
+
+msgid "Cycle margin"
+msgstr "周期余量"
+
+msgid "Cycle readback"
+msgstr "回读周期"
+
+msgid "Default"
+msgstr "默认"
+
+msgid "Device links"
+msgstr "设备链路"
+
+msgid "Device reply"
+msgstr "设备应答"
+
+msgid "Edit timing"
+msgstr "编辑时序"
+
+msgid "Follow host timing"
+msgstr "跟随主机周期"
+
+msgid "Hardware-timed start"
+msgstr "硬件定时启动"
+
+msgid "Host"
+msgstr "主机"
+
+msgid "Host not connected"
+msgstr "主机未连接"
+
+msgid "Idle"
+msgstr "空闲"
+
+msgid "Join"
+msgstr "入网"
+
+msgid "Last read"
+msgstr "距上次回读"
+
+msgid "Margin"
+msgstr "余量"
+
+msgid "Mode 1 mean"
+msgstr "模式 1 均值"
+
+msgid "Mode 3 mean"
+msgstr "模式 3 均值"
+
+msgid "Mode comparison"
+msgstr "模式对比"
+
+msgid "No paired devices"
+msgstr "尚未配对设备"
+
+msgid "No response from the dongle"
+msgstr "未收到接收器应答，设置未应用。"
+
+msgid "No write acknowledgement from B"
+msgstr "B 写入无应答"
+
+msgid "Offline"
+msgstr "离线"
+
+msgid "Older firmware"
+msgstr "旧固件"
+
+msgid "On reconnect"
+msgstr "重连设置"
+
+msgid "Pinned"
+msgstr "固定"
+
+msgid "Poll"
+msgstr "轮询"
+
+msgid "Readback failed"
+msgstr "回读失败"
+
+msgid "Reading"
+msgstr "读取中"
+
+msgid "Reading receiver role…"
+msgstr "正在读取接收器角色…"
+
+msgid "Reading role"
+msgstr "角色读取中"
+
+msgid "Reconnect B"
+msgstr "模拟 B 重连"
+
+msgid "Reply size"
+msgstr "应答上限"
+
+msgid "Restore defaults"
+msgstr "恢复默认"
+
+msgid "Restore selection on reconnect"
+msgstr "重连时恢复所选模式"
+
+msgid "Simulation scenario"
+msgstr "模拟场景"
+
+msgid "Slot / device"
+msgstr "槽位 / 设备"
+
+msgid "Software start"
+msgstr "软件启动"
+
+msgid "Stale readback"
+msgstr "读数过期"
+
+msgid "Switching"
+msgstr "切换中"
+
+msgid "Switching out"
+msgstr "即将切出"
+
+msgid "Switching roles"
+msgstr "正在切换角色"
+
+msgid "This session · by active mode"
+msgstr "本次会话 · 按生效模式统计"
+
+msgid "Timing mode"
+msgstr "时序模式"
+
+msgid "Timing unavailable"
+msgstr "时序不可读"
+
+msgid "Troubleshooting"
+msgstr "排障"
+
+msgid "Two USB hosts"
+msgstr "双主机直连"
+
+msgid "USB reconnected"
+msgstr "接收器已重连"
+
+msgid "Use firmware default"
+msgstr "使用固件默认"
+
+msgid "View host timing"
+msgstr "查看主机时序"
+
+msgid "Waiting for B's role"
+msgstr "等待 B 的角色"
+
+msgid "Waiting for B's timing"
+msgstr "等待 B 的时序回读"
+
+msgid "Waiting for the running role…"
+msgstr "等待读回运行角色…"
+
+msgid "Waiting for timing readback…"
+msgstr "等待读取周期和时序模式…"
+
+msgid "ms / cycle"
+msgstr "ms / 周期"
+
+msgid "online"
+msgstr "在线"

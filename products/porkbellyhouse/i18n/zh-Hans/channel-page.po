@@ -1,0 +1,406 @@
+msgid ""
+msgstr ""
+"Language: zh-Hans\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+
+msgid "Adaptive hopping"
+msgstr "固件自适应跳频"
+
+msgid "How dynamic tuning works"
+msgstr "动态调优原理"
+
+msgid "Compare each receiver's frequencies"
+msgstr "按接收器比较各频点"
+
+msgid "Only fresh readings count. A hop is a candidate when loss exceeds its receiver's baseline by the configured margin (8 percentage points by default) in at least three of the last four readings, including the latest. Widespread loss suppresses loss-based exclusions."
+msgstr "只统计近期采样。如果最近四次采样中至少三次（含最新一次）的丢包率都比本机基线高出设定阈值（默认 8 个百分点），该频点就会被列为避让候选。多个频点同时丢包时，暂停依据丢包率避让。"
+
+msgid "Use scans when link readings are unavailable"
+msgstr "链路读数不足时参考射频扫描"
+
+msgid "Repeated RF scans must show at least 65% occupancy and a local excess of 25 percentage points. A recent healthy link reading takes priority."
+msgstr "多次扫描测得某频点的占用率达到 65%，并且比本机参考值高至少 25 个百分点，才会考虑避让。近期链路读数正常时，优先保留该频点。"
+
+msgid "Avoid gradually and check recovery"
+msgstr "逐个避让，确认干扰消退后恢复"
+
+msgid "At most one frequency changes per receiver every 10 seconds. Recovery requires at least 30 seconds and four complete scans at or below 25% occupancy. Repeated interference extends the hold to a maximum of 4 minutes."
+msgstr "每只接收器每 10 秒最多调整一个频点。避让至少 30 秒，且连续四次完整扫描的占用率均不超过 25%，才会考虑恢复。干扰反复出现时，避让时间最长延至 4 分钟。"
+
+msgid "Keep your channel allocation"
+msgstr "保留手动策略与最少信道数"
+
+msgid "Manual rules and the minimum channel count stay in force. Stopping tuning restores the frequencies temporarily changed by this session."
+msgstr "调优遵守手动策略，并保留规定的最少信道数。停止调优后，会恢复本次会话临时调整的频点。"
+
+msgid "Got it"
+msgstr "知道了"
+
+msgid "No adjustments yet"
+msgstr "尚无调优记录"
+
+msgid "Average / peak loss"
+msgstr "平均 / 峰值丢包"
+
+msgid "Cancel editing"
+msgstr "取消编辑"
+
+msgid "Channel occupancy"
+msgstr "信道占用率"
+
+msgid "Continuous diagnostics"
+msgstr "连续诊断"
+
+msgid "Current frequency"
+msgstr "当前频点"
+
+msgid "Diagnostics report"
+msgstr "诊断报告"
+
+msgid "Dynamic tuning temporarily avoids persistent interference within the allowed channels."
+msgstr "动态调优在基础规则允许的频点内避开持续干扰，环境恢复后自动重新启用。"
+
+msgid "Edit channel policy"
+msgstr "编辑信道策略"
+
+msgid "Follow global"
+msgstr "跟随全局"
+
+msgid "Frequency"
+msgstr "频率"
+
+msgid "Frequency comparison"
+msgstr "频点对照"
+
+msgid "Frequency readout"
+msgstr "频点读数"
+
+msgid "Global defaults"
+msgstr "全局默认"
+
+msgid "Hop distribution"
+msgstr "跳频分布"
+
+msgid "Hop losses"
+msgstr "逐频点丢包"
+
+msgid "Last scan"
+msgstr "最近扫描"
+
+msgid "Manual blacklist"
+msgstr "手动黑名单"
+
+msgid "Manual whitelist"
+msgstr "手动白名单"
+
+msgid "No diagnostic report"
+msgstr "尚无诊断报告"
+
+msgid "No scan samples"
+msgstr "暂无扫描采样"
+
+msgid "Peak / average"
+msgstr "峰值 / 均值"
+
+msgid "Pending changes"
+msgstr "待应用"
+
+msgid "Per-hop loss"
+msgstr "逐频点丢包与滚动统计"
+
+msgid "Policy mode"
+msgstr "策略模式"
+
+msgid "Preview clean channels"
+msgstr "按各机扫描选频"
+
+msgid "Preview recommendations"
+msgstr "预览策略建议"
+
+msgid "Receiver readback"
+msgstr "接收器读回"
+
+msgid "Running"
+msgstr "进行中"
+
+msgid "Select all"
+msgstr "全选"
+
+msgid "Spectrum"
+msgstr "频谱"
+
+msgid "Spectrum comparison"
+msgstr "频谱对照"
+
+msgid "Start diagnostics"
+msgstr "开始诊断"
+
+msgid "Edit {} MHz policy"
+msgstr "编辑 {} MHz 策略 ›"
+
+msgid "Policy action"
+msgstr "策略操作"
+
+msgid "Preview block"
+msgstr "预览屏蔽"
+
+msgid "Preview allow"
+msgstr "预览允许"
+
+msgid "Stop continuous RF"
+msgstr "停止连续射频"
+
+msgid "Start continuous RF"
+msgstr "开始连续射频"
+
+msgid "Continuous RF"
+msgstr "连续射频扫描"
+
+msgid "Start continuous RF on all"
+msgstr "全部开始连续射频"
+
+msgid "Stop continuous RF on all"
+msgstr "全部停止连续射频"
+
+msgid "End diagnostics to start a band scan"
+msgstr "诊断进行中，结束后可开始扫描。"
+
+msgid "Receiver unavailable for commands"
+msgstr "接收器正忙或无写入权限。"
+
+msgid "Wait for the band scan to finish"
+msgstr "请等待本机射频扫描完成。"
+
+msgid "Frequency order"
+msgstr "按频率排序"
+
+msgid "RF peak / mean / busy"
+msgstr "射频峰值 / 均值 / 占用"
+
+msgid "Block"
+msgstr "屏蔽"
+
+msgid "Keep"
+msgstr "保留"
+
+msgid "Read back"
+msgstr "已读回"
+
+msgid "Unavailable"
+msgstr "不可用"
+
+msgid "Recent sample"
+msgstr "最近采样"
+
+msgid "Temporarily avoided"
+msgstr "动态暂避"
+
+msgid "Receivers"
+msgstr "只接收器"
+
+msgid "Frequencies"
+msgstr "个频点"
+
+msgid "No pending changes"
+msgstr "没有待应用的更改"
+
+msgid "Whitelist overlaps another receiver allocation"
+msgstr "白名单与其他接收器的工作分配有重叠"
+
+msgid "Scanning"
+msgstr "扫描中"
+
+msgid "Hop marker legend"
+msgstr "跳频位 · 强调色为工作，灰色为未工作，红色为屏蔽"
+
+msgid "Loss delta is above the baseline. Firmware chooses 8/4 by default, or set 3–16 channels. Band-wide loss pauses exclusions."
+msgstr "剔除门槛按相对基线的丢包百分点计算。最少工作信道由固件默认选择 8 / 4，也可指定 3 至 16 个。全频段丢包超过门槛时暂停剔除。"
+
+msgid "Recent adjustments"
+msgstr "最近调优记录"
+
+msgid "Keep at least"
+msgstr "至少保留"
+
+msgid "Congestion / busy"
+msgstr "拥塞 / 占用"
+
+msgid "Review selected loss"
+msgstr "按各机丢包筛选"
+
+msgid "Allow all selected frequencies"
+msgstr "允许所选接收器全部频点"
+
+msgid "Adaptive sampling paused during manual capture"
+msgstr "手动采集中，动态调优采样已暂停。"
+
+msgid "Average loss (samples)"
+msgstr "平均丢包（样本数）"
+
+msgid "Scan interrupted · no receiver response"
+msgstr "扫描中断 · 接收器未应答"
+
+msgid "Scan unavailable · receiver busy"
+msgstr "未开始扫描 · 接收器正忙"
+
+msgid "Scan interrupted · receiver changed"
+msgstr "扫描中断 · 接收器已变化"
+
+msgid "Scan failed"
+msgstr "扫描失败"
+
+msgid "Retrying spectrum read"
+msgstr "正在重试读取频谱"
+
+msgid "Waiting for scan readback"
+msgstr "等待读取扫描结果"
+
+msgid "Scan complete"
+msgstr "扫描完成"
+
+msgid "More scan actions"
+msgstr "更多扫描操作"
+
+msgid "Diagnostics finished"
+msgstr "诊断已结束"
+
+msgid "1 MHz / bin"
+msgstr "1 MHz / 格"
+
+msgid "Pale bars show peaks and solid bars show averages."
+msgstr "浅色为峰值，实色为平均值。"
+
+msgid "Bar height shows noise from a single sweep."
+msgstr "柱高为单次噪声。"
+
+msgid "Suggest blocking"
+msgstr "建议屏蔽"
+
+msgid "Allowed"
+msgstr "允许"
+
+msgid "Policy"
+msgstr "策略"
+
+msgid "Quick scan · 1 pass"
+msgstr "快速扫描 · 1 轮"
+
+msgid "Preview clean-hop policy"
+msgstr "预览清洁频点策略"
+
+msgid "RF congestion · peak / mean / busy"
+msgstr "射频拥塞 · 峰 / 均 / 占用"
+
+msgid "Last scan {age} s ago · {passes} passes"
+msgstr "最近扫描 {age} 秒前 · {passes} 轮"
+
+msgid "RF noise"
+msgstr "射频噪声"
+
+msgid "{mode} · {elapsed} s · {passes} RF sweeps · {ticks} tracking samples"
+msgstr "{mode} · {elapsed} 秒 · {passes} 轮射频 · {ticks} 个跟踪样本"
+
+msgid "Order: frequency"
+msgstr "排序：按频率"
+
+msgid "Order: worst first"
+msgstr "排序：最差优先"
+
+msgid "{count} scanning"
+msgstr "{count} 只扫描中"
+
+msgid "{count} running"
+msgstr "{count} 只诊断中"
+
+msgid "Command failed"
+msgstr "命令执行失败"
+
+msgid "Scan requested"
+msgstr "已请求扫描"
+
+msgid "Diagnostics started"
+msgstr "已开始诊断"
+
+msgid "Diagnostics requested"
+msgstr "已请求开始诊断"
+
+msgid "Diagnostics stopped"
+msgstr "已停止诊断"
+
+msgid "Stopping diagnostics"
+msgstr "正在停止诊断"
+
+msgid "Report cleared"
+msgstr "已清除报告"
+
+msgid "Clearing report"
+msgstr "正在清除报告"
+
+msgid "Hybrid · RF and loss"
+msgstr "混合 · 射频和丢包"
+
+msgid "Single-pass scan on all"
+msgstr "全部单轮扫描"
+
+msgid "Preview each receiver's channel selection"
+msgstr "预览各机选频策略"
+
+msgid "Start diagnostics on all"
+msgstr "全部开始诊断"
+
+msgid "Stop and summarize all"
+msgstr "全部停止并汇总"
+
+msgid "Preview each receiver's recommendations"
+msgstr "预览各机建议"
+
+msgid "Select and copy the diagnostic summary with Ctrl+C."
+msgstr "可按 Ctrl+C 复制下方已选中的诊断摘要。"
+
+msgid "All receivers"
+msgstr "全部接收器"
+
+msgid "Triangles mark hops. Accent means active, gray inactive, and red blocked."
+msgstr "三角标出跳频位，主题色为工作、灰色为未工作、红色为屏蔽。"
+
+msgid "Automatic selection keeps at least {count} hops."
+msgstr "自动选择至少保留 {count} 个频点。"
+
+msgid "Quick scan"
+msgstr "快速扫描"
+
+msgid "Deep scan"
+msgstr "深度扫描"
+
+msgid "Quick scan all"
+msgstr "全部快速扫描"
+
+msgid "Continuous scan"
+msgstr "连续扫描"
+
+msgid "Stop scanning"
+msgstr "停止扫描"
+
+msgid "Continuous scan all"
+msgstr "全部连续扫描"
+
+msgid "Stop continuous scans"
+msgstr "停止连续扫描"
+
+msgid "Waiting for channel readback"
+msgstr "等待读取接收器的信道分配"
+
+msgid "Channel policy has pending changes"
+msgstr "信道策略有待应用的更改"
+
+msgid "View draft"
+msgstr "查看草稿"
+
+msgid "Avoid · elevated link loss"
+msgstr "请求暂避 · 该频点丢包偏高"
+
+msgid "Avoid · persistent RF congestion"
+msgstr "请求暂避 · 射频持续拥塞"
+
+msgid "Restore · clear RF samples"
+msgstr "请求恢复 · 射频持续空闲"
