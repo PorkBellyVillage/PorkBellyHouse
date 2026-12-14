@@ -1,12 +1,18 @@
 # -*- mode: python ; coding: utf-8 -*-
 
 
+from pathlib import Path
+
+root = Path(SPECPATH)
+dll = next((p for p in (root / "libhidapi-0.dll", root.parents[1] / "build/libhidapi-0.dll")
+            if p.is_file()), None)
+
 a = Analysis(
     ['doorman_loss_monitor.py'],
-    pathex=['work/rf-deps'],
-    binaries=[],
-    datas=[],
-    hiddenimports=[],
+    pathex=[str(root), 'work/rf-deps'],
+    binaries=[(str(dll), ".")] if dll else [],
+    datas=[(str(root / "ui"), "ui")],
+    hiddenimports=["multi_receiver_coop"],
     hookspath=[],
     hooksconfig={},
     runtime_hooks=[],

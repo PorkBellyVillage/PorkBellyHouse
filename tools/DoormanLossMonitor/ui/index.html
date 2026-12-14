@@ -167,7 +167,7 @@
 
   /* ---- Header Bar ---- */
   .header-wrap {
-    display: flex; flex-direction: column; gap: 6px; flex-shrink: 0;
+    display: flex; flex-direction: column; gap: 8px; flex-shrink: 0;
   }
   .header {
     display: flex; align-items: center; justify-content: space-between;
@@ -175,9 +175,9 @@
   }
   .header-sub {
     display: flex; align-items: center; justify-content: space-between;
-    gap: 16px; padding: 0 2px;
+    gap: 14px; flex-wrap: nowrap;
   }
-  .brand { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+  .brand { display: flex; flex-direction: column; gap: 2px; flex-shrink: 0; }
   .brand-row { display: flex; align-items: center; gap: 9px; }
   .live-dot {
     width: 10px; height: 10px; border-radius: 50%;
@@ -198,12 +198,12 @@
     white-space: nowrap;
   }
   .brand-sub {
-    font-size: 13px; color: var(--subtle);
+    font-size: 12.5px; color: var(--subtle);
     white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
-    flex: 1; min-width: 0;
+    flex: 1; min-width: 0; text-align: right;
   }
   .interval-hint {
-    font-size: 12px; color: var(--muted);
+    font-size: 11.5px; color: var(--muted);
     white-space: nowrap; flex-shrink: 0;
   }
 
@@ -364,7 +364,7 @@
   .kpi-sub { font-size: 12.5px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 
   /* Chart Card */
-  .chart-card { flex: 3; min-height: 220px; display: flex; flex-direction: column; padding: 10px 14px 10px; gap: 6px; }
+  .chart-card { flex: 3; min-height: 155px; display: flex; flex-direction: column; padding: 10px 14px 10px; gap: 6px; }
   .card-hdr { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-shrink: 0; }
   .card-title { font-size: 15px; font-weight: 700; white-space: nowrap; }
   .card-hint { font-size: 12.5px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
@@ -396,7 +396,23 @@
   canvas.scrubber { width: 100%; height: 100%; display: block; border-radius: 8px; cursor: grab; }
 
   /* Table Card */
-  .table-card { flex: 2; min-height: 155px; display: flex; flex-direction: column; padding: 10px 14px 10px; gap: 8px; }
+  .scrubber-row { display: flex; align-items: center; gap: 8px; flex-shrink: 0; }
+  .scrubber-masking { cursor: crosshair !important; box-shadow: 0 0 0 1.5px var(--red); border-radius: 7px; }
+  .table-card { flex: 2; min-height: 110px; display: flex; flex-direction: column; padding: 10px 14px 10px; gap: 8px; }
+  .split-handle {
+    height: 10px; margin: -5px 0; cursor: row-resize; flex-shrink: 0;
+    display: flex; align-items: center; justify-content: center;
+    user-select: none; position: relative; z-index: 5;
+  }
+  .split-handle::before {
+    content: ""; width: 52px; height: 4px; border-radius: 99px;
+    background: var(--border-strong); transition: background 0.15s, width 0.15s, box-shadow 0.15s;
+  }
+  .split-handle:hover::before,
+  .split-handle.dragging::before {
+    width: 78px; background: var(--accent); box-shadow: var(--accent-glow);
+  }
+  body.split-resizing { cursor: row-resize !important; user-select: none !important; }
   .table-scroll {
     flex: 1; min-height: 0; overflow: auto; border-radius: 9px;
     border: 1px solid var(--border-hairline); background: var(--surface-plot);
@@ -477,6 +493,182 @@
   .empty-state {
     padding: 36px; text-align: center; color: var(--muted); font-size: 14px;
   }
+
+  /* ---- Live Topology Cards ---- */
+  .topo-scroll {
+    flex: 1; min-height: 0; overflow: auto; padding-right: 4px;
+  }
+  .topo-scroll::-webkit-scrollbar { width: 7px; }
+  .topo-scroll::-webkit-scrollbar-thumb { background: var(--border-strong); border-radius: 99px; }
+  .topo-grid {
+    display: grid; grid-template-columns: repeat(auto-fill, minmax(460px, 1fr));
+    gap: 12px;
+  }
+  .topo-card {
+    padding: 13px 15px; display: flex; flex-direction: column; gap: 10px;
+  }
+  .topo-head {
+    display: flex; align-items: center; justify-content: space-between; gap: 8px;
+    border-bottom: 1px solid var(--grid-line); padding-bottom: 8px;
+  }
+  .topo-title-wrap { display: flex; align-items: center; gap: 8px; min-width: 0; }
+  .status-dot { width: 9px; height: 9px; border-radius: 50%; flex-shrink: 0; }
+  .dot-on { background: var(--green); box-shadow: 0 0 8px var(--green); }
+  .dot-warn { background: var(--amber); box-shadow: 0 0 8px var(--amber); }
+  .dot-off { background: var(--muted); }
+  .topo-name { font-size: 14.5px; font-weight: 700; white-space: nowrap; }
+  .topo-meta { font-size: 12px; color: var(--muted); font-family: var(--font-mono); }
+  .topo-sec-title {
+    font-size: 11.5px; font-weight: 700; color: var(--subtle);
+    letter-spacing: 0.3px; margin-bottom: 4px;
+  }
+  .rep-chip-list, .trk-chip-list {
+    display: flex; flex-direction: column; gap: 6px;
+  }
+  .sub-chip {
+    display: flex; align-items: center; justify-content: space-between; gap: 10px;
+    padding: 7px 10px; border-radius: 9px;
+    background: var(--surface-well); border: 1px solid var(--border-hairline);
+    font-size: 12.5px;
+  }
+  .sub-left { display: flex; align-items: center; gap: 8px; min-width: 0; }
+  .slot-tag {
+    font-family: var(--font-mono); font-size: 11px; font-weight: 700;
+    padding: 1px 6px; border-radius: 5px;
+    background: var(--accent-soft); color: var(--accent-bright);
+  }
+  .sub-name { font-weight: 600; color: var(--ink); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .sub-right { display: flex; align-items: center; gap: 8px; flex-shrink: 0; font-family: var(--font-mono); font-size: 12px; color: var(--subtle); }
+  /* ---- Channel Optimizer UI & Modal ---- */
+  #page-loss { overflow-y: auto; }
+  .opt-page-scroll > *, .opt-quick-bar, .opt-result-strip { flex: none; }
+  .opt-quick-controls, .opt-quick-controls select { max-width: 100%; }
+  .opt-quick-desc, .opt-banner, .opt-result-strip { overflow-wrap: anywhere; }
+  .opt-plot-box { min-width: 0; }
+  :is(.opt-quick-bar, .opt-banner, .modal-actions) .btn-primary {
+    color: #101827; background: var(--accent-bright);
+  }
+  :is(.opt-quick-bar, .opt-banner, .modal-actions) .btn-primary:hover:not(:disabled) {
+    color: #101827; background: var(--accent-bright);
+  }
+  :is([data-theme="crystal"], [data-theme="alabaster"]) {
+    --opt-green: #006344; --opt-sky: #075985; --opt-amber: #854300;
+    --opt-red: #ad1239; --opt-orange: #a23805;
+  }
+  #page-optimizer {
+    --green: var(--opt-green, #34d399); --amber: var(--opt-amber, #fbbf24);
+    --red: var(--opt-red, #fb7185); --sky: var(--opt-sky, #38bdf8);
+    --muted: var(--subtle);
+  }
+  .opt-quick-bar {
+    display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap;
+    padding: 10px 14px;
+  }
+  .opt-quick-left { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; min-width: 0; }
+  .opt-quick-title { font-size: 13.5px; font-weight: 600; color: var(--ink); display: flex; align-items: center; gap: 7px; }
+  .opt-quick-desc { font-size: 12px; color: var(--subtle); }
+  .opt-quick-controls { display: flex; align-items: center; gap: 7px; flex-wrap: wrap; }
+  .opt-result-strip {
+    display: none; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap;
+    padding: 10px 14px; border-radius: 10px; font-size: 12.5px;
+    border: 1px solid var(--border-strong); background: var(--surface-well);
+  }
+  .opt-result-strip.show { display: flex; }
+  .opt-result-strip.ok { border-color: rgba(16, 185, 129, 0.45); background: var(--green-soft); }
+  .opt-result-strip.warn { border-color: rgba(245, 158, 11, 0.45); background: var(--amber-soft); }
+  .opt-result-strip.err { border-color: rgba(244, 63, 94, 0.45); background: var(--red-soft); }
+
+  .opt-page-scroll { display: flex; flex-direction: column; gap: 12px; overflow-y: auto; padding-right: 2px; flex: 1; min-height: 0; }
+  .opt-banner {
+    display: none; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap;
+    padding: 10px 14px; border-radius: 10px; font-size: 12.5px;
+    border: 1px solid var(--border-strong); background: var(--surface-well);
+  }
+  .opt-banner.show { display: flex; }
+  .opt-banner.ok { border-color: rgba(16, 185, 129, 0.45); background: var(--green-soft); }
+  .opt-banner.warn { border-color: rgba(245, 158, 11, 0.45); background: var(--amber-soft); }
+  .opt-banner.err { border-color: rgba(244, 63, 94, 0.45); background: var(--red-soft); }
+
+  .opt-prog-wrap { display: flex; flex-direction: column; gap: 7px; }
+  .opt-prog-meta { display: flex; align-items: center; justify-content: space-between; gap: 10px; font-size: 12.5px; color: var(--ink-soft); flex-wrap: wrap; }
+  .opt-prog-bar {
+    height: 9px; border-radius: 999px; background: var(--surface-well);
+    border: 1px solid var(--border-hairline); overflow: hidden;
+  }
+  .opt-prog-fill {
+    height: 100%; width: 0%; border-radius: 999px;
+    background: linear-gradient(90deg, var(--accent), var(--sky));
+    transition: width 0.35s ease;
+  }
+
+  .opt-rx-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 10px; }
+  .opt-rx-card {
+    padding: 11px 13px; border-radius: 10px; border: 1px solid var(--border-hairline);
+    background: var(--surface-well); display: flex; flex-direction: column; gap: 7px;
+  }
+  .opt-rx-hdr { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+  .opt-rx-name { font-weight: 600; font-size: 13.5px; color: var(--ink); font-family: var(--font-mono); }
+  .opt-rx-meta { font-size: 12px; color: var(--subtle); display: flex; gap: 10px; flex-wrap: wrap; }
+  .ch-strip { display: flex; flex-wrap: wrap; gap: 4px; }
+  .ch-pill {
+    font-family: var(--font-mono); font-size: 11px; padding: 2px 6px; border-radius: 6px;
+    border: 1px solid var(--border-hairline); color: var(--muted); background: transparent;
+  }
+  .ch-pill.home { color: var(--ink); border-color: var(--accent-border); background: var(--accent-soft); }
+  .ch-pill.active { color: var(--green); border-color: rgba(16, 185, 129, 0.5); background: var(--green-soft); font-weight: 600; }
+  .ch-pill.dropped { color: var(--amber); border-color: rgba(245, 158, 11, 0.45); background: var(--amber-soft); text-decoration: line-through; }
+
+  .opt-charts-grid { display: grid; grid-template-columns: 1.15fr 1fr; gap: 12px; }
+  @media (max-width: 1060px) { .opt-charts-grid { grid-template-columns: 1fr; } }
+  .opt-plot-box { position: relative; height: 245px; width: 100%; }
+  .opt-plot-box canvas { width: 100%; height: 100%; display: block; }
+  .opt-rx-tabs { display: flex; gap: 6px; flex-wrap: wrap; }
+  .opt-rx-tab {
+    font-size: 12px; font-family: var(--font-mono); padding: 4px 10px; border-radius: 7px;
+    border: 1px solid var(--border-hairline); background: var(--surface-chip); color: var(--ink-soft); cursor: pointer;
+  }
+  .opt-rx-tab.active { background: var(--accent-soft); border-color: var(--accent-border); color: var(--ink); font-weight: 600; }
+
+  .modal-backdrop {
+    position: fixed; inset: 0; z-index: 900; display: none; align-items: center; justify-content: center;
+    background: rgba(4, 7, 14, 0.62); backdrop-filter: blur(6px); padding: 18px;
+  }
+  .modal-backdrop.show { display: flex; }
+  .modal-card {
+    width: min(500px, 95vw); border-radius: 14px; padding: 18px 20px;
+    background: var(--surface-popover); border: 1px solid var(--border-strong);
+    box-shadow: 0 24px 60px rgba(0, 0, 0, 0.48); color: var(--ink);
+    display: flex; flex-direction: column; gap: 12px;
+  }
+  .modal-title { font-size: 16px; font-weight: 700; color: var(--ink); }
+  .modal-body { font-size: 13px; color: var(--ink-soft); line-height: 1.6; display: flex; flex-direction: column; gap: 9px; }
+  .modal-est-box {
+    padding: 10px 12px; border-radius: 10px; background: var(--surface-well);
+    border: 1px solid var(--border-hairline); display: flex; flex-direction: column; gap: 5px;
+  }
+  .modal-est-main { font-size: 15px; font-weight: 700; color: var(--accent-bright); }
+  [data-theme="crystal"] .modal-est-main,
+  [data-theme="alabaster"] .modal-est-main { color: var(--ink); }
+  .modal-phases { display: flex; flex-wrap: wrap; gap: 6px; font-size: 11.5px; color: var(--subtle); font-family: var(--font-mono); }
+  .modal-note {
+    font-size: 12px; color: var(--subtle); padding: 8px 10px; border-radius: 8px;
+    background: var(--amber-soft); border: 1px solid rgba(245, 158, 11, 0.35);
+  }
+  .modal-actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 2px; }
+  .topo-renameable {
+    cursor: pointer; border-bottom: 1px dashed transparent; transition: border-color 0.15s, color 0.15s;
+  }
+  .topo-renameable:hover {
+    color: var(--accent-bright); border-bottom-color: var(--accent-border);
+  }
+  [data-theme="crystal"] .topo-renameable:hover,
+  [data-theme="alabaster"] .topo-renameable:hover { color: var(--accent); }
+  .rename-input {
+    width: 100%; padding: 9px 12px; border-radius: 8px; font-size: 14px;
+    background: var(--surface-well); color: var(--ink);
+    border: 1px solid var(--border-strong); outline: none; font-family: var(--font-sans);
+  }
+  .rename-input:focus { border-color: var(--accent); box-shadow: 0 0 0 2px var(--accent-soft); }
 </style>
 </head>
 <body>
@@ -491,15 +683,8 @@
         </div>
       </div>
 
-      <nav class="nav-well">
-        <button class="nav-btn active" data-tab="loss" onclick="switchTab('loss')">丢包监控</button>
-        <button class="nav-btn" data-tab="battery" onclick="switchTab('battery')">追踪器电量</button>
-        <button class="nav-btn" data-tab="tracking" onclick="switchTab('tracking')">追踪状态</button>
-        <button class="nav-btn" data-tab="history" onclick="switchTab('history')">历史记录</button>
-      </nav>
-
       <div class="controls">
-        <div class="keycap-group" id="intervalGroup" title="采样频率：每隔几秒记录一次数据">
+        <div class="keycap-group" id="intervalGroup" title="采样间隔：每隔几秒记录一次数据（1s最精细，5s挂机最省资源 · 自动记住）">
           <button class="keycap" data-sec="1" onclick="setIntervalSec(1)">1s</button>
           <button class="keycap" data-sec="2" onclick="setIntervalSec(2)">2s</button>
           <button class="keycap active" data-sec="5" onclick="setIntervalSec(5)">5s</button>
@@ -537,13 +722,49 @@
       </div>
     </header>
     <div class="header-sub">
-      <div class="brand-sub" id="statusText">就绪 · 5 秒采样 · 点击“开始记录”监测丢包、电量与追踪状态</div>
-      <div class="interval-hint">1s / 2s / 5s 为采样间隔：每隔几秒记录一次数据（1s 最精细，5s 挂机最省资源 · 所有设置自动记住）</div>
+      <nav class="nav-well" style="flex-shrink:0;">
+        <button class="nav-btn active" data-tab="loss" onclick="switchTab('loss')">丢包监控</button>
+        <button class="nav-btn" data-tab="repeater" onclick="switchTab('repeater')">中继补包</button>
+        <button class="nav-btn" data-tab="devices" onclick="switchTab('devices')">设备状态</button>
+        <button class="nav-btn" data-tab="optimizer" onclick="switchTab('optimizer')">信道优化</button>
+        <button class="nav-btn" data-tab="battery" onclick="switchTab('battery')">追踪器电量</button>
+        <button class="nav-btn" data-tab="tracking" onclick="switchTab('tracking')">追踪状态</button>
+        <button class="nav-btn" data-tab="history" onclick="switchTab('history')">历史记录</button>
+      </nav>
+      <div class="brand-sub" id="statusText">就绪 · 5 秒采样 · 点击“开始记录”监测丢包、中继补包、电量与追踪状态</div>
     </div>
   </div>
 
   <!-- Page 1: Packet Loss -->
   <section class="page active" id="page-loss">
+    <div class="card opt-quick-bar">
+      <div class="opt-quick-left">
+        <span class="opt-quick-title">⚡ 一键智能信道优化</span>
+        <span class="opt-quick-desc" id="homeOptDesc">自动扫描 2.4GHz 干扰并实测丢包，写入本机 OpenHouse 配置并下发接收器</span>
+      </div>
+      <div class="opt-quick-controls">
+        <select class="picker" id="homeOptTarget" onchange="syncOptTarget(this.value)" title="选择要优化的目标接收器">
+          <option value="all">全部主接收器</option>
+        </select>
+        <select class="picker" id="homeOptMode" onchange="syncOptMode(this.value)" title="优化深度与预计耗时">
+          <option value="quick">快速优化（约 1~3 分钟）</option>
+          <option value="standard" selected>标准优化（约 5~10 分钟）</option>
+          <option value="deep">深度优化（约 10~20 分钟）</option>
+        </select>
+        <button class="btn btn-sm" onclick="refreshOptReceivers(true)" title="刷新主接收器列表">刷新接收器</button>
+        <button class="btn btn-primary btn-sm" id="homeOptStartBtn" onclick="openOptimizeConfirm()">一键测试优化</button>
+        <button class="btn btn-sm" onclick="switchTab('optimizer')">查看扫描图</button>
+      </div>
+    </div>
+
+    <div class="opt-result-strip" id="homeOptResultStrip">
+      <div id="homeOptResultText"></div>
+      <div style="display:flex; gap:6px; flex-shrink:0;">
+        <button class="btn btn-sm" onclick="switchTab('optimizer')">查看详细报告与扫描图</button>
+        <button class="btn btn-sm" id="homeOptRestoreBtn" style="display:none;" onclick="restoreOptConfig()">恢复原配置</button>
+      </div>
+    </div>
+
     <div class="kpi-grid">
       <div class="card kpi-card" id="kpiLossLive" style="--kpi-accent:var(--sky)">
         <div class="kpi-top"><span class="kpi-label">当前实时丢包</span><span class="kpi-badge"></span></div>
@@ -577,8 +798,14 @@
         <button class="btn btn-sm" onclick="resetZoom('loss')">全览 100%</button>
       </div>
       <div class="plot-wrap"><canvas class="plot" id="lossCanvas"></canvas></div>
-      <div class="scrubber-wrap"><canvas class="scrubber" id="lossScrubber"></canvas></div>
+      <div class="scrubber-row">
+        <div class="scrubber-wrap" style="flex:1; min-width:0;"><canvas class="scrubber" id="lossScrubber"></canvas></div>
+        <button class="btn btn-sm" id="lossMaskModeBtn" data-mask-mode-btn onclick="toggleLossMaskMode()" title="开启后可在滑条或曲线图上拖动选择要暂时屏蔽的异常时段（跨页面同步）">屏蔽区间</button>
+        <button class="btn btn-sm" id="lossClearMaskBtn" data-clear-mask-btn style="display:none;" onclick="clearLossMasks()" title="取消所有已屏蔽的时段，全部页面同步恢复完整统计">清除屏蔽</button>
+      </div>
     </div>
+
+    <div class="split-handle" data-split="loss" title="上下拖动调整丢包曲线图与汇总表占比 · 双击恢复默认"></div>
 
     <div class="card table-card">
       <div class="card-hdr">
@@ -592,6 +819,101 @@
           </tr></thead>
           <tbody id="lossTableBody"></tbody>
         </table>
+      </div>
+    </div>
+  </section>
+
+  <!-- Page 1.5: Repeater Recovery -->
+  <section class="page" id="page-repeater">
+    <div class="kpi-grid">
+      <div class="card kpi-card" id="kpiRepDirect" style="--kpi-accent:var(--amber)">
+        <div class="kpi-top"><span class="kpi-label">直收失败率（无中继）</span><span class="kpi-badge"></span></div>
+        <div class="kpi-val">—</div><div class="kpi-sub">等待采样</div>
+      </div>
+      <div class="card kpi-card" id="kpiRepLoss" style="--kpi-accent:var(--sky)">
+        <div class="kpi-top"><span class="kpi-label">实得丢包率</span><span class="kpi-badge"></span></div>
+        <div class="kpi-val">—</div><div class="kpi-sub">等待采样</div>
+      </div>
+      <div class="card kpi-card" id="kpiRepSaved" style="--kpi-accent:var(--green)">
+        <div class="kpi-top"><span class="kpi-label">净挽回（百分点 pp）</span><span class="kpi-badge"></span></div>
+        <div class="kpi-val">—</div><div class="kpi-sub">等待采样</div>
+      </div>
+      <div class="card kpi-card" id="kpiRepTaken" style="--kpi-accent:var(--accent)">
+        <div class="kpi-top"><span class="kpi-label">中继采用占比（taken / resp_ok）</span><span class="kpi-badge"></span></div>
+        <div class="kpi-val">—</div><div class="kpi-sub">等待采样</div>
+      </div>
+    </div>
+
+    <div class="card chart-card">
+      <div class="card-hdr">
+        <span class="card-title">中继补包趋势曲线</span>
+        <select class="picker" id="repPicker" onchange="onRepPickChange()"></select>
+        <span class="sel-badge" id="repSelBadge"><span class="sel-txt"></span><button title="清除框选" onclick="clearSelection('repeater')">×</button></span>
+        <select class="win-picker" data-win-picker onchange="setRenderWindow(this.value)" title="实时录制时的图表滚动绘制窗口（停止后自动显示完整全程）">
+          <option value="15">绘制 15 分钟</option>
+          <option value="30">绘制 30 分钟</option>
+          <option value="60">绘制 60 分钟</option>
+          <option value="0">永久（长时间运行可能导致性能开支增加）</option>
+        </select>
+        <button class="btn btn-sm" onclick="resetZoom('repeater')">全览 100%</button>
+      </div>
+      <div class="plot-wrap"><canvas class="plot" id="repCanvas"></canvas></div>
+      <div class="scrubber-row">
+        <div class="scrubber-wrap" style="flex:1; min-width:0;"><canvas class="scrubber" id="repScrubber"></canvas></div>
+        <button class="btn btn-sm" data-mask-mode-btn onclick="toggleLossMaskMode()" title="开启后可在滑条或图表上拖动选择要暂时屏蔽的异常时段（跨页面同步）">屏蔽区间</button>
+        <button class="btn btn-sm" data-clear-mask-btn style="display:none;" onclick="clearLossMasks()" title="取消所有已屏蔽的时段，全部页面同步恢复完整统计">清除屏蔽</button>
+      </div>
+    </div>
+
+    <div class="split-handle" data-split="repeater" title="上下拖动调整图表与汇总表占比 · 双击恢复默认"></div>
+
+    <div class="card table-card">
+      <div class="card-hdr">
+        <span class="card-title">各接收器中继补包汇总</span>
+        <span class="card-hint">图表上左键左右拖动可框选时间段重算上方指标 · 通过 Doorman 接收器硬件计数器 0x3E 直接读取</span>
+      </div>
+      <div class="table-scroll">
+        <table>
+          <thead><tr>
+            <th>设备 / 接收器</th><th>直收失败</th><th>实得丢包</th><th>净挽回(pp)</th><th>中继采用占比</th><th>峰值挽回</th><th>峰值时间</th><th>中继信号(dBm)</th><th>样本</th>
+          </tr></thead>
+          <tbody id="repTableBody"></tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+
+  <!-- Page 1.8: Live Devices / Receivers / Repeaters Topology -->
+  <section class="page" id="page-devices">
+    <div class="kpi-grid">
+      <div class="card kpi-card" id="kpiDevMain" style="--kpi-accent:var(--green)">
+        <div class="kpi-top"><span class="kpi-label">主接收器在线</span><span class="kpi-badge"></span></div>
+        <div class="kpi-val">0 台</div><div class="kpi-sub">等待检测接收器</div>
+      </div>
+      <div class="card kpi-card" id="kpiDevRep" style="--kpi-accent:var(--sky)">
+        <div class="kpi-top"><span class="kpi-label">中继接收器在线</span><span class="kpi-badge"></span></div>
+        <div class="kpi-val">0 / 0</div><div class="kpi-sub">无线中继 + USB 中继</div>
+      </div>
+      <div class="card kpi-card" id="kpiDevTrk" style="--kpi-accent:var(--accent)">
+        <div class="kpi-top"><span class="kpi-label">下属在线追踪器</span><span class="kpi-badge"></span></div>
+        <div class="kpi-val">0 / 0</div><div class="kpi-sub">当前已连接追踪器 / 已配对</div>
+      </div>
+      <div class="card kpi-card" id="kpiDevSrc" style="--kpi-accent:var(--amber)">
+        <div class="kpi-top"><span class="kpi-label">连接数据源</span><span class="kpi-badge"></span></div>
+        <div class="kpi-val">—</div><div class="kpi-sub">开 SteamVR 自动实时同步</div>
+      </div>
+    </div>
+
+    <div class="card" style="flex:1; display:flex; flex-direction:column; padding:12px 15px; gap:10px; min-height:0;">
+      <div class="card-hdr">
+        <div>
+          <div class="card-title">接收器 · 中继 · 下属追踪器在线状态</div>
+          <div class="card-hint" id="topoHint">启动 SteamVR 后自动实时刷新；未开 SteamVR 时可点右侧「扫描 USB」直接读取接收器硬件状态</div>
+        </div>
+        <button class="btn btn-primary btn-sm" onclick="scanTopologyNow()">↻ 扫描 USB 状态</button>
+      </div>
+      <div class="topo-scroll">
+        <div class="topo-grid" id="topoGrid"></div>
       </div>
     </div>
   </section>
@@ -631,8 +953,14 @@
         <button class="btn btn-sm" onclick="resetZoom('battery')">全览 100%</button>
       </div>
       <div class="plot-wrap"><canvas class="plot" id="batCanvas"></canvas></div>
-      <div class="scrubber-wrap"><canvas class="scrubber" id="batScrubber"></canvas></div>
+      <div class="scrubber-row">
+        <div class="scrubber-wrap" style="flex:1; min-width:0;"><canvas class="scrubber" id="batScrubber"></canvas></div>
+        <button class="btn btn-sm" data-mask-mode-btn onclick="toggleLossMaskMode()" title="开启后可在滑条或图表上拖动选择要暂时屏蔽的异常时段（跨页面同步）">屏蔽区间</button>
+        <button class="btn btn-sm" data-clear-mask-btn style="display:none;" onclick="clearLossMasks()" title="取消所有已屏蔽的时段，全部页面同步恢复完整统计">清除屏蔽</button>
+      </div>
     </div>
+
+    <div class="split-handle" data-split="battery" title="上下拖动调整图表与汇总表占比 · 双击恢复默认"></div>
 
     <div class="card table-card">
       <div class="card-hdr">
@@ -685,8 +1013,14 @@
         <button class="btn btn-sm" onclick="resetZoom('tracking')">全览 100%</button>
       </div>
       <div class="plot-wrap"><canvas class="plot" id="trkCanvas"></canvas></div>
-      <div class="scrubber-wrap"><canvas class="scrubber" id="trkScrubber"></canvas></div>
+      <div class="scrubber-row">
+        <div class="scrubber-wrap" style="flex:1; min-width:0;"><canvas class="scrubber" id="trkScrubber"></canvas></div>
+        <button class="btn btn-sm" data-mask-mode-btn onclick="toggleLossMaskMode()" title="开启后可在滑条或图表上拖动选择要暂时屏蔽的异常时段（跨页面同步）">屏蔽区间</button>
+        <button class="btn btn-sm" data-clear-mask-btn style="display:none;" onclick="clearLossMasks()" title="取消所有已屏蔽的时段，全部页面同步恢复完整统计">清除屏蔽</button>
+      </div>
     </div>
+
+    <div class="split-handle" data-split="tracking" title="上下拖动调整图表与汇总表占比 · 双击恢复默认"></div>
 
     <div class="card table-card">
       <div class="card-hdr">
@@ -704,6 +1038,158 @@
     </div>
   </section>
 
+  <!-- Page 3.5: Channel Optimizer & RF Scan -->
+  <section class="page" id="page-optimizer">
+    <div class="opt-page-scroll">
+      <div class="opt-banner warn" id="optRecoveryBanner">
+        <div><b>检测到上次未完成的信道优化备份</b>：上次优化可能被意外中断，可一键恢复原始信道配置。</div>
+        <div style="display:flex; gap:6px; flex-shrink:0;">
+          <button class="btn btn-primary btn-sm" onclick="restoreOptConfig()">恢复原配置</button>
+          <button class="btn btn-sm" onclick="discardOptRecovery()">忽略备份</button>
+        </div>
+      </div>
+
+      <div class="card opt-quick-bar">
+        <div class="opt-quick-left">
+          <span class="opt-quick-title">智能信道优化与射频扫描</span>
+          <span class="opt-quick-desc" id="optSettingsPathHint">配置文件：自动适配本机 OpenHouse settings.json</span>
+        </div>
+        <div class="opt-quick-controls">
+          <select class="picker" id="optTargetSelect" onchange="syncOptTarget(this.value)">
+            <option value="all">全部主接收器</option>
+          </select>
+          <select class="picker" id="optModeSelect" onchange="syncOptMode(this.value)">
+            <option value="quick">快速优化</option>
+            <option value="standard" selected>标准优化</option>
+            <option value="deep">深度优化</option>
+          </select>
+          <button class="btn btn-sm" onclick="refreshOptReceivers(true)">刷新接收器</button>
+          <button class="btn btn-sm" id="optScanOnlyBtn" onclick="startRfScanOnly()">仅环境扫描</button>
+          <button class="btn btn-primary btn-sm" id="optStartBtn" onclick="openOptimizeConfirm()">一键测试优化</button>
+          <button class="btn btn-danger btn-sm" id="optStopBtn" style="display:none;" onclick="stopOptimize()">停止并恢复</button>
+          <button class="btn btn-sm" id="optRestoreBtn" style="display:none;" onclick="restoreOptConfig()">恢复上次配置</button>
+          <button class="btn btn-sm" id="optExportJsonBtn" onclick="exportOptReport('json')">导出 JSON</button>
+          <button class="btn btn-sm" id="optExportCsvBtn" onclick="exportOptReport('csv')">导出 CSV</button>
+        </div>
+      </div>
+
+      <div class="opt-banner" id="optResultBanner">
+        <div id="optResultBannerText"></div>
+      </div>
+
+      <div class="card" style="padding:12px 15px; display:flex; flex-direction:column; gap:10px;">
+        <div class="opt-prog-wrap">
+          <div class="opt-prog-meta">
+            <span>当前阶段：<b id="optPhaseLabel">空闲</b></span>
+            <span id="optTimeLabel">进度 0% · 已耗时 0s</span>
+          </div>
+          <div class="opt-prog-bar"><div class="opt-prog-fill" id="optProgFill"></div></div>
+        </div>
+        <div class="kpi-grid" style="margin:0;">
+          <div class="card kpi-card" id="kpiOptBase" style="--kpi-accent:var(--subtle)">
+            <div class="kpi-top"><span class="kpi-label">初始全局丢包</span><span class="kpi-badge">基线</span></div>
+            <div class="kpi-val">—</div><div class="kpi-sub">等待基准测量</div>
+          </div>
+          <div class="card kpi-card" id="kpiOptCurr" style="--kpi-accent:var(--sky)">
+            <div class="kpi-top"><span class="kpi-label">当前 / 最佳全局丢包</span><span class="kpi-badge">实测</span></div>
+            <div class="kpi-val">—</div><div class="kpi-sub">等待采样</div>
+          </div>
+          <div class="card kpi-card" id="kpiOptImp" style="--kpi-accent:var(--green)">
+            <div class="kpi-top"><span class="kpi-label">相对改善幅度</span><span class="kpi-badge">改善</span></div>
+            <div class="kpi-val">—</div><div class="kpi-sub">对比初始配置</div>
+          </div>
+          <div class="card kpi-card" id="kpiOptScore" style="--kpi-accent:var(--accent)">
+            <div class="kpi-top"><span class="kpi-label">综合评分（越低越好）</span><span class="kpi-badge">评分</span></div>
+            <div class="kpi-val">—</div><div class="kpi-sub">含最差设备/P95/波动惩罚</div>
+          </div>
+        </div>
+        <div class="opt-rx-grid" id="optRxGrid"></div>
+      </div>
+
+      <div class="card" style="padding:12px 15px; display:flex; flex-direction:column; gap:10px;">
+        <div class="card-hdr">
+          <div>
+            <span class="card-title">信道扫描记录图（2.4 GHz 射频环境与 C0–C15 干扰评分）</span>
+            <span class="card-hint" style="margin-left:8px;">虚线为 -75 dBm 繁忙阈值 · 分数越低越干净</span>
+          </div>
+          <div class="opt-rx-tabs" id="optSpecTabs"></div>
+        </div>
+        <div class="opt-charts-grid">
+          <div class="opt-plot-box"><canvas id="optRfCanvas"></canvas></div>
+          <div class="opt-plot-box"><canvas id="optHopCanvas"></canvas></div>
+        </div>
+      </div>
+
+      <div class="card" id="optChangeCard" style="padding:12px 15px; display:none; flex-direction:column; gap:10px;">
+        <div class="card-hdr">
+          <span class="card-title">优化前后信道分配对比</span>
+          <span class="card-hint">蓝色 = 允许信道(Home) · 灰色 = 屏蔽信道</span>
+        </div>
+        <div id="optChangeGrid" style="display:flex; flex-direction:column; gap:8px;"></div>
+      </div>
+
+      <div class="card" id="optCoopCard" style="padding:12px 15px; display:none; flex-direction:column; gap:10px;">
+        <div class="card-hdr">
+          <div>
+            <span class="card-title">多接收器协同分析（干扰矩阵 &amp; 联动变化）</span>
+            <span class="card-hint" style="margin-left:8px;">每次调整任意接收器均同步评估全部主接收器丢包与多主同步</span>
+          </div>
+          <div style="display:flex; gap:8px; align-items:center; flex-wrap:wrap;" id="optCoopBadges"></div>
+        </div>
+        <div class="opt-charts-grid">
+          <div style="display:flex; flex-direction:column; gap:6px; min-width:0;">
+            <div style="font-size:12px; color:var(--subtle); font-weight:600;">接收器间干扰矩阵（行 → 列，越高表示联动干扰越强）</div>
+            <div class="table-scroll" style="max-height:190px;">
+              <table>
+                <thead id="optMatrixHead"></thead>
+                <tbody id="optMatrixBody"></tbody>
+              </table>
+            </div>
+          </div>
+          <div style="display:flex; flex-direction:column; gap:6px; min-width:0;">
+            <div style="font-size:12px; color:var(--subtle); font-weight:600;">协同实测联动影响记录（调整后各接收器丢包变化 pp）</div>
+            <div class="table-scroll" style="max-height:190px;">
+              <table>
+                <thead><tr><th>测试项</th><th>调整对象</th><th>各接收器丢包变化</th></tr></thead>
+                <tbody id="optDeltaBody"></tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="card table-card" style="min-height:180px;">
+        <div class="card-hdr">
+          <span class="card-title">候选方案与验证实测记录</span>
+          <span class="card-hint" id="optCandCount">共 0 组测试</span>
+        </div>
+        <div class="table-scroll" style="max-height:220px;">
+          <table>
+            <thead><tr>
+              <th>方案名称</th><th>全局丢包</th><th>最差设备</th><th>最差接收器</th><th>P95</th><th>综合评分</th><th>状态</th><th>信道分配</th>
+            </tr></thead>
+            <tbody id="optCandBody"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="card table-card" id="optTrackerCard" style="min-height:170px; display:none;">
+        <div class="card-hdr">
+          <span class="card-title">单设备优化前后对比</span>
+          <span class="card-hint">对比每台追踪器在优化前后的丢包率与轮询速率</span>
+        </div>
+        <div class="table-scroll" style="max-height:220px;">
+          <table>
+            <thead><tr>
+              <th>追踪器设备</th><th>优化前丢包</th><th>优化后丢包</th><th>变化(pp)</th><th>优化前轮询/s</th><th>优化后轮询/s</th>
+            </tr></thead>
+            <tbody id="optTrackerBody"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </section>
+
   <!-- Page 4: History -->
   <section class="page" id="page-history">
     <div class="card" style="flex:1; display:flex; flex-direction:column; padding:14px 16px; gap:10px; min-height:0;">
@@ -714,6 +1200,7 @@
         </div>
         <div style="display:flex; gap:6px;">
           <button class="btn btn-primary btn-sm" onclick="loadHistorySelected('loss')">查看丢包</button>
+          <button class="btn btn-sm" onclick="loadHistorySelected('repeater')">查看补包</button>
           <button class="btn btn-sm" onclick="loadHistorySelected('battery')">查看电量</button>
           <button class="btn btn-sm" onclick="loadHistorySelected('tracking')">查看追踪状态</button>
           <button class="btn btn-sm" onclick="openHistoryDir()">打开目录</button>
@@ -724,7 +1211,7 @@
       <div class="table-scroll">
         <table>
           <thead><tr>
-            <th>记录时间</th><th>持续时长</th><th>采样</th><th>平均丢包</th><th>最高峰值</th><th>正常追踪率</th><th>丢追次数</th><th>接收器/设备</th>
+            <th>记录时间</th><th>持续时长</th><th>采样</th><th>平均丢包</th><th>中继挽回</th><th>最高峰值</th><th>正常追踪率</th><th>丢追次数</th><th>接收器/设备</th>
           </tr></thead>
           <tbody id="histTableBody"></tbody>
         </table>
@@ -734,12 +1221,63 @@
   </section>
 </div>
 
+<div class="modal-backdrop" id="optConfirmModal" onclick="if(event.target===this) closeOptimizeConfirm()">
+  <div class="modal-card">
+    <div class="modal-title">确认开始智能信道优化？</div>
+    <div class="modal-body">
+      <div id="optModalTargetInfo">目标接收器：全部主接收器</div>
+      <div class="modal-est-box">
+        <div class="modal-est-main" id="optModalEstMain">预计耗时：计算中…</div>
+        <div style="font-size:12px; color:var(--subtle);" id="optModalEstRange"></div>
+        <div class="modal-phases" id="optModalPhases"></div>
+      </div>
+      <div class="modal-note">
+        <b>测试提示：</b>优化期间请保持追踪器开机并尽量不要大幅移动；如当前正在录制丢包日志，将自动停止录制以释放 USB 通信。全程仅修改内存临时参数，验证改善达标后才会原子写入本机 OpenHouse 的 <code>settings.json</code> 并下发给接收器；如中途取消或未达改善标准，将自动回滚原配置。
+      </div>
+    </div>
+    <div class="modal-actions">
+      <button class="btn btn-sm" onclick="closeOptimizeConfirm()">取消</button>
+      <button class="btn btn-primary btn-sm" id="optModalConfirmBtn" onclick="confirmStartOptimize()">确认开始优化</button>
+    </div>
+  </div>
+</div>
+
+<div class="modal-backdrop" id="optErrorModal" onclick="if(event.target===this) closeOptErrorModal()">
+  <div class="modal-card">
+    <div class="modal-title" id="optErrorModalTitle" style="color:var(--red);">配置文件错误</div>
+    <div class="modal-body">
+      <div id="optErrorModalMsg" style="word-break:break-all; line-height:1.65;"></div>
+      <div class="modal-note" id="optErrorModalHint" style="display:none;"></div>
+    </div>
+    <div class="modal-actions">
+      <button class="btn btn-primary btn-sm" onclick="closeOptErrorModal()">我知道了</button>
+    </div>
+  </div>
+</div>
+
+<div class="modal-backdrop" id="renameTrackerModal" onclick="if(event.target===this) closeRenameTrackerModal()">
+  <div class="modal-card" style="width:min(420px, 94vw);">
+    <div class="modal-title">自定义追踪器名称</div>
+    <div class="modal-body">
+      <div id="renameTrackerSub" style="font-size:12px; color:var(--subtle); font-family:var(--font-mono);"></div>
+      <input type="text" class="rename-input" id="renameTrackerInput" maxlength="40" placeholder="输入名称，例如：左膝 / 右足 / 腰部（留空则清除）"
+             onkeydown="if(event.key==='Enter') submitRenameTracker(); else if(event.key==='Escape') closeRenameTrackerModal();" />
+      <div style="font-size:11.5px; color:var(--subtle);">保存后将记录到本机配置；若已匹配序列号/USB 接收器，也会同步写入 OpenHouse 配置与接收器。</div>
+    </div>
+    <div class="modal-actions">
+      <button class="btn btn-sm" onclick="closeRenameTrackerModal()">取消</button>
+      <button class="btn btn-primary btn-sm" onclick="submitRenameTracker()">保存名称</button>
+    </div>
+  </div>
+</div>
+
 <div class="tooltip" id="tooltip"></div>
 <div class="toast" id="toast"></div>
 
 <script>
 const SERIES_COLORS = ['#38bdf8', '#a78bfa', '#34d399', '#fb923c', '#f472b6', '#facc15', '#2dd4bf', '#f87171'];
 const STATE_META = {
+  wireless_online: { label: '无线在线', color: '#10b981', pill: 'pill-good' },
   tracking:      { label: '追踪中',   color: '#10b981', pill: 'pill-good' },
   coasting:      { label: '惯性推算', color: '#f59e0b', pill: 'pill-warn' },
   lost:          { label: '丢追',     color: '#f43f5e', pill: 'pill-bad'  },
@@ -756,6 +1294,7 @@ let pollTimer = null;
 
 const views = {
   loss:     { s: 0, e: 1, hoverX: null, meta: null, drag: null, brush: null, sel: null, minimap: [] },
+  repeater: { s: 0, e: 1, hoverX: null, meta: null, drag: null, brush: null, sel: null, minimap: [] },
   battery:  { s: 0, e: 1, hoverX: null, meta: null, drag: null, brush: null, sel: null, minimap: [] },
   tracking: { s: 0, e: 1, hoverX: null, meta: null, drag: null, brush: null, sel: null, minimap: [] }
 };
@@ -797,7 +1336,7 @@ function rangeTimeLabel(range) {
   return `${inside[0][1]} – ${inside[inside.length - 1][1]}`;
 }
 function updateSelectionBadge(kind) {
-  const idMap = { loss: 'lossSelBadge', battery: 'batSelBadge', tracking: 'trkSelBadge' };
+  const idMap = { loss: 'lossSelBadge', repeater: 'repSelBadge', battery: 'batSelBadge', tracking: 'trkSelBadge' };
   const el = document.getElementById(idMap[kind]);
   if (!el) return;
   const range = getEffectiveRange(kind);
@@ -813,7 +1352,7 @@ function pruneExpiredSelections(st) {
   const tl = st && st.timeline;
   const minR = tl && tl.length ? tl[0][0] : null;
   const maxR = tl && tl.length ? tl[tl.length - 1][0] : null;
-  for (const kind of ['loss', 'battery', 'tracking']) {
+  for (const kind of ['loss', 'repeater', 'battery', 'tracking']) {
     const v = views[kind];
     if (v.sel) {
       if (minR === null || v.sel.r2 < minR || v.sel.r1 > maxR) {
@@ -834,6 +1373,7 @@ function onSelectionChanged(kind) {
   updateSelectionBadge(kind);
   if (!appState) return;
   if (kind === 'loss') { renderLossSection(appState, false); drawLoss(); }
+  else if (kind === 'repeater') { renderRepeaterSection(appState, false); drawRepeater(); }
   else if (kind === 'battery') { renderBatterySection(appState); drawBattery(); }
   else if (kind === 'tracking') { renderTrackingSection(appState); drawTracking(); }
 }
@@ -879,10 +1419,22 @@ function switchTab(tab) {
   document.querySelectorAll('.page').forEach(p => p.classList.toggle('active', p.id === 'page-' + tab));
   hideTooltip();
   if (tab === 'history') refreshHistory();
+  else if (tab === 'optimizer') {
+    refreshOptState();
+    if (!optReceivers.length) refreshOptReceivers(false);
+    requestAnimationFrame(redrawActive);
+  }
+  else if (tab === 'devices') {
+    if (appState && !appState.telemetry_connected && !appState.recording && (!appState.topology || !appState.topology.nodes || !appState.topology.nodes.length)) {
+      scanTopologyNow();
+    }
+  }
   else requestAnimationFrame(redrawActive);
 }
 function redrawActive() {
   if (activeTab === 'loss') drawLoss();
+  else if (activeTab === 'repeater') drawRepeater();
+  else if (activeTab === 'optimizer') { drawOptRfChart(); drawOptHopChart(); }
   else if (activeTab === 'battery') drawBattery();
   else if (activeTab === 'tracking') drawTracking();
 }
@@ -907,8 +1459,9 @@ async function setRenderWindow(mins) {
 }
 async function startRec() {
   if (!api()) return;
+  clearLossMasks(true);
   Object.values(views).forEach(v => { v.s = 0; v.e = 1; v.sel = null; v.brush = null; });
-  ['loss', 'battery', 'tracking'].forEach(updateSelectionBadge);
+  ['loss', 'repeater', 'battery', 'tracking'].forEach(updateSelectionBadge);
   if (activeTab === 'history') switchTab('loss');
   const st = await api().start();
   applyState(st);
@@ -923,8 +1476,9 @@ async function stopRec() {
 }
 async function clearRec() {
   if (!api()) return;
+  clearLossMasks(true);
   Object.values(views).forEach(v => { v.s = 0; v.e = 1; v.sel = null; v.brush = null; });
-  ['loss', 'battery', 'tracking'].forEach(updateSelectionBadge);
+  ['loss', 'repeater', 'battery', 'tracking'].forEach(updateSelectionBadge);
   const st = await api().clear();
   applyState(st);
 }
@@ -946,8 +1500,9 @@ async function loadHistorySelected(targetTab) {
   if (!selectedHistFile) { showToast('请先在列表中选中一条历史记录'); return; }
   const st = await api().load_history(selectedHistFile);
   if (st && st.error) { showToast(st.error); return; }
+  clearLossMasks(true);
   Object.values(views).forEach(v => { v.s = 0; v.e = 1; v.sel = null; v.brush = null; });
-  ['loss', 'battery', 'tracking'].forEach(updateSelectionBadge);
+  ['loss', 'repeater', 'battery', 'tracking'].forEach(updateSelectionBadge);
   applyState(st, true);
   switchTab(targetTab || 'loss');
   showToast('已加载历史记录');
@@ -964,6 +1519,13 @@ async function deleteHistorySelected() {
 async function openHistoryDir() {
   if (api()) await api().open_history_folder();
 }
+async function scanTopologyNow() {
+  if (!api()) return;
+  if (optState?.running) { showToast('信道任务运行中，无法刷新 USB 拓扑'); return; }
+  const st = await api().scan_topology();
+  applyState(st);
+  showToast('已刷新接收器与下属追踪器状态');
+}
 
 function schedulePoll(ms) {
   clearTimeout(pollTimer);
@@ -976,7 +1538,11 @@ function schedulePoll(ms) {
     try {
       const st = await api().get_state();
       applyState(st);
-      schedulePoll(st.recording ? 500 : 2000);
+      if (activeTab === 'optimizer' || (optState && optState.running)) {
+        await refreshOptState();
+      }
+      const nextMs = (optState && optState.running) ? 800 : (st.recording ? 500 : 2000);
+      schedulePoll(nextMs);
     } catch (_) {
       schedulePoll(1500);
     }
@@ -1013,7 +1579,7 @@ function applyState(st, forceAllReceivers) {
 
   document.getElementById('liveDot').classList.toggle('recording', !!st.recording);
   document.getElementById('statusText').textContent = st.status_text || '就绪';
-  document.getElementById('btnStart').disabled = !!st.recording;
+  document.getElementById('btnStart').disabled = !!st.recording || !!optState?.running;
   document.getElementById('btnStop').disabled = !st.recording;
   document.getElementById('btnExport').disabled = !!st.recording || !st.has_data;
   document.getElementById('btnClear').disabled = !!st.recording || !st.has_data;
@@ -1034,6 +1600,8 @@ function applyState(st, forceAllReceivers) {
 
   pruneExpiredSelections(st);
   renderLossSection(st, forceAllReceivers || (wasRec && !st.recording));
+  renderRepeaterSection(st, forceAllReceivers || (wasRec && !st.recording));
+  renderTopologySection(st);
   renderBatterySection(st);
   renderTrackingSection(st);
   redrawActive();
@@ -1060,15 +1628,92 @@ function computeLossStats(pts, tmap) {
   };
 }
 
+let lossMaskMode = false;
+let lossMaskedRanges = [];
+let lossMaskDraft = null;
+
+function isLossRoundMasked(r) {
+  for (const seg of lossMaskedRanges) {
+    if (r >= seg.r1 && r <= seg.r2) return true;
+  }
+  return false;
+}
+function filterLossPts(pts, range) {
+  if (!pts || !pts.length) return [];
+  const hasMask = lossMaskedRanges.length > 0;
+  if (!range && !hasMask) return pts;
+  return pts.filter(p => {
+    if (range && (p.r < range.r1 || p.r > range.r2)) return false;
+    if (hasMask && isLossRoundMasked(p.r)) return false;
+    return true;
+  });
+}
+function updateLossMaskUi() {
+  document.querySelectorAll('[data-mask-mode-btn]').forEach(btn => {
+    btn.classList.toggle('btn-danger', lossMaskMode);
+    btn.textContent = lossMaskMode ? '取消框选屏蔽' : '屏蔽区间';
+  });
+  document.querySelectorAll('[data-clear-mask-btn]').forEach(btn => {
+    btn.style.display = lossMaskedRanges.length ? '' : 'none';
+    btn.textContent = `清除屏蔽 (${lossMaskedRanges.length})`;
+  });
+  ['lossScrubber', 'lossCanvas', 'repScrubber', 'repCanvas', 'batScrubber', 'batCanvas', 'trkScrubber', 'trkCanvas'].forEach(id => {
+    const el = document.getElementById(id);
+    if (el) el.classList.toggle('scrubber-masking', lossMaskMode);
+  });
+}
+function onLossMaskChanged() {
+  updateLossMaskUi();
+  if (appState) {
+    renderLossSection(appState, false);
+    renderRepeaterSection(appState, false);
+    renderBatterySection(appState);
+    renderTrackingSection(appState);
+  }
+  redrawActive();
+}
+function toggleLossMaskMode() {
+  lossMaskMode = !lossMaskMode;
+  lossMaskDraft = null;
+  updateLossMaskUi();
+  if (lossMaskMode) {
+    showToast('请在底部滑条或图表上左键拖动，框选要暂时屏蔽的异常时段（全页面同步）');
+  } else {
+    redrawActive();
+  }
+}
+function addLossMaskedRange(rA, rB) {
+  const r1 = Math.min(rA, rB), r2 = Math.max(rA, rB);
+  const next = [...lossMaskedRanges, { r1, r2 }].sort((a, b) => a.r1 - b.r1);
+  const merged = [];
+  for (const seg of next) {
+    if (!merged.length || seg.r1 > merged[merged.length - 1].r2) merged.push({ ...seg });
+    else merged[merged.length - 1].r2 = Math.max(merged[merged.length - 1].r2, seg.r2);
+  }
+  lossMaskedRanges = merged;
+  lossMaskMode = false;
+  lossMaskDraft = null;
+  onLossMaskChanged();
+  showToast(`已全局屏蔽时段 ${rangeTimeLabel({ r1, r2 }) || ''}，全部监控页统计已同步重算`);
+}
+function clearLossMasks(silent) {
+  lossMaskedRanges = [];
+  lossMaskMode = false;
+  lossMaskDraft = null;
+  onLossMaskChanged();
+  if (!silent) showToast('已解除全部页面的时段屏蔽，恢复完整统计');
+}
+
 function getEffectiveLossRows(st) {
   const rows = st.loss_rows || [];
   const range = getEffectiveRange('loss');
-  if (!range) return rows;
+  const hasMask = lossMaskedRanges.length > 0;
+  if (!range && !hasMask) return rows;
   const tmap = timelineMap();
   const smap = st.loss_series_map || {};
   return rows.map(r => {
     const s = smap[r.key];
-    const pts = s ? s.pts.filter(p => p.r >= range.r1 && p.r <= range.r2) : [];
+    const pts = filterLossPts(s ? s.pts : [], range);
     const c = computeLossStats(pts, tmap);
     if (!c) return { ...r, live: null, mean: null, high: null, high_time: '—', low: null, low_time: '—', rssi: '—', count: 0 };
     return {
@@ -1141,33 +1786,39 @@ function updateLossKpis(effRows) {
   if (!appState) return;
   const sel = document.getElementById('lossPicker').value;
   const range = getEffectiveRange('loss');
-  const rangeTag = range ? `选段 ${rangeTimeLabel(range)}` : null;
+  const hasMask = lossMaskedRanges.length > 0;
+  const maskNote = hasMask ? `已屏蔽 ${lossMaskedRanges.length} 段` : '';
+  const rangeTag = range
+    ? (hasMask ? `选段 ${rangeTimeLabel(range)} · ${maskNote}` : `选段 ${rangeTimeLabel(range)}`)
+    : (hasMask ? `${maskNote} · 已剔除异常时段` : null);
 
   if (sel === '__ALL__') {
     let s = appState.loss_all_kpi;
-    if (range) {
+    if (range || hasMask) {
       const tmap = timelineMap();
       const recvList = appState.loss_receiver_series || [];
       const allPts = [];
       let activeReceivers = 0;
       recvList.forEach(rs => {
-        let hit = false;
-        rs.pts.forEach(p => { if (p.r >= range.r1 && p.r <= range.r2) { allPts.push(p); hit = true; } });
-        if (hit) activeReceivers++;
+        const kept = filterLossPts(rs.pts, range);
+        if (kept.length) {
+          allPts.push(...kept);
+          activeReceivers++;
+        }
       });
       const c = computeLossStats(allPts, tmap);
       s = c ? { receivers: activeReceivers, mean: c.mean, points: c.count, high: c.high, high_time: c.highTime, low: c.low, low_time: c.lowTime } : null;
     }
     if (!s) {
-      setKpi('kpiLossLive', '—', range ? '选定时间段内无样本' : '等待接收器样本', null, '', cssVar('--sky'));
+      setKpi('kpiLossLive', '—', (range || hasMask) ? '有效时间段内无样本' : '等待接收器样本', null, '', cssVar('--sky'));
       setKpi('kpiLossMean', '—', '累计 0 样本', null, '', cssVar('--accent'));
       setKpi('kpiLossHigh', '—', '暂无峰值', null, '', cssVar('--red'));
       setKpi('kpiLossLow', '—', '暂无对比数据', null, '', cssVar('--green'));
       return;
     }
     const mc = lossCol(s.mean);
-    setKpi('kpiLossLive', `${s.receivers} 台接收器`, rangeTag || '多接收器分色对比模式', cssVar('--sky'), range ? '选段' : '总览', cssVar('--sky'));
-    setKpi('kpiLossMean', `${s.mean.toFixed(2)}%`, `${range ? '选段' : '全部'}接收器综合均值 · ${s.points} 点`, mc, lossBadge(s.mean), mc);
+    setKpi('kpiLossLive', `${s.receivers} 台接收器`, rangeTag || '多接收器分色对比模式', cssVar('--sky'), range ? '选段' : hasMask ? '已屏蔽' : '总览', cssVar('--sky'));
+    setKpi('kpiLossMean', `${s.mean.toFixed(2)}%`, `${range ? '选段' : hasMask ? '剔除后' : '全部'}接收器综合均值 · ${s.points} 点`, mc, lossBadge(s.mean), mc);
     setKpi('kpiLossHigh', `${s.high.toFixed(2)}%`, `最高峰发生于 ${s.high_time}`, s.high >= 3 ? cssVar('--red') : null, '峰值', cssVar('--red'));
     setKpi('kpiLossLow', `${s.low.toFixed(2)}%`, `最低谷发生于 ${s.low_time}`, cssVar('--green'), '最低', cssVar('--green'));
     return;
@@ -1175,7 +1826,7 @@ function updateLossKpis(effRows) {
   const rows = effRows || getEffectiveLossRows(appState);
   const row = rows.find(r => r.key === sel);
   if (!row || row.mean == null) {
-    setKpi('kpiLossLive', '—', range ? '选定时间段内无样本' : '等待首个有效区间', null, '', cssVar('--sky'));
+    setKpi('kpiLossLive', '—', (range || hasMask) ? '有效时间段内无样本' : '等待首个有效区间', null, '', cssVar('--sky'));
     setKpi('kpiLossMean', '—', '累计 0 样本', null, '', cssVar('--accent'));
     setKpi('kpiLossHigh', '—', '暂无峰值', null, '', cssVar('--red'));
     setKpi('kpiLossLow', '—', '暂无信号读数', null, '', cssVar('--green'));
@@ -1183,10 +1834,266 @@ function updateLossKpis(effRows) {
   }
   const lc = lossCol(row.live);
   const mc = lossCol(row.mean);
-  setKpi('kpiLossLive', `${row.live.toFixed(2)}%`, `${range ? '选段末 ' : '最近 '}${row.live_time} · 丢 ${row.live_lost}/${row.live_polls} 包`, lc, range ? '选段' : lossBadge(row.live), lc);
-  setKpi('kpiLossMean', `${row.mean.toFixed(2)}%`, `${range ? '选段 ' : ''}${row.count} 样本 · 丢 ${row.total_lost}/${row.total_polls} 包`, mc, range ? lossBadge(row.mean) : '', mc);
+  const maskPrefix = hasMask ? `${maskNote} · ` : '';
+  setKpi('kpiLossLive', `${row.live.toFixed(2)}%`, `${range ? '选段末 ' : '最近 '}${row.live_time} · 丢 ${row.live_lost}/${row.live_polls} 包`, lc, range ? '选段' : hasMask ? '已屏蔽' : lossBadge(row.live), lc);
+  setKpi('kpiLossMean', `${row.mean.toFixed(2)}%`, `${maskPrefix}${range ? '选段 ' : ''}${row.count} 样本 · 丢 ${row.total_lost}/${row.total_polls} 包`, mc, (range || hasMask) ? lossBadge(row.mean) : '', mc);
   setKpi('kpiLossHigh', `${row.high.toFixed(2)}%`, `发生于 ${row.high_time}`, row.high >= 3 ? cssVar('--red') : null, '峰值', cssVar('--red'));
   setKpi('kpiLossLow', `${row.low.toFixed(2)}%`, row.rssi && row.rssi !== '—' ? `信号 ${row.rssi} dBm` : `发生于 ${row.low_time}`, cssVar('--green'), '最低', cssVar('--green'));
+}
+
+/* ---- Repeater Recovery Section ---- */
+const repPct = value => value == null ? '—' : value.toFixed(2) + '%';
+const repPp = value => value == null ? '—' : '+' + value.toFixed(2) + ' pp';
+
+function computeRepStats(pts, tmap) {
+  let polls = 0, direct = 0, lost = 0, taken = 0, ok = 0, relayed = 0;
+  let peak = null, latest = null, high = null;
+  for (const p of pts) {
+    polls += p.polls;
+    direct += p.direct_fail_cnt;
+    lost += p.lost;
+    taken += p.taken;
+    ok += p.resp_ok;
+    relayed += p.relayed;
+    const saved = Math.max(0, 100 * (p.direct_fail_cnt - p.lost) / p.polls);
+    if (!peak || saved > high) { peak = p; high = saved; }
+    if (!latest || p.r > latest.r) latest = p;
+  }
+  const directFail = polls ? 100 * direct / polls : null;
+  const loss = polls ? 100 * lost / polls : null;
+  return {
+    direct_fail: directFail, loss_actual: loss,
+    saved_pp: polls ? Math.max(0, directFail - loss) : null,
+    taken_share: ok ? 100 * taken / ok : polls ? 0 : null,
+    total_polls: polls, total_direct_fail: direct, total_lost: lost,
+    total_taken: taken, total_resp_ok: ok, total_relayed: relayed,
+    high_saved: high, high_time: peak && tmap.get(peak.r),
+    rssi: latest?.rssi || '—', count: pts.length
+  };
+}
+
+function getEffectiveRepRows(st) {
+  const rows = st.rep_rows || [];
+  const range = getEffectiveRange('repeater');
+  const hasMask = lossMaskedRanges.length > 0;
+  if (!range && !hasMask) return rows;
+  const tmap = timelineMap();
+  return rows.map(row => {
+    const pts = st.rep_series_map?.[row.key]?.pts || [];
+    const selected = filterLossPts(pts, range);
+    return { ...row, ...computeRepStats(selected, tmap) };
+  });
+}
+
+function renderRepeaterSection(st, preferAll) {
+  const picker = document.getElementById('repPicker');
+  const prev = picker.value;
+  const items = st.rep_picker || [];
+  picker.innerHTML = items.map(it => `<option value="${escHtml(it.key)}">${escHtml(it.label)}</option>`).join('');
+  if (items.length) {
+    if (preferAll && items[0].key === '__ALL__') picker.value = '__ALL__';
+    else if (prev && items.some(it => it.key === prev)) picker.value = prev;
+    else picker.value = (st.recording && items.length > 1) ? items[1].key : items[0].key;
+  }
+
+  const rows = getEffectiveRepRows(st);
+  updateRepKpis(rows);
+
+  const tbody = document.getElementById('repTableBody');
+  if (!rows.length) {
+    tbody.innerHTML = '<tr><td colspan="9" class="empty-state">等待中继补包数据（需使用 0x0032+ 固件的主接收器）…</td></tr>';
+    return;
+  }
+  const selKey = picker.value;
+  tbody.innerHTML = rows.map(r => {
+    const cls = (r.is_receiver ? 'receiver-row ' : '') + (r.key === selKey ? 'selected' : '');
+    return `<tr class="${cls}" onclick="pickRepKey('${escJs(r.key)}')">
+      <td>${escHtml(r.label)}</td>
+      <td>${repPct(r.direct_fail)}</td>
+      <td>${repPct(r.loss_actual)}</td>
+      <td><span class="pill ${r.saved_pp > 0 ? 'pill-good' : 'pill-idle'}">${repPp(r.saved_pp)}</span></td>
+      <td>${repPct(r.taken_share)}</td>
+      <td>${repPp(r.high_saved)}</td>
+      <td>${r.high_time || '—'}</td>
+      <td>${r.rssi || '—'}</td>
+      <td>${r.count}</td>
+    </tr>`;
+  }).join('');
+}
+
+function pickRepKey(key) {
+  const picker = document.getElementById('repPicker');
+  picker.value = key;
+  onRepPickChange();
+}
+function onRepPickChange() {
+  updateRepKpis();
+  if (appState) renderRepTableSelection();
+  drawRepeater();
+}
+function renderRepTableSelection() {
+  const sel = document.getElementById('repPicker').value;
+  document.querySelectorAll('#repTableBody tr').forEach((tr, idx) => {
+    const r = (appState.rep_rows || [])[idx];
+    if (r) tr.classList.toggle('selected', r.key === sel);
+  });
+}
+
+function updateRepKpis(effRows) {
+  if (!appState) return;
+  const sel = document.getElementById('repPicker').value;
+  const range = getEffectiveRange('repeater');
+  const hasMask = lossMaskedRanges.length > 0;
+  const rows = effRows || getEffectiveRepRows(appState);
+  let stats;
+  if (sel === '__ALL__') {
+    if (range || hasMask) {
+      const pts = (appState.rep_receiver_series || []).flatMap(s => filterLossPts(s.pts, range));
+      stats = computeRepStats(pts, timelineMap());
+    } else {
+      stats = appState.rep_all_kpi;
+    }
+  } else {
+    stats = rows.find(row => row.key === sel);
+  }
+  const valid = stats?.total_polls > 0;
+  const empty = (range || hasMask) ? '有效时间段内无样本' : '等待采样';
+  const badge = range ? '选段' : (hasMask ? '已屏蔽' : '');
+  const maskPrefix = hasMask ? `已屏蔽 ${lossMaskedRanges.length} 段 · ` : '';
+  const ok = stats?.total_resp_ok ?? rows.reduce((sum, row) =>
+    sum + (row.is_receiver ? row.total_resp_ok : 0), 0);
+  setKpi('kpiRepDirect', repPct(stats?.direct_fail), valid ? `${maskPrefix}${stats.count ?? stats.points} 样本 · ${stats.total_polls} 次轮询` : empty, cssVar('--amber'), badge);
+  setKpi('kpiRepLoss', repPct(stats?.loss_actual), valid ? `丢失 ${stats.total_polls - ok} 包 · 转发 ${stats.total_relayed} 包` : empty, cssVar('--sky'), badge);
+  setKpi('kpiRepSaved', repPp(stats?.saved_pp), valid ? `峰值 ${repPp(stats.high_saved)} · ${stats.high_time}` : empty, cssVar('--green'), badge);
+  setKpi('kpiRepTaken', repPct(stats?.taken_share), valid ? `采用 ${stats.total_taken} / ${ok} 个有效响应` : empty, cssVar('--accent-bright'), badge);
+}
+
+/* ---- Live Devices / Receivers / Repeaters Topology ---- */
+const REP_STATE_LABELS = {
+  relaying: { text: '补包中', pill: 'pill-good', dot: 'dot-on' },
+  standby: { text: '待命在线', pill: 'pill-sky', dot: 'dot-on' },
+  'weak signal': { text: '信号偏弱', pill: 'pill-warn', dot: 'dot-warn' },
+  'looking for a main': { text: '搜寻主接收器', pill: 'pill-warn', dot: 'dot-warn' },
+  offline: { text: '离线', pill: 'pill-idle', dot: 'dot-off' }
+};
+
+function renderTopologySection(st) {
+  const topo = (st && st.topology) || { source: 'usb', nodes: [] };
+  const nodes = topo.nodes || [];
+  const repOn = topo.repeater_online ?? 0, repTot = topo.repeater_total ?? 0;
+  document.getElementById('topoHint').textContent =
+    `最后更新 ${topo.updated_at || '—'} · ${topo.source === 'telemetry' ? 'SteamVR 自动同步' : '点击「扫描 USB」刷新'} · 双击追踪器名称可自定义修改`;
+  let mainCount = 0, trkOn = 0, trkTot = 0;
+  nodes.forEach(n => {
+    if (n.role !== 'repeater') {
+      mainCount++;
+      (n.trackers || []).forEach(t => {
+        trkTot++;
+        if (t.online) trkOn++;
+      });
+    }
+  });
+
+  setKpi('kpiDevMain', `${mainCount} 台`, mainCount ? '已接入并在线' : '未检测到 Doorman 主接收器', mainCount ? cssVar('--green') : cssVar('--subtle'), mainCount ? '在线' : '', cssVar('--green'));
+  setKpi('kpiDevRep', `${repOn} / ${repTot}`, repTot ? '在线中继 / 已配置中继' : '当前未配置中继接收器', repOn ? cssVar('--sky') : cssVar('--subtle'), repTot ? (repOn === repTot ? '全部在线' : '部分离线') : '', cssVar('--sky'));
+  setKpi('kpiDevTrk', `${trkOn} / ${trkTot}`, '在线追踪器 / 已配对槽位', trkOn ? cssVar('--accent-bright') : cssVar('--subtle'), trkTot ? `${trkOn} 在线` : '', cssVar('--accent'));
+  const isTel = topo.source === 'telemetry';
+  setKpi('kpiDevSrc', isTel ? 'SteamVR 遥测' : 'USB 直连', isTel ? '自动实时同步自定义名称与电量' : '未开 SteamVR · 点下方扫描刷新', isTel ? cssVar('--green') : cssVar('--amber'), isTel ? '实时' : '直连', isTel ? cssVar('--green') : cssVar('--amber'));
+
+  const grid = document.getElementById('topoGrid');
+  if (!nodes.length) {
+    grid.innerHTML = '<div class="empty-state" style="grid-column:1/-1;">暂未检测到接收器 · 请插入 Doorman 接收器后点击右上角「↻ 扫描 USB 状态」，或启动 SteamVR 自动同步</div>';
+    return;
+  }
+
+  grid.innerHTML = nodes.map(n => {
+    if (n.role === 'repeater') {
+      const online = !!n.following;
+      const pill = online ? 'pill-good' : 'pill-warn';
+      const stTxt = online ? '已锁定主接收器' : '搜寻主接收器中';
+      const rssiTxt = n.mainRssi ? `${n.mainRssi} dBm` : '—';
+      return `<div class="card topo-card">
+        <div class="topo-head">
+          <div class="topo-title-wrap">
+            <span class="status-dot ${online ? 'dot-on' : 'dot-warn'}"></span>
+            <span class="topo-name">${escHtml(n.label)}</span>
+            <span class="topo-meta">${escHtml(n.board || 'Repeater')}</span>
+          </div>
+          <span class="pill ${pill}">${stTxt}</span>
+        </div>
+        <div class="sub-chip">
+          <div class="sub-left"><span class="slot-tag">中继</span><span class="sub-name">目标网络 ${escHtml(n.mainBase || '自动选择')}</span></div>
+          <div class="sub-right"><span>主接收器信号 ${rssiTxt}</span></div>
+        </div>
+      </div>`;
+    }
+
+    const repBadge = n.relaying
+      ? '<span class="pill pill-sky">在线 · 中继补包中</span>'
+      : '<span class="pill pill-good">在线 · 正常运行</span>';
+
+    const repHtml = (n.repeaters && n.repeaters.length)
+      ? `<div>
+          <div class="topo-sec-title">关联中继接收器 (${n.repeaters.length})</div>
+          <div class="rep-chip-list">
+            ${n.repeaters.map(r => {
+              const sm = REP_STATE_LABELS[r.state] || (r.online ? REP_STATE_LABELS.standby : REP_STATE_LABELS.offline);
+              const kindTxt = (r.usb_node || r.usb_serial) ? 'USB 接入' : r.wireless ? '无线中继' : '中继';
+              const sigTxt = (r.hearsMainRssi || r.heardRssi) ? `${r.hearsMainRssi}/${r.heardRssi} dBm` : (r.lastAnswerSec != null ? `${r.lastAnswerSec}s前应答` : '—');
+              return `<div class="sub-chip">
+                <div class="sub-left">
+                  <span class="status-dot ${sm.dot}"></span>
+                  <span class="slot-tag">R${r.id}</span>
+                  <span class="sub-name">${kindTxt} · ${escHtml(r.usb_serial || r.usb_node?.serial || r.serial)}${r.board ? ' (' + escHtml(r.board) + ')' : ''}</span>
+                </div>
+                <div class="sub-right">
+                  <span>${sigTxt}</span>
+                  <span class="pill ${sm.pill}">${sm.text}</span>
+                </div>
+              </div>`;
+            }).join('')}
+          </div>
+        </div>`
+      : '';
+
+    const trkHtml = (n.trackers && n.trackers.length)
+      ? `<div>
+          <div class="topo-sec-title">下属追踪器 / 设备 (${n.trackers.filter(t => t.online).length} / ${n.trackers.length} 在线)</div>
+          <div class="trk-chip-list">
+            ${n.trackers.map(t => {
+              const sm = STATE_META[t.state] || (t.online ? STATE_META.wireless_online : STATE_META.disconnected);
+              const batTxt = t.battery != null ? `${t.battery}%${t.charging ? '⚡' : ''}` : '';
+              const lossTxt = t.loss != null ? `丢包 ${t.loss.toFixed(1)}%` : '';
+              const infoParts = [batTxt, t.rssi && t.rssi !== '—' ? `${t.rssi}dBm` : '', lossTxt].filter(Boolean).join(' · ');
+              return `<div class="sub-chip">
+                <div class="sub-left">
+                  <span class="status-dot ${t.online ? (t.state === 'lost' ? 'dot-warn' : 'dot-on') : 'dot-off'}"></span>
+                  <span class="slot-tag">S${t.slot >= 0 ? t.slot : '?'}</span>
+                  <span class="sub-name topo-renameable" title="双击自定义追踪器名称" ondblclick="openRenameTrackerModal('${escJs(t.lhr_serial || t.serial || '')}', '${escJs(t.custom_name || '')}', '${escJs(n.serial || '')}', ${Number(t.slot ?? -1)}, '${escJs(t.radio_id || '')}')">${escHtml(t.name)}</span>
+                </div>
+                <div class="sub-right">
+                  ${infoParts ? `<span>${escHtml(infoParts)}</span>` : ''}
+                  <span class="pill ${sm.pill}">${sm.label}</span>
+                </div>
+              </div>`;
+            }).join('')}
+          </div>
+        </div>`
+      : '<div class="card-hint">该接收器暂未配对或连接任何追踪器</div>';
+
+    return `<div class="card topo-card">
+      <div class="topo-head">
+        <div class="topo-title-wrap">
+          <span class="status-dot dot-on"></span>
+          <span class="topo-name">${escHtml(n.label)}</span>
+          <span class="topo-meta">${escHtml(n.board || 'Doorman')}${n.netBase ? ' · NET ' + escHtml(n.netBase) : ''}</span>
+        </div>
+        ${repBadge}
+      </div>
+      ${repHtml}
+      ${trkHtml}
+    </div>`;
+  }).join('');
 }
 
 function renderBatterySection(st) {
@@ -1208,15 +2115,16 @@ function renderBatterySection(st) {
   }
 
   const range = getEffectiveRange('battery');
+  const hasMask = lossMaskedRanges.length > 0;
   let rows = baseRows;
   let k = st.bat_kpi;
-  if (range) {
+  if (range || hasMask) {
     const smap = new Map((st.bat_series || []).map(s => [s.serial, s]));
     const curBats = [];
     let minItem = null, maxDrop = null;
     rows = baseRows.map(r => {
       const s = smap.get(r.serial);
-      const pts = s ? s.pts.filter(p => p.r >= range.r1 && p.r <= range.r2) : [];
+      const pts = filterLossPts(s ? s.pts : [], range);
       if (!pts.length) return { ...r, cur: null, start: null, delta_str: '—', state_str: '无样本', count: 0 };
       const startB = pts[0].bat, curB = pts[pts.length - 1].bat, chg = pts[pts.length - 1].chg;
       const delta = curB - startB;
@@ -1238,15 +2146,18 @@ function renderBatterySection(st) {
   }
 
   if (k && k.count > 0) {
-    setKpi('kpiBatCount', `${k.count} 台`, range ? `选段 ${rangeTimeLabel(range)}` : '本地遥测实时同步', cssVar('--sky'), range ? '选段' : '在线', cssVar('--sky'));
+    const subTag = range
+      ? (hasMask ? `选段 ${rangeTimeLabel(range)} · 已屏蔽 ${lossMaskedRanges.length} 段` : `选段 ${rangeTimeLabel(range)}`)
+      : (hasMask ? `已屏蔽 ${lossMaskedRanges.length} 段 · 剔除异常时段` : '本地遥测实时同步');
+    setKpi('kpiBatCount', `${k.count} 台`, subTag, cssVar('--sky'), range ? '选段' : (hasMask ? '已屏蔽' : '在线'), cssVar('--sky'));
     const ac = batCol(k.avg);
-    setKpi('kpiBatAvg', `${Math.round(k.avg)}%`, range ? '选段末设备均值' : '全部已记录设备均值', ac, '', ac);
+    setKpi('kpiBatAvg', `${Math.round(k.avg)}%`, range ? '选段末设备均值' : (hasMask ? '剔除后设备均值' : '全部已记录设备均值'), ac, '', ac);
     const mc = batCol(k.min_val);
     setKpi('kpiBatMin', `${k.min_val}%`, k.min_name, mc, '最低', mc);
     const dc = k.max_drop <= -10 ? cssVar('--red') : k.max_drop < 0 ? cssVar('--amber') : cssVar('--green');
     setKpi('kpiBatDrop', `${k.max_drop > 0 ? '+' : ''}${k.max_drop}%`, k.drop_name, dc, range ? '选段变化' : '变化', dc);
   } else {
-    setKpi('kpiBatCount', '0 台', range ? '选定时间段内无样本' : '需开启 SteamVR / PorkBellyHouse', cssVar('--subtle'), '', cssVar('--sky'));
+    setKpi('kpiBatCount', '0 台', (range || hasMask) ? '有效时间段内无样本' : '需开启 SteamVR / PorkBellyHouse', cssVar('--subtle'), '', cssVar('--sky'));
     setKpi('kpiBatAvg', '—', '等待电量样本', null, '', cssVar('--green'));
     setKpi('kpiBatMin', '—', '暂无设备', null, '', cssVar('--amber'));
     setKpi('kpiBatDrop', '—', '暂无变化', null, '', cssVar('--red'));
@@ -1284,16 +2195,17 @@ function renderTrackingSection(st) {
   }
 
   const range = getEffectiveRange('tracking');
+  const hasMask = lossMaskedRanges.length > 0;
   let rows = baseRows;
   let k = st.trk_kpi;
-  if (range) {
+  if (range || hasMask) {
     const smap = new Map((st.trk_series || []).map(s => [s.serial, s]));
     const itv = st.data_interval_sec || st.interval_sec || 5;
     const allRates = [];
     let totalLost = 0, issueDevs = 0, liveTrk = 0;
     rows = baseRows.map(r => {
       const s = smap.get(r.serial);
-      const pts = s ? s.pts.filter(p => p.r >= range.r1 && p.r <= range.r2) : [];
+      const pts = filterLossPts(s ? s.pts : [], range);
       if (!pts.length) return { ...r, cur_state: '__empty__', avg_rate: null, lost_ev: 0, lost_dur: '—', coast_cnt: 0, bases: null, count: 0 };
       const avgR = pts.reduce((acc, p) => acc + p.pct, 0) / pts.length;
       const lostEv = pts.reduce((acc, p) => acc + p.ev, 0);
@@ -1319,15 +2231,18 @@ function renderTrackingSection(st) {
   if (k && k.count > 0) {
     const rc = trkRateCol(k.avg_rate);
     const rb = k.avg_rate >= 98 ? '稳定' : k.avg_rate >= 90 ? '偶发异常' : '频繁丢追';
-    setKpi('kpiTrkRate', `${k.avg_rate.toFixed(1)}%`, range ? `选段 ${rangeTimeLabel(range)}` : `共 ${k.count} 台设备均值`, rc, rb, rc);
+    const subTag = range
+      ? (hasMask ? `选段 ${rangeTimeLabel(range)} · 已屏蔽 ${lossMaskedRanges.length} 段` : `选段 ${rangeTimeLabel(range)}`)
+      : (hasMask ? `已屏蔽 ${lossMaskedRanges.length} 段 · 共 ${k.count} 台均值` : `共 ${k.count} 台设备均值`);
+    setKpi('kpiTrkRate', `${k.avg_rate.toFixed(1)}%`, subTag, rc, rb, rc);
     const lc = k.total_lost === 0 ? cssVar('--green') : k.total_lost <= 3 ? cssVar('--amber') : cssVar('--red');
-    setKpi('kpiTrkLost', `${k.total_lost} 次`, range ? '选段内丢追(lost)累计次数' : '进入丢追(lost)状态累计次数', lc, k.total_lost === 0 ? '无丢追' : '需关注', lc);
+    setKpi('kpiTrkLost', `${k.total_lost} 次`, (range || hasMask) ? '有效时段内丢追(lost)累计次数' : '进入丢追(lost)状态累计次数', lc, k.total_lost === 0 ? '无丢追' : '需关注', lc);
     const ic = k.issue_devs === 0 ? cssVar('--green') : k.issue_devs <= 1 ? cssVar('--amber') : cssVar('--red');
-    setKpi('kpiTrkIssue', `${k.issue_devs} / ${k.count}`, range ? '选段内异常设备数' : '曾发生丢追或惯性推算设备数', ic, '', ic);
+    setKpi('kpiTrkIssue', `${k.issue_devs} / ${k.count}`, (range || hasMask) ? '有效时段内异常设备数' : '曾发生丢追或惯性推算设备数', ic, '', ic);
     const liveC = k.live_tracking === k.count ? cssVar('--green') : k.live_tracking > 0 ? cssVar('--amber') : cssVar('--red');
-    setKpi('kpiTrkLive', `${k.live_tracking} / ${k.count} 追踪中`, range ? '选段末尾追踪状态' : '本地遥测实时追踪状态', liveC, range ? '选段' : (st.telemetry_connected ? '在线' : '历史'), liveC);
+    setKpi('kpiTrkLive', `${k.live_tracking} / ${k.count} 追踪中`, range ? '选段末尾追踪状态' : (hasMask ? '有效时段末尾追踪状态' : '本地遥测实时追踪状态'), liveC, range ? '选段' : (hasMask ? '已屏蔽' : (st.telemetry_connected ? '在线' : '历史')), liveC);
   } else {
-    setKpi('kpiTrkRate', '—', range ? '选定时间段内无样本' : '需开启 SteamVR / PorkBellyHouse', null, '', cssVar('--green'));
+    setKpi('kpiTrkRate', '—', (range || hasMask) ? '有效时间段内无样本' : '需开启 SteamVR / PorkBellyHouse', null, '', cssVar('--green'));
     setKpi('kpiTrkLost', '—', '等待追踪状态样本', null, '', cssVar('--red'));
     setKpi('kpiTrkIssue', '—', '暂无设备', null, '', cssVar('--amber'));
     setKpi('kpiTrkLive', '0 台', '等待遥测连接', cssVar('--subtle'), '', cssVar('--sky'));
@@ -1359,7 +2274,7 @@ function renderTrackingSection(st) {
 function renderHistoryTable() {
   const tbody = document.getElementById('histTableBody');
   if (!historyList.length) {
-    tbody.innerHTML = '<tr><td colspan="8" class="empty-state">暂无历史记录 · 停止录制后将自动保存在这里</td></tr>';
+    tbody.innerHTML = '<tr><td colspan="9" class="empty-state">暂无历史记录 · 停止录制后将自动保存在这里</td></tr>';
     return;
   }
   tbody.innerHTML = historyList.map(h => {
@@ -1371,6 +2286,7 @@ function renderHistoryTable() {
       <td>${escHtml(h.duration)}</td>
       <td>${escHtml(h.interval)}</td>
       <td><span class="pill ${lCls}">${h.avg_loss != null ? h.avg_loss.toFixed(2) + '%' : '—'}</span></td>
+      <td>${repPp(h.avg_rep_saved)}</td>
       <td>${h.peak_loss != null ? h.peak_loss.toFixed(2) + '%' : '—'}</td>
       <td><span class="pill ${tCls}">${h.avg_track != null ? h.avg_track.toFixed(1) + '%' : '—'}</span></td>
       <td>${h.lost_events != null ? h.lost_events + ' 次' : '—'}</td>
@@ -1395,6 +2311,10 @@ function prepCanvas(canvas) {
   }
   const ctx = canvas.getContext('2d');
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  ctx.textAlign = 'left';
+  ctx.textBaseline = 'alphabetic';
+  ctx.setLineDash([]);
+  ctx.lineWidth = 1;
   ctx.clearRect(0, 0, w, h);
   return { ctx, w, h };
 }
@@ -1424,19 +2344,21 @@ function drawScrubber(kind, canvasId) {
   ctx.stroke();
 
   // Minimap curves
-  for (const [col, pts] of v.minimap) {
+  for (const [col, pts, dash] of v.minimap) {
     if (pts.length < 2) continue;
     ctx.beginPath();
-    pts.forEach(([nx, ny], i) => {
+    ctx.setLineDash(dash || []);
+    pts.forEach(([nx, ny, round], i) => {
       const px = x1 + 4 + nx * (tw - 8);
       const py = y2 - 4 - ny * (th - 8);
-      if (i === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+      if (!i || (round != null && round !== pts[i - 1][2] + 1)) ctx.moveTo(px, py); else ctx.lineTo(px, py);
     });
     ctx.strokeStyle = col;
     ctx.globalAlpha = 0.72;
     ctx.lineWidth = 1.25;
     ctx.stroke();
     ctx.globalAlpha = 1;
+    ctx.setLineDash([]);
   }
 
   const sx = x1 + v.s * tw, ex = x1 + v.e * tw;
@@ -1459,6 +2381,27 @@ function drawScrubber(kind, canvasId) {
     ctx.fillStyle = cssVar('--accent-bright');
     ctx.fill();
   }
+
+  // Masked intervals overlay on all scrubbers (synchronized globally)
+  if (appState && (appState.timeline || []).length && (lossMaskedRanges.length || lossMaskDraft)) {
+    const tl = appState.timeline;
+    const fStart = tl[0][0], fEnd = tl[tl.length - 1][0];
+    const fSpan = Math.max(1, fEnd - fStart);
+    const drawMaskSeg = (seg, isDraft) => {
+      const mx1 = x1 + Math.max(0, Math.min(1, (seg.r1 - fStart) / fSpan)) * tw;
+      const mx2 = x1 + Math.max(0, Math.min(1, (seg.r2 - fStart) / fSpan)) * tw;
+      const mw = Math.max(4, mx2 - mx1);
+      ctx.save();
+      ctx.fillStyle = isDraft ? 'rgba(244, 63, 94, 0.42)' : 'rgba(244, 63, 94, 0.30)';
+      ctx.fillRect(mx1, y1 + 1, mw, th - 2);
+      ctx.strokeStyle = '#f43f5e';
+      ctx.lineWidth = 1.2;
+      ctx.strokeRect(mx1, y1 + 1, mw, th - 2);
+      ctx.restore();
+    };
+    for (const seg of lossMaskedRanges) drawMaskSeg(seg, false);
+    if (lossMaskDraft) drawMaskSeg(lossMaskDraft, true);
+  }
 }
 
 function resetZoom(kind) {
@@ -1467,8 +2410,45 @@ function resetZoom(kind) {
   onSelectionChanged(kind);
 }
 
+function drawMasksOverlay(ctx, left, top, right, bottom, posX) {
+  if (!lossMaskedRanges.length && !lossMaskDraft) return;
+  const drawMaskBand = (seg, isDraft) => {
+    const px1 = posX(seg.r1), px2 = posX(seg.r2);
+    if (px2 < left || px1 > right) return;
+    const x1 = Math.max(left + 1, px1), x2 = Math.min(right - 1, px2);
+    if (x2 <= x1 + 1) return;
+    ctx.save();
+    ctx.fillStyle = isDraft ? 'rgba(244, 63, 94, 0.24)' : 'rgba(244, 63, 94, 0.14)';
+    ctx.fillRect(x1, top + 1, x2 - x1, bottom - top - 2);
+    ctx.strokeStyle = '#f43f5e';
+    ctx.setLineDash([4, 3]);
+    ctx.lineWidth = 1.4;
+    ctx.beginPath();
+    ctx.moveTo(x1, top + 1); ctx.lineTo(x1, bottom - 1);
+    ctx.moveTo(x2, top + 1); ctx.lineTo(x2, bottom - 1);
+    ctx.stroke();
+    ctx.setLineDash([]);
+    const lbl = isDraft ? ('屏蔽 ' + (rangeTimeLabel(seg) || '')) : '已屏蔽';
+    if (x2 - x1 > 34) {
+      ctx.font = '700 10.5px ' + cssVar('--font-sans');
+      const tw = ctx.measureText(lbl).width + 10;
+      const cx = Math.max(left + tw / 2 + 4, Math.min(right - tw / 2 - 4, (x1 + x2) / 2));
+      roundRectPath(ctx, cx - tw / 2, bottom - 24, tw, 18, 5);
+      ctx.fillStyle = 'rgba(244, 63, 94, 0.88)';
+      ctx.fill();
+      ctx.fillStyle = '#ffffff';
+      ctx.textAlign = 'center';
+      ctx.fillText(lbl, cx, bottom - 11.5);
+    }
+    ctx.restore();
+  };
+  for (const seg of lossMaskedRanges) drawMaskBand(seg, false);
+  if (lossMaskDraft) drawMaskBand(lossMaskDraft, true);
+}
+
 function drawSelectionOverlay(ctx, kind, left, top, right, bottom, posX) {
   const v = views[kind];
+  if (v.brush && v.brush.masking) return;
   let x1 = null, x2 = null;
   if (v.brush && Math.abs(v.brush.x1 - v.brush.x0) >= 4) {
     const bx0 = posX(v.brush.r0);
@@ -1522,7 +2502,9 @@ function bindChartInteractions(kind, plotId, scrubId, drawFn) {
     const mx = e.clientX - r.left;
     if (mx >= v.meta.left - 8 && mx <= v.meta.right + 8) {
       const cx = Math.max(v.meta.left, Math.min(v.meta.right, mx));
-      v.brush = { pointerId: e.pointerId, x0: cx, x1: cx, r0: xToRound(v.meta, cx) };
+      const r0 = xToRound(v.meta, cx);
+      v.brush = { pointerId: e.pointerId, x0: cx, x1: cx, r0, masking: lossMaskMode };
+      if (v.brush.masking) lossMaskDraft = { r1: r0, r2: r0 };
       try { plot.setPointerCapture(e.pointerId); } catch (_) {}
       hideTooltip();
     }
@@ -1535,7 +2517,13 @@ function bindChartInteractions(kind, plotId, scrubId, drawFn) {
     v.hoverClientY = e.clientY;
     if (v.brush && v.brush.pointerId === e.pointerId && v.meta) {
       v.brush.x1 = Math.max(v.meta.left, Math.min(v.meta.right, mx));
-      onSelectionChanged(kind);
+      if (v.brush.masking) {
+        const r1 = xToRound(v.meta, v.brush.x1);
+        lossMaskDraft = { r1: Math.min(v.brush.r0, r1), r2: Math.max(v.brush.r0, r1) };
+        drawFn();
+      } else {
+        onSelectionChanged(kind);
+      }
     } else if (!v.brush) {
       drawFn();
     }
@@ -1550,6 +2538,23 @@ function bindChartInteractions(kind, plotId, scrubId, drawFn) {
     const b = v.brush;
     v.brush = null;
     try { if (e && e.pointerId !== undefined) plot.releasePointerCapture(e.pointerId); } catch (_) {}
+    if (b.masking) {
+      lossMaskDraft = null;
+      if (!cancelled && v.meta) {
+        let xEnd = b.x1;
+        if (e && typeof e.clientX === 'number') {
+          const r = plot.getBoundingClientRect();
+          xEnd = Math.max(v.meta.left, Math.min(v.meta.right, e.clientX - r.left));
+        }
+        if (Math.abs(xEnd - b.x0) >= 6) {
+          const rEnd = xToRound(v.meta, xEnd);
+          addLossMaskedRange(b.r0, rEnd);
+          return;
+        }
+      }
+      drawFn();
+      return;
+    }
     if (!cancelled && v.meta) {
       let xEnd = b.x1;
       if (e && typeof e.clientX === 'number') {
@@ -1571,7 +2576,20 @@ function bindChartInteractions(kind, plotId, scrubId, drawFn) {
     if (v.brush) finishBrush(null, true);
     v.drag = null;
   });
-  window.addEventListener('mouseup', () => { v.drag = null; });
+  window.addEventListener('mouseup', () => {
+    if (v.drag && v.drag.mode === 'mask') {
+      const d = v.drag;
+      v.drag = null;
+      if (lossMaskDraft && Math.abs(d.x1 - d.x0) >= 4) {
+        addLossMaskedRange(lossMaskDraft.r1, lossMaskDraft.r2);
+      } else {
+        lossMaskDraft = null;
+        drawFn();
+      }
+      return;
+    }
+    v.drag = null;
+  });
   plot.addEventListener('dblclick', () => resetZoom(kind));
   plot.addEventListener('wheel', (e) => {
     e.preventDefault();
@@ -1593,6 +2611,17 @@ function bindChartInteractions(kind, plotId, scrubId, drawFn) {
     const r = scrub.getBoundingClientRect();
     const x1 = 8, tw = Math.max(1, r.width - 16);
     const mx = e.clientX - r.left;
+    if (lossMaskMode && appState && (appState.timeline || []).length) {
+      const tl = appState.timeline;
+      const fStart = tl[0][0], fEnd = tl[tl.length - 1][0];
+      const fSpan = Math.max(1, fEnd - fStart);
+      const norm = Math.max(0, Math.min(1, (mx - x1) / tw));
+      const r0 = Math.round(fStart + norm * fSpan);
+      lossMaskDraft = { r1: r0, r2: r0 };
+      v.drag = { mode: 'mask', x0: mx, x1: mx, r0, fStart, fSpan };
+      drawFn();
+      return;
+    }
     const sx = x1 + v.s * tw, ex = x1 + v.e * tw;
     const mode = Math.abs(mx - sx) <= 9 ? 'left' : Math.abs(mx - ex) <= 9 ? 'right' : (mx >= sx && mx <= ex) ? 'move' : 'jump';
     if (mode === 'jump') {
@@ -1606,7 +2635,16 @@ function bindChartInteractions(kind, plotId, scrubId, drawFn) {
   window.addEventListener('mousemove', (e) => {
     if (!v.drag) return;
     const r = scrub.getBoundingClientRect();
-    const tw = Math.max(1, r.width - 16);
+    const x1 = 8, tw = Math.max(1, r.width - 16);
+    if (v.drag.mode === 'mask') {
+      const mx = e.clientX - r.left;
+      v.drag.x1 = mx;
+      const norm = Math.max(0, Math.min(1, (mx - x1) / tw));
+      const rCur = Math.round(v.drag.fStart + norm * v.drag.fSpan);
+      lossMaskDraft = { r1: Math.min(v.drag.r0, rCur), r2: Math.max(v.drag.r0, rCur) };
+      drawFn();
+      return;
+    }
     const dx = (e.clientX - r.left - v.drag.x0) / tw;
     const minSpan = 0.04;
     if (v.drag.mode === 'left') v.s = Math.max(0, Math.min(v.drag.e0 - minSpan, v.drag.s0 + dx));
@@ -1632,6 +2670,80 @@ function showTooltip(clientX, clientY, html) {
   tip.style.top = y + 'px';
 }
 function hideTooltip() { document.getElementById('tooltip').style.display = 'none'; }
+
+// Keep the overview independent of zoom. Only visible samples set the plot scale.
+function rateScale(v, lines, fullStart, fullSpan, vStart, vEnd) {
+  let visible = 0, overall = 0;
+  for (const { pts, field } of lines) {
+    for (const p of pts) {
+      overall = Math.max(overall, p[field]);
+      if (p.r >= vStart && p.r <= vEnd) visible = Math.max(visible, p[field]);
+    }
+  }
+  v.minimap = lines.map(({color, pts, field, dash}) => [color,
+    pts.map(p => [(p.r - fullStart) / fullSpan, p[field] / (overall || 1), p.r]), dash]);
+  return [1, 2, 5, 10, 20, 30, 40, 50, 60, 80, 100].find(n => n >= visible) || 100;
+}
+
+function continuousRuns(pts, start, end) {
+  const runs = [];
+  let run, prev;
+  for (const p of pts) {
+    if (p.r < start - 1 || p.r > end + 1) continue;
+    if (!run || p.r !== prev + 1) {
+      run = [];
+      runs.push(run);
+    }
+    run.push(p);
+    prev = p.r;
+  }
+  return runs;
+}
+
+function drawRateLine(ctx, runs, line, posX, posY, fill, bottom) {
+  const { field, color, dash } = line;
+  ctx.save();
+  ctx.strokeStyle = color;
+  ctx.lineWidth = 2.2;
+  ctx.lineJoin = ctx.lineCap = 'round';
+  ctx.setLineDash(dash || []);
+  for (const run of runs) {
+    const first = run[0];
+    if (run.length === 1) {
+      ctx.beginPath();
+      ctx.arc(posX(first.r), posY(first[field]), 2.6, 0, 2 * Math.PI);
+      ctx.fillStyle = color;
+      ctx.fill();
+      continue;
+    }
+    if (fill) {
+      ctx.save();
+      // Clip to the region above the actual loss curve, including line crossings.
+      if (field === 'direct_fail') {
+        ctx.beginPath();
+        ctx.moveTo(posX(first.r), 0);
+        for (const p of run) ctx.lineTo(posX(p.r), posY(p.loss));
+        ctx.lineTo(posX(run[run.length - 1].r), 0);
+        ctx.closePath();
+        ctx.clip();
+      }
+      ctx.beginPath();
+      ctx.moveTo(posX(first.r), posY(first[field]));
+      for (let i = 1; i < run.length; i++) ctx.lineTo(posX(run[i].r), posY(run[i][field]));
+      ctx.lineTo(posX(run[run.length - 1].r), bottom);
+      ctx.lineTo(posX(first.r), bottom);
+      ctx.closePath();
+      ctx.fillStyle = fill;
+      ctx.fill();
+      ctx.restore();
+    }
+    ctx.beginPath();
+    ctx.moveTo(posX(first.r), posY(first[field]));
+    for (let i = 1; i < run.length; i++) ctx.lineTo(posX(run[i].r), posY(run[i][field]));
+    ctx.stroke();
+  }
+  ctx.restore();
+}
 
 /* ---- Draw Chart 1: Packet Loss ---- */
 function drawLoss() {
@@ -1663,53 +2775,54 @@ function drawLoss() {
   const vStart = fullStart + v.s * fullSpan, vEnd = fullStart + v.e * fullSpan;
   const vSpan = Math.max(0.2, vEnd - vStart);
 
-  let maxLoss = 0;
-  seriesList.forEach(s => s.pts.forEach(p => { if (p.loss > maxLoss) maxLoss = p.loss; }));
-  const ceiling = Math.min(100, Math.max(5, 5 * (Math.floor(maxLoss / 5) + 1)));
-
-  v.minimap = seriesList.map(s => [s.color, s.pts.map(p => [(p.r - fullStart) / fullSpan, Math.min(1, p.loss / ceiling)])]);
+  const lines = seriesList.map(s => ({ ...s, pts: filterLossPts(s.pts, null), field: 'loss' }));
+  const ceiling = rateScale(v, lines, fullStart, fullSpan, vStart, vEnd);
   drawScrubber('loss', 'lossScrubber');
 
-  const left = 52, top = 28, right = w - 16, bottom = h - 26;
+  const left = 58, top = 28, right = w - 16, bottom = h - 26;
   const posX = r => left + (right - left) * (r - vStart) / vSpan;
-  const posY = val => bottom - (bottom - top) * Math.min(val / ceiling, 1);
+  const posY = val => bottom - 2 - (bottom - top - 4) * (val / ceiling);
 
   drawPlotFrame(ctx, left, top, right, bottom);
 
   const selRange = getEffectiveRange('loss');
   const effMean = (s) => {
-    if (!selRange) return s.mean;
-    const sub = s.pts.filter(p => p.r >= selRange.r1 && p.r <= selRange.r2);
+    if (!selRange && !lossMaskedRanges.length) return s.mean;
+    const sub = filterLossPts(s.pts, selRange);
     if (!sub.length) return null;
-    const tl = sub.reduce((a, p) => a + p.lost, 0);
-    const tp = sub.reduce((a, p) => a + p.polls, 0);
-    return tp > 0 ? (100 * tl / tp) : 0;
+    const tlSum = sub.reduce((a, p) => a + p.lost, 0);
+    const tpSum = sub.reduce((a, p) => a + p.polls, 0);
+    return tpSum > 0 ? (100 * tlSum / tpSum) : 0;
   };
 
   // Legend
   let lx = left + 4;
+  ctx.textAlign = 'left';
   ctx.font = '600 12.5px ' + cssVar('--font-sans');
   for (const s of seriesList.slice(0, 6)) {
     const mVal = effMean(s);
+    const txt = `${s.label} ${mVal != null ? mVal.toFixed(2) + '%' : '—'}`;
+    const itemW = ctx.measureText(txt).width + 26;
+    if (lx + itemW > right && lx > left + 4) break;
     ctx.fillStyle = s.color;
     ctx.beginPath(); ctx.arc(lx + 4, 14, 4, 0, Math.PI * 2); ctx.fill();
-    const txt = `${s.label} ${mVal != null ? mVal.toFixed(2) + '%' : '—'}`;
     ctx.fillStyle = cssVar('--ink');
     ctx.fillText(txt, lx + 12, 18);
-    lx += ctx.measureText(txt).width + 26;
+    lx += itemW;
   }
 
   // Y Grid
+  const ySteps = (bottom - top) < 90 ? 2 : 4;
   ctx.font = '12px ' + cssVar('--font-mono');
   ctx.textAlign = 'right';
-  for (let i = 0; i <= 4; i++) {
-    const y = top + (bottom - top) * i / 4;
-    const val = ceiling * (4 - i) / 4;
+  for (let i = 0; i <= ySteps; i++) {
+    const val = ceiling * (ySteps - i) / ySteps;
+    const y = posY(val);
     ctx.strokeStyle = cssVar('--grid-line');
-    ctx.setLineDash(i === 0 || i === 4 ? [] : [3, 4]);
+    ctx.setLineDash(i === 0 || i === ySteps ? [] : [3, 4]);
     ctx.beginPath(); ctx.moveTo(left + 2, y); ctx.lineTo(right - 2, y); ctx.stroke();
     ctx.fillStyle = cssVar('--muted');
-    ctx.fillText(val + '%', left - 8, y + 4);
+    ctx.fillText((Number.isInteger(val) ? val : val.toFixed(1)) + '%', left - 8, y + 4);
   }
   ctx.setLineDash([]);
   drawTimeTicks(ctx, tl, vStart, vEnd, posX, left, right, bottom);
@@ -1719,36 +2832,19 @@ function drawLoss() {
   roundRectPath(ctx, left + 1, top + 1, right - left - 2, bottom - top - 2, 7);
   ctx.clip();
   const single = seriesList.length === 1;
-  for (const s of seriesList) {
-    const pts = s.pts.filter(p => p.r >= vStart - 1 && p.r <= vEnd + 1);
-    if (!pts.length) continue;
-    if (single && pts.length >= 2) {
-      const grad = ctx.createLinearGradient(0, top, 0, bottom);
+  for (const s of lines) {
+    const runs = continuousRuns(s.pts, vStart, vEnd);
+    if (!runs.length) continue;
+    let grad;
+    if (single) {
+      grad = ctx.createLinearGradient(0, top, 0, bottom);
       grad.addColorStop(0, hexAlpha(s.color, 0.28));
       grad.addColorStop(1, hexAlpha(s.color, 0.01));
-      ctx.beginPath();
-      ctx.moveTo(posX(pts[0].r), bottom);
-      pts.forEach(p => ctx.lineTo(posX(p.r), posY(p.loss)));
-      ctx.lineTo(posX(pts[pts.length - 1].r), bottom);
-      ctx.closePath();
-      ctx.fillStyle = grad;
-      ctx.fill();
     }
-    ctx.beginPath();
-    pts.forEach((p, idx) => {
-      const x = posX(p.r), y = posY(p.loss);
-      if (idx === 0 || p.r !== pts[idx - 1].r + 1) ctx.moveTo(x, y);
-      else ctx.lineTo(x, y);
-    });
-    ctx.strokeStyle = s.color;
-    ctx.lineWidth = 2.2;
-    ctx.lineJoin = 'round';
-    ctx.lineCap = 'round';
-    ctx.stroke();
-
+    drawRateLine(ctx, runs, s, posX, posY, grad, bottom);
     if (single) {
       const mVal = effMean(s);
-      if (mVal != null) {
+      if (mVal != null && mVal <= ceiling) {
         const my = posY(mVal);
         ctx.strokeStyle = cssVar('--muted');
         ctx.setLineDash([5, 5]); ctx.lineWidth = 1;
@@ -1760,6 +2856,7 @@ function drawLoss() {
   ctx.restore();
 
   v.meta = { left, top, right, bottom, vStart, vEnd, vSpan };
+  drawMasksOverlay(ctx, left, top, right, bottom, posX);
   drawSelectionOverlay(ctx, 'loss', left, top, right, bottom, posX);
 
   // Hover crosshair
@@ -1781,6 +2878,131 @@ function drawLoss() {
           ctx.beginPath(); ctx.arc(nx, ny, 4.2, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
           const rssi = (pt.rd || pt.rt) ? ` · ${pt.rd}/${pt.rt}dBm` : '';
           html += `<div class="tip-row"><span class="tip-dot" style="background:${s.color}"></span><span>${escHtml(s.label)}: <b>${pt.loss.toFixed(2)}%</b> (${pt.lost}/${pt.polls})${rssi}</span></div>`;
+        }
+      }
+      showTooltip(v.hoverClientX, v.hoverClientY, html);
+    }
+  }
+}
+
+/* ---- Draw Chart 1.5: Repeater Recovery ---- */
+function drawRepeater() {
+  const v = views.repeater;
+  const { ctx, w, h } = prepCanvas(document.getElementById('repCanvas'));
+  v.meta = null;
+  const tl = appState && appState.timeline;
+  const sel = document.getElementById('repPicker').value;
+
+  if (!tl || !tl.length || !sel) {
+    drawEmptyPlot(ctx, w, h, appState && appState.recording ? '正在等待主接收器中继补包数据（需 0x0032+ 固件）…' : '点击右上角“开始记录”监测各接收器的中继净挽回效果');
+    v.minimap = []; drawScrubber('repeater', 'repScrubber'); return;
+  }
+
+  let seriesList = [];
+  if (sel === '__ALL__') {
+    seriesList = (appState.rep_receiver_series || []);
+  } else {
+    const s = (appState.rep_series_map || {})[sel];
+    if (s) seriesList = [s];
+  }
+  if (!seriesList.length) {
+    drawEmptyPlot(ctx, w, h, '当前主接收器暂无中继补包样本…');
+    v.minimap = []; drawScrubber('repeater', 'repScrubber'); return;
+  }
+
+  const fullStart = tl[0][0], fullEnd = tl[tl.length - 1][0];
+  const fullSpan = Math.max(1, fullEnd - fullStart);
+  const vStart = fullStart + v.s * fullSpan, vEnd = fullStart + v.e * fullSpan;
+  const vSpan = Math.max(0.2, vEnd - vStart);
+
+  const compare = sel === '__ALL__';
+  const lines = compare ? seriesList.map(s => ({ ...s, pts: filterLossPts(s.pts, null), field: 'saved_pp' })) : [
+    { pts: filterLossPts(seriesList[0].pts, null), label: '直收失败（无中继）', field: 'direct_fail', color: '#f59e0b', dash: [6, 4] },
+    { pts: filterLossPts(seriesList[0].pts, null), label: '实得丢包', field: 'loss', color: '#38bdf8' }
+  ];
+  const ceiling = rateScale(v, lines, fullStart, fullSpan, vStart, vEnd);
+  drawScrubber('repeater', 'repScrubber');
+
+  const left = 58, top = 28, right = w - 16, bottom = h - 26;
+  const posX = r => left + (right - left) * (r - vStart) / vSpan;
+  const posY = val => bottom - 2 - (bottom - top - 4) * (val / ceiling);
+
+  drawPlotFrame(ctx, left, top, right, bottom);
+
+  let lx = left + 4;
+  ctx.textAlign = 'left';
+  ctx.font = '600 12.5px ' + cssVar('--font-sans');
+  const legend = compare ? lines.slice(0, 6) : [...lines, {label: '净挽回', color: '#10b981'}];
+  for (const item of legend) {
+    const text = compare && item === legend[0] ? '净挽回 · ' + item.label : item.label;
+    const itemW = ctx.measureText(text).width + 44;
+    if (lx + itemW > right && lx > left + 4) break;
+    ctx.strokeStyle = item.color;
+    ctx.lineWidth = 2.5;
+    ctx.setLineDash(item.dash || []);
+    ctx.beginPath(); ctx.moveTo(lx, 14); ctx.lineTo(lx + 20, 14); ctx.stroke();
+    ctx.fillStyle = cssVar('--ink');
+    ctx.fillText(text, lx + 26, 18);
+    lx += itemW;
+  }
+  ctx.lineWidth = 1;
+  ctx.setLineDash([]);
+
+  // Y Grid
+  const yStepsRep = (bottom - top) < 90 ? 2 : 4;
+  ctx.font = '12px ' + cssVar('--font-mono');
+  ctx.textAlign = 'right';
+  for (let i = 0; i <= yStepsRep; i++) {
+    const val = ceiling * (yStepsRep - i) / yStepsRep;
+    const y = posY(val);
+    ctx.strokeStyle = cssVar('--grid-line');
+    ctx.setLineDash(i === 0 || i === yStepsRep ? [] : [3, 4]);
+    ctx.beginPath(); ctx.moveTo(left + 2, y); ctx.lineTo(right - 2, y); ctx.stroke();
+    ctx.fillStyle = cssVar('--muted');
+    ctx.fillText((Number.isInteger(val) ? val : val.toFixed(1)) + (compare ? ' pp' : '%'), left - 8, y + 4);
+  }
+  ctx.setLineDash([]);
+  drawTimeTicks(ctx, tl, vStart, vEnd, posX, left, right, bottom);
+
+  // Series lines
+  ctx.save();
+  roundRectPath(ctx, left + 1, top + 1, right - left - 2, bottom - top - 2, 7);
+  ctx.clip();
+  if (compare) {
+    for (const line of lines) {
+      drawRateLine(ctx, continuousRuns(line.pts, vStart, vEnd), line, posX, posY);
+    }
+  } else {
+    const runs = continuousRuns(lines[0].pts, vStart, vEnd);
+    drawRateLine(ctx, runs, lines[0], posX, posY, 'rgba(16,185,129,0.22)', bottom);
+    drawRateLine(ctx, runs, lines[1], posX, posY);
+  }
+  ctx.restore();
+
+  v.meta = { left, top, right, bottom, vStart, vEnd, vSpan };
+  drawMasksOverlay(ctx, left, top, right, bottom, posX);
+  drawSelectionOverlay(ctx, 'repeater', left, top, right, bottom, posX);
+
+  if (!v.brush && v.hoverX !== null && v.hoverX >= left && v.hoverX <= right) {
+    const vis = tl.filter(([r]) => r >= vStart - 0.5 && r <= vEnd + 0.5);
+    if (vis.length) {
+      const near = vis.reduce((a, b) => Math.abs(posX(b[0]) - v.hoverX) < Math.abs(posX(a[0]) - v.hoverX) ? b : a);
+      const nx = posX(near[0]);
+      ctx.strokeStyle = cssVar('--subtle'); ctx.setLineDash([3, 3]); ctx.lineWidth = 1;
+      ctx.beginPath(); ctx.moveTo(nx, top + 2); ctx.lineTo(nx, bottom - 2); ctx.stroke();
+      ctx.setLineDash([]);
+
+      let html = `<div class="tip-head">时间 ${near[1]} · 第 ${near[0]} 轮</div>`;
+      for (const s of seriesList) {
+        const pt = s.pts.find(p => p.r === near[0]);
+        if (pt) {
+          for (const line of compare ? [s] : lines) {
+            const ny = posY(compare ? pt.saved_pp : pt[line.field]);
+            ctx.fillStyle = line.color; ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 1.8;
+            ctx.beginPath(); ctx.arc(nx, ny, 4.2, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+          }
+          html += `<div class="tip-row"><span class="tip-dot" style="background:${compare ? s.color : '#10b981'}"></span>
+            <span><b>${escHtml(s.label)}</b><br>直收失败 ${repPct(pt.direct_fail)} → 实得丢包 ${repPct(pt.loss)}（净挽回 ${repPp(pt.saved_pp)}）<br>采用 ${pt.taken}/${pt.resp_ok} (${repPct(pt.taken_share)}) · 转发 ${pt.relayed}</span></div>`;
         }
       }
       showTooltip(v.hoverClientX, v.hoverClientY, html);
@@ -1820,27 +3042,31 @@ function drawBattery() {
 
   const batRange = getEffectiveRange('battery');
   let lx = left + 4;
+  ctx.textAlign = 'left';
   ctx.font = '600 12.5px ' + cssVar('--font-sans');
   for (const s of seriesList.slice(0, 6)) {
-    const sub = batRange ? s.pts.filter(p => p.r >= batRange.r1 && p.r <= batRange.r2) : s.pts;
+    const sub = filterLossPts(s.pts, batRange);
     const last = sub.length ? sub[sub.length - 1] : null;
+    const txt = `${s.label} ${last ? last.bat + '%' : '—'}`;
+    const itemW = ctx.measureText(txt).width + 22;
+    if (lx + itemW > right && lx > left + 4) break;
     ctx.fillStyle = s.color;
     ctx.beginPath(); ctx.arc(lx + 4, 14, 4, 0, Math.PI * 2); ctx.fill();
-    const txt = `${s.label} ${last ? last.bat + '%' : '—'}`;
     ctx.fillStyle = cssVar('--ink');
     ctx.fillText(txt, lx + 12, 18);
-    lx += ctx.measureText(txt).width + 22;
+    lx += itemW;
   }
 
+  const yStepsBat = (bottom - top) < 90 ? 2 : 4;
   ctx.font = '12px ' + cssVar('--font-mono');
   ctx.textAlign = 'right';
-  for (let i = 0; i <= 4; i++) {
-    const y = top + (bottom - top) * i / 4;
+  for (let i = 0; i <= yStepsBat; i++) {
+    const y = top + (bottom - top) * i / yStepsBat;
     ctx.strokeStyle = cssVar('--grid-line');
-    ctx.setLineDash(i === 0 || i === 4 ? [] : [3, 4]);
+    ctx.setLineDash(i === 0 || i === yStepsBat ? [] : [3, 4]);
     ctx.beginPath(); ctx.moveTo(left + 2, y); ctx.lineTo(right - 2, y); ctx.stroke();
     ctx.fillStyle = cssVar('--muted');
-    ctx.fillText((100 - i * 25) + '%', left - 8, y + 4);
+    ctx.fillText(Math.round(100 - i * (100 / yStepsBat)) + '%', left - 8, y + 4);
   }
   // 20% low warning
   const y20 = posY(20);
@@ -1853,18 +3079,19 @@ function drawBattery() {
   roundRectPath(ctx, left + 1, top + 1, right - left - 2, bottom - top - 2, 7);
   ctx.clip();
   for (const s of seriesList) {
-    const pts = s.pts.filter(p => p.r >= vStart - 1 && p.r <= vEnd + 1);
+    const pts = filterLossPts(s.pts, null).filter(p => p.r >= vStart - 1 && p.r <= vEnd + 1);
     if (!pts.length) continue;
     ctx.beginPath();
     pts.forEach((p, idx) => {
       const x = posX(p.r), y = posY(p.bat);
-      if (idx === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+      if (idx === 0 || (idx > 0 && p.r !== pts[idx - 1].r + 1)) ctx.moveTo(x, y); else ctx.lineTo(x, y);
     });
     ctx.strokeStyle = s.color; ctx.lineWidth = 2.2; ctx.lineJoin = 'round'; ctx.stroke();
   }
   ctx.restore();
 
   v.meta = { left, top, right, bottom, vStart, vEnd, vSpan };
+  drawMasksOverlay(ctx, left, top, right, bottom, posX);
   drawSelectionOverlay(ctx, 'battery', left, top, right, bottom, posX);
 
   if (!v.brush && v.hoverX !== null && v.hoverX >= left && v.hoverX <= right) {
@@ -1950,7 +3177,7 @@ function drawTracking() {
     }
 
     const trkRange = getEffectiveRange('tracking');
-    const subTrk = trkRange ? s.pts.filter(p => p.r >= trkRange.r1 && p.r <= trkRange.r2) : s.pts;
+    const subTrk = filterLossPts(s.pts, trkRange);
     const dispRate = subTrk.length ? (subTrk.reduce((a, p) => a + p.pct, 0) / subTrk.length) : null;
     const shortLbl = s.label.length > 16 ? s.label.slice(0, 15) + '…' : s.label;
     ctx.textAlign = 'right';
@@ -1961,7 +3188,7 @@ function drawTracking() {
     ctx.fillStyle = dispRate != null ? trkRateCol(dispRate) : cssVar('--muted');
     ctx.fillText(dispRate != null ? dispRate.toFixed(1) + '%' : '—', left - 10, cy + 12);
 
-    const visPts = s.pts.filter(p => p.r >= vStart - 1 && p.r <= vEnd + 1);
+    const visPts = filterLossPts(s.pts, null).filter(p => p.r >= vStart - 1 && p.r <= vEnd + 1);
     for (const p of visPts) {
       const cx = posX(p.r);
       const bx1 = Math.max(left + 2, cx - slotW * 0.46);
@@ -1979,6 +3206,7 @@ function drawTracking() {
   });
 
   v.meta = { left, top, right, bottom, vStart, vEnd, vSpan };
+  drawMasksOverlay(ctx, left, top, right, bottom, posX);
   drawSelectionOverlay(ctx, 'tracking', left, top, right, bottom, posX);
 
   if (!v.brush && v.hoverX !== null && v.hoverX >= left && v.hoverX <= right) {
@@ -2048,10 +3276,910 @@ function escHtml(s) {
 }
 function escJs(s) { return String(s == null ? '' : s).replace(/\\/g, '\\\\').replace(/'/g, "\\'"); }
 
+/* ---- Channel Optimizer UI & RF Scan Charts ---- */
+const OPT_FREQS = Array.from({ length: 16 }, (_, i) => 2404 + 5 * i);
+function optColor(name) {
+  return getComputedStyle(document.getElementById('page-optimizer')).getPropertyValue('--' + name).trim();
+}
+function gradeColor(grade) {
+  if (grade === '较差') return cssVar('--opt-orange') || '#fb923c';
+  return optColor(({ '优秀': 'green', '良好': 'sky', '一般': 'amber', '拥堵': 'red' })[grade] || 'subtle');
+}
+function optLossColor(pct) {
+  return optColor(pct < 3 ? 'green' : pct < 10 ? 'amber' : 'red');
+}
+const SYNC_LABELS = { 0: '独立', 1: '同步主控', 2: '同步跟随' };
+
+let optState = null;
+let optReceivers = [];
+let optTarget = 'all';
+let optMode = 'standard';
+let optSelectedSpec = null;
+let optWasRunning = false;
+let optRfMeta = null;
+let optHopMeta = null;
+
+function fmtSecZh(sec) {
+  const s = Math.max(0, Math.round(Number(sec) || 0));
+  if (s < 60) return s + ' 秒';
+  const m = Math.floor(s / 60), r = s % 60;
+  return r ? `${m} 分 ${r} 秒` : `${m} 分钟`;
+}
+function maskToChList(mask) {
+  const out = [];
+  for (let i = 0; i < 16; i++) if (mask & (1 << i)) out.push('C' + i);
+  return out;
+}
+function mhzListToMask(arr) {
+  let m = 0;
+  if (!Array.isArray(arr)) return m;
+  for (const f of arr) {
+    const idx = Math.round((Number(f) - 2404) / 5);
+    if (idx >= 0 && idx < 16 && 2404 + 5 * idx === Number(f)) m |= (1 << idx);
+  }
+  return m;
+}
+function shortSerialLabel(s) {
+  if (!s) return '—';
+  return s.length > 8 ? '…' + s.slice(-6) : s;
+}
+
+function syncOptTarget(val) {
+  optTarget = val || 'all';
+  ['homeOptTarget', 'optTargetSelect'].forEach(id => {
+    const el = document.getElementById(id);
+    if (el) el.value = optTarget;
+  });
+}
+function syncOptMode(val) {
+  optMode = val || 'standard';
+  ['homeOptMode', 'optModeSelect'].forEach(id => {
+    const el = document.getElementById(id);
+    if (el) el.value = optMode;
+  });
+}
+
+function populateOptReceiverSelects() {
+  const opts = [{ value: 'all', label: `全部主接收器${optReceivers.length ? ` (${optReceivers.length} 台)` : ''}` }];
+  for (const rx of optReceivers) {
+    const onlineTxt = typeof rx.online === 'boolean' ? (rx.online ? ' · 在线' : ' · 离线') : '';
+    const nameTxt = rx.name && rx.name !== rx.serial ? `${rx.name} (${shortSerialLabel(rx.serial)})` : rx.serial;
+    opts.push({ value: rx.serial, label: `${nameTxt}${onlineTxt}` });
+  }
+  // A failed probe or unplug must never expand a single-target action to all receivers.
+  if (!opts.some(o => o.value === optTarget)) {
+    opts.push({ value: optTarget, label: optTarget + ' · 未检测到' });
+  }
+  ['homeOptTarget', 'optTargetSelect'].forEach(id => {
+    const el = document.getElementById(id);
+    if (!el) return;
+    el.innerHTML = opts.map(o => `<option value="${escHtml(o.value)}">${escHtml(o.label)}</option>`).join('');
+    el.value = optTarget;
+  });
+}
+
+async function refreshOptReceivers(notify) {
+  if (!api()) return;
+  try {
+    const res = await api().optimizer_list_receivers();
+    if (!Array.isArray(res?.receivers)) throw new Error('接收器列表无效');
+    if (res.error && !res.receivers.length) throw new Error(res.error);
+    optReceivers = res.receivers;
+    populateOptReceiverSelects();
+    if (res.error) showToast('刷新接收器提示：' + res.error);
+    else if (notify) showToast(`已检测到 ${optReceivers.length} 台主接收器`);
+  } catch (e) {
+    showToast('读取接收器列表失败：' + e);
+  }
+}
+
+async function refreshOptState() {
+  if (!api()) return;
+  try {
+    const ost = await api().optimizer_state();
+    applyOptState(ost);
+  } catch (e) {
+    console.error(e);
+    showToast('读取优化状态失败：' + e);
+  }
+}
+
+let optConfirmation = null;
+function showOptErrorModal(title, message, hint) {
+  const modal = document.getElementById('optErrorModal');
+  if (!modal) { showToast(message || title); return; }
+  document.getElementById('optErrorModalTitle').textContent = title || '操作失败';
+  document.getElementById('optErrorModalMsg').textContent = message || '发生未知错误';
+  const hEl = document.getElementById('optErrorModalHint');
+  if (hEl) {
+    if (hint) { hEl.textContent = hint; hEl.style.display = ''; }
+    else { hEl.textContent = ''; hEl.style.display = 'none'; }
+  }
+  modal.classList.add('show');
+}
+function closeOptErrorModal() {
+  const modal = document.getElementById('optErrorModal');
+  if (modal) modal.classList.remove('show');
+}
+
+async function openOptimizeConfirm() {
+  if (!api()) return;
+  if (optState?.running || optState?.has_recovery) {
+    switchTab('optimizer');
+    showToast(optState.running ? '信道优化正在运行中' : '请先恢复或忽略上次备份');
+    return;
+  }
+  const modal = document.getElementById('optConfirmModal');
+  const targetInfo = document.getElementById('optModalTargetInfo');
+  const estMain = document.getElementById('optModalEstMain');
+  const estRange = document.getElementById('optModalEstRange');
+  const phasesEl = document.getElementById('optModalPhases');
+  const confirmBtn = document.getElementById('optModalConfirmBtn');
+  const request = { mode: optMode, target: optTarget };
+  optConfirmation = request;
+  targetInfo.textContent = '';
+  estMain.textContent = '预计耗时：正在估算…';
+  estRange.textContent = '';
+  phasesEl.innerHTML = '';
+  confirmBtn.disabled = true;
+  modal.classList.add('show');
+  try {
+    const est = await api().optimizer_estimate(optMode, optTarget);
+    if (optConfirmation !== request) return;
+    if (est?.config_error) {
+      closeOptimizeConfirm();
+      showOptErrorModal(
+        '未找到或无法读取本地配置文件',
+        est.config_error,
+        '五花肉House / OpenHouse / XJBHouse 共用本地配置文件 %APPDATA%\\lh\\settings.json。请先安装并运行一次驱动生成该文件，并确保其未被占用或设为只读。'
+      );
+      return;
+    }
+    if (!est?.target_count || !Number.isFinite(est.est_sec) || est.error) throw new Error(est?.error || '未检测到主接收器');
+    const targetTxt = request.target === 'all'
+      ? `全部主接收器（共 ${est.target_count || 1} 台）`
+      : `指定接收器：${request.target}`;
+    targetInfo.innerHTML = `优化目标：<b>${escHtml(targetTxt)}</b> · 模式：<b>${escHtml(est.mode_label || optMode)}</b>`;
+    estMain.textContent = `预计耗时：约 ${fmtSecZh(est.est_sec)}（${est.label || ''}）`;
+    estRange.textContent = `预估区间：${fmtSecZh(est.min_sec)} ～ ${fmtSecZh(est.max_sec)}（若提前淘汰较差方案会更快完成）`;
+    const p = est.phases || {};
+    const phaseTags = [
+      ['基准采集', p.baseline],
+      ['射频扫描', p.scan],
+      ['候选实测', p.candidates],
+      ['局部搜索', p.local],
+      ['交叉复测', p.validation]
+    ].filter(([, v]) => v > 0);
+    phasesEl.innerHTML = phaseTags.map(([k, v]) => `<span>${k} ~${fmtSecZh(v)}</span>`).join(' · ');
+    confirmBtn.disabled = false;
+  } catch (e) {
+    if (optConfirmation === request) {
+      closeOptimizeConfirm();
+      showOptErrorModal('无法开始信道优化', String(e?.message || e));
+    }
+  }
+}
+
+function closeOptimizeConfirm() {
+  optConfirmation = null;
+  document.getElementById('optConfirmModal').classList.remove('show');
+}
+
+async function confirmStartOptimize() {
+  if (!api()) return;
+  if (!optConfirmation || document.getElementById('optModalConfirmBtn').disabled) return;
+  const { mode, target } = optConfirmation;
+  closeOptimizeConfirm();
+  try {
+    const res = await api().optimizer_start(mode, target);
+    if (!res?.ok) {
+      showOptErrorModal('启动信道优化失败', res?.error || '未知错误');
+      return;
+    }
+    if (!res.state) throw new Error('未收到任务状态');
+    applyOptState(res.state);
+    switchTab('optimizer');
+    schedulePoll(800);
+    showToast('已开始智能信道优化');
+  } catch (e) {
+    showOptErrorModal('启动信道优化失败', String(e?.message || e));
+  }
+}
+
+async function startRfScanOnly() {
+  if (!api()) return;
+  if (optState && optState.running) {
+    showToast('优化或扫描正在运行中');
+    return;
+  }
+  try {
+    const res = await api().optimizer_rf_scan(optTarget, 12);
+    if (!res?.ok) {
+      showToast('启动扫描失败：' + (res?.error || '未知错误'));
+      return;
+    }
+    if (!res.state) throw new Error('未收到任务状态');
+    applyOptState(res.state);
+    schedulePoll(800);
+    showToast('已开始 12 轮环境射频扫描');
+  } catch (e) {
+    showToast('启动扫描失败：' + e);
+  }
+}
+
+async function stopOptimize() {
+  if (!api()) return;
+  try {
+    const res = await api().optimizer_stop();
+    if (!res?.ok) throw new Error(res?.error || '未知错误');
+    if (!res.state) throw new Error('未收到任务状态');
+    applyOptState(res.state);
+    showToast(res.state.mode === 'scan' ? '已请求停止扫描' : '已请求停止并恢复原始信道配置');
+  } catch (e) {
+    showToast('停止失败：' + e);
+  }
+}
+
+async function restoreOptConfig() {
+  if (!api()) return;
+  try {
+    const res = await api().optimizer_restore();
+    if (!res?.ok) {
+      showOptErrorModal('恢复本地配置失败', res?.error || '未知错误');
+      return;
+    }
+    if (!res.state) throw new Error('未收到任务状态');
+    applyOptState(res.state);
+    showToast('已恢复上一次信道配置并下发至接收器');
+  } catch (e) {
+    showOptErrorModal('恢复本地配置失败', String(e?.message || e));
+  }
+}
+
+async function discardOptRecovery() {
+  if (!api()) return;
+  try {
+    const res = await api().optimizer_discard_recovery();
+    if (!res?.ok) throw new Error(res?.error || '未知错误');
+    if (!res.state) throw new Error('未收到任务状态');
+    applyOptState(res.state);
+    showToast('已忽略旧的恢复备份');
+  } catch (e) {
+    showToast('操作失败：' + e);
+  }
+}
+
+async function exportOptReport(fmt) {
+  if (!api()) return;
+  try {
+    const res = await api().optimizer_export(fmt);
+    if (res?.ok && res.path) showToast(`报告已导出：${res.path}`);
+    else showToast('导出失败：' + ((res && res.error) || '暂无可导出数据'));
+  } catch (e) {
+    showToast('导出失败：' + e);
+  }
+}
+
+function applyOptState(st) {
+  if (!st) throw new Error('未收到任务状态');
+  const justFinished = optWasRunning && !st.running;
+  optWasRunning = !!st.running;
+  optState = st;
+
+  if (st.settings_path) {
+    const hint = document.getElementById('optSettingsPathHint');
+    if (hint) hint.textContent = '配置路径：' + st.settings_path;
+  }
+
+  const running = !!st.running;
+  document.getElementById('btnStart').disabled = running || !!appState?.recording;
+  const recBanner = document.getElementById('optRecoveryBanner');
+  if (recBanner) recBanner.classList.toggle('show', !!st.has_recovery && !running);
+
+  ['homeOptStartBtn', 'optStartBtn', 'optScanOnlyBtn', 'homeOptTarget', 'optTargetSelect', 'homeOptMode', 'optModeSelect'].forEach(id => {
+    const el = document.getElementById(id);
+    if (el) el.disabled = running;
+  });
+  const stopBtn = document.getElementById('optStopBtn');
+  if (stopBtn) {
+    stopBtn.style.display = running && st.mode !== 'restore' ? '' : 'none';
+    stopBtn.textContent = st.mode === 'scan' ? '停止扫描' : '停止并恢复';
+  }
+  const restoreBtn = document.getElementById('optRestoreBtn');
+  if (restoreBtn) restoreBtn.style.display = st.can_restore_previous ? '' : 'none';
+  const homeRestoreBtn = document.getElementById('homeOptRestoreBtn');
+  if (homeRestoreBtn) homeRestoreBtn.style.display = st.can_restore_previous ? '' : 'none';
+
+  // Progress bar
+  const pct = Math.max(0, Math.min(100, Number(st.progress_pct) || 0));
+  const phaseEl = document.getElementById('optPhaseLabel');
+  if (phaseEl) phaseEl.textContent = st.phase_label || (running ? '执行中' : '空闲');
+  const timeEl = document.getElementById('optTimeLabel');
+  if (timeEl) {
+    const estTxt = st.est_sec ? ` / 预计 ${fmtSecZh(st.est_sec)}` : '';
+    timeEl.textContent = `进度 ${pct.toFixed(1)}% · 已耗时 ${fmtSecZh(st.elapsed_sec)}${estTxt}`;
+  }
+  const fillEl = document.getElementById('optProgFill');
+  if (fillEl) fillEl.style.width = pct + '%';
+
+  // KPI cards
+  const res = st.result || null;
+  const baseLoss = (res && res.before && res.before.global_loss != null) ? res.before.global_loss : st.baseline_global_loss;
+  const currLoss = (res && res.after && res.after.global_loss != null) ? res.after.global_loss : st.current_global_loss;
+  const imp = st.improvement_pct;
+
+  setKpi('kpiOptBase', baseLoss != null ? baseLoss.toFixed(2) + '%' : '—',
+    res && res.before ? `最差设备 ${res.before.worst_dev.toFixed(2)}%` : '初始基准丢包',
+    baseLoss != null ? optLossColor(baseLoss) : null, '基线');
+  setKpi('kpiOptCurr', currLoss != null ? currLoss.toFixed(2) + '%' : '—',
+    res && res.after ? `最差设备 ${res.after.worst_dev.toFixed(2)}%` : (running ? '实时采样中' : '最新实测结果'),
+    currLoss != null ? optLossColor(currLoss) : null, running ? '实时' : '结果');
+  setKpi('kpiOptImp', imp != null ? (imp >= 0 ? '+' : '') + imp.toFixed(1) + '%' : '—',
+    imp != null ? (imp >= 0 ? '丢包率相对下降' : '丢包率上升') : '对比初始配置',
+    imp != null ? (imp >= 10 ? optColor('green') : imp >= 0 ? optColor('sky') : optColor('red')) : null, '改善');
+  const scoreBefore = res && res.score_before != null ? res.score_before : null;
+  const scoreAfter = res && res.score_after != null ? res.score_after : null;
+  setKpi('kpiOptScore', scoreAfter != null ? scoreAfter.toFixed(2) : (scoreBefore != null ? scoreBefore.toFixed(2) : '—'),
+    scoreBefore != null && scoreAfter != null ? `原评分 ${scoreBefore.toFixed(2)} → 现评分 ${scoreAfter.toFixed(2)}` : '越低越优',
+    scoreBefore != null && scoreAfter != null ? (scoreAfter < scoreBefore ? optColor('green') : optColor('amber')) : null, '评分');
+
+  // Result banners (both Optimizer page and Home page strip)
+  const banner = document.getElementById('optResultBanner');
+  const bannerTxt = document.getElementById('optResultBannerText');
+  const homeStrip = document.getElementById('homeOptResultStrip');
+  const homeStripTxt = document.getElementById('homeOptResultText');
+  let stripKind = '', stripHtml = '';
+  if (st.last_error) {
+    stripKind = 'err';
+    stripHtml = `<b>优化中断 / 出错：</b>${escHtml(st.last_error)}${res?.rolled_back ? '（已回滚）' : st.has_recovery ? '（备份仍在，请检查恢复状态）' : ''}`;
+  } else if (running) {
+    stripKind = '';
+    const impTxt = imp != null ? ` · 相对改善 ${imp.toFixed(1)}%` : '';
+    stripHtml = `<b>${st.mode === 'scan' ? '正在扫描频谱' : st.mode === 'restore' ? '正在恢复配置' : '正在执行信道优化'}：</b>${escHtml(st.phase_label || '')}（${pct.toFixed(0)}%，已耗时 ${fmtSecZh(st.elapsed_sec)}${impTxt}）`;
+  } else if (res && res.reason) {
+    if (st.mode === 'scan' || st.mode === 'restore') {
+      stripKind = res.reason === '用户停止' ? 'warn' : 'ok';
+      stripHtml = `<b>${st.mode === 'scan' ? '环境射频扫描' : '恢复配置'}：</b>${escHtml(res.reason)}`;
+    } else if (res.saved) {
+      stripKind = 'ok';
+      const chSummary = Object.entries(res.channel_changes || {}).map(([s, c]) =>
+        `${shortSerialLabel(s)}: [${maskToChList(mhzListToMask(c.before)).join(' ')}] → [${maskToChList(mhzListToMask(c.after)).join(' ')}]`
+      ).join('；');
+      stripHtml = `<b>优化成功并已保存：</b>${escHtml(res.reason)} · 全局丢包 ${baseLoss != null ? baseLoss.toFixed(2) : '—'}% → ${currLoss != null ? currLoss.toFixed(2) : '—'}%${imp != null ? `（改善 ${imp.toFixed(1)}%）` : ''} · 已写入本机 OpenHouse 配置并下发接收器。${chSummary ? '<br><span style="font-family:var(--font-mono);font-size:11.5px;">' + escHtml(chSummary) + '</span>' : ''}`;
+    } else {
+      stripKind = 'warn';
+      stripHtml = `<b>已保留原始配置：</b>${escHtml(res.reason)}${baseLoss != null && currLoss != null ? `（原全局丢包 ${baseLoss.toFixed(2)}%，候选 ${currLoss.toFixed(2)}%）` : ''}`;
+    }
+  }
+  if (banner && bannerTxt) {
+    banner.className = 'opt-banner' + (stripHtml ? ' show ' + stripKind : '');
+    bannerTxt.innerHTML = stripHtml;
+  }
+  if (homeStrip && homeStripTxt) {
+    homeStrip.className = 'opt-result-strip' + (stripHtml ? ' show ' + stripKind : '');
+    homeStripTxt.innerHTML = stripHtml;
+  }
+
+  if (justFinished) {
+    if (st.last_error) {
+      const isCfgErr = /配置文件|settings\.json|写入本地|未找到/.test(st.last_error);
+      showOptErrorModal(
+        isCfgErr ? '写入本地配置文件失败' : '信道优化异常中止',
+        st.last_error,
+        '硬件接收器已自动尝试回滚至原始信道配置。请检查 %APPDATA%\\lh\\settings.json 是否存在、有效且可写入。'
+      );
+    }
+    else if (res && res.saved) showToast('信道优化完成！已保存并下发新方案');
+    else if (res && res.reason) showToast(res.reason);
+    else showToast('射频扫描完成');
+  }
+
+  // Live per-receiver cards
+  const rxGrid = document.getElementById('optRxGrid');
+  if (rxGrid) {
+    const rxEntries = Object.entries(st.receivers || {});
+    if (!rxEntries.length) {
+      rxGrid.innerHTML = '<div style="font-size:12.5px;color:var(--muted);padding:4px 0;">点击「一键测试优化」或「仅环境扫描」后，此处将实时显示各主接收器的允许信道(Home)、实际活跃信道(Active)、在线设备数与同步状态。</div>';
+    } else {
+      rxGrid.innerHTML = rxEntries.map(([serial, rx]) => {
+        const homeMask = Number(rx.home_mask || 0);
+        const activeMask = Number(rx.active_mask || 0);
+        const pills = Array.from({ length: 16 }, (_, k) => {
+          const inHome = (homeMask & (1 << k)) !== 0;
+          const inAct = (activeMask & (1 << k)) !== 0;
+          const cls = inAct ? 'ch-pill active' : (inHome ? 'ch-pill dropped' : 'ch-pill');
+          return `<span class="${cls}" title="${OPT_FREQS[k]} MHz${inAct ? ' (活跃)' : inHome ? ' (Home内但被自适应跳过)' : ' (已屏蔽)'}">C${k}</span>`;
+        }).join('');
+        const syncTxt = rx.sync_mode != null ? (SYNC_LABELS[rx.sync_mode] || ('模式' + rx.sync_mode)) : '—';
+        const lossTxt = rx.avg_loss != null ? `<b style="color:${optLossColor(rx.avg_loss)}">${rx.avg_loss.toFixed(2)}%</b>` : '—';
+        return `<div class="opt-rx-card">
+          <div class="opt-rx-hdr">
+            <span class="opt-rx-name">${escHtml(serial)}</span>
+            <span style="font-size:12px;">平均丢包 ${lossTxt}</span>
+          </div>
+          <div class="opt-rx-meta">
+            <span>在线设备：<b>${rx.online_count ?? 0}</b></span>
+            <span>同步：${escHtml(syncTxt)}${rx.peers != null ? ` (${rx.peers}同伴)` : ''}</span>
+            <span>固件：${rx.fw != null ? '0x' + Number(rx.fw).toString(16).toUpperCase().padStart(4, '0') : '—'}</span>
+          </div>
+          <div class="ch-strip">${pills}</div>
+        </div>`;
+      }).join('');
+    }
+  }
+
+  // Spectrum receiver tabs
+  const specKeys = Object.keys(st.spectrum || {});
+  if (specKeys.length && (!optSelectedSpec || !st.spectrum[optSelectedSpec])) {
+    optSelectedSpec = specKeys[0];
+  }
+  const specTabs = document.getElementById('optSpecTabs');
+  if (specTabs) {
+    specTabs.innerHTML = specKeys.map(k =>
+      `<button class="opt-rx-tab${k === optSelectedSpec ? ' active' : ''}" data-serial="${escHtml(k)}" onclick="selectOptSpec(this.dataset.serial)">${escHtml(shortSerialLabel(k))}</button>`
+    ).join('');
+  }
+
+  // Before/After channel allocation comparison
+  const chCard = document.getElementById('optChangeCard');
+  const chGrid = document.getElementById('optChangeGrid');
+  const changes = (res && res.channel_changes) ? Object.entries(res.channel_changes) : [];
+  if (chCard && chGrid) {
+    if (changes.length) {
+      chCard.style.display = 'flex';
+      chGrid.innerHTML = changes.map(([serial, ch]) => {
+        const bMask = mhzListToMask(ch.before);
+        const aMask = mhzListToMask(ch.after);
+        const renderRow = (lbl, m) => `<div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+          <span style="font-size:12px;color:var(--subtle);min-width:52px;">${lbl}</span>
+          <div class="ch-strip">${Array.from({ length: 16 }, (_, k) =>
+            `<span class="ch-pill ${(m & (1 << k)) ? 'home' : ''}" title="${OPT_FREQS[k]} MHz">C${k}</span>`
+          ).join('')}</div>
+        </div>`;
+        return `<div class="opt-rx-card">
+          <div class="opt-rx-name">${escHtml(serial)}</div>
+          ${renderRow('优化前', bMask)}
+          ${renderRow(res.saved ? '优化后' : '候选方案', aMask)}
+        </div>`;
+      }).join('');
+    } else {
+      chCard.style.display = 'none';
+    }
+  }
+
+  // Multi-receiver cooperative analysis (interference matrix + joint delta log)
+  const coopCard = document.getElementById('optCoopCard');
+  const coop = st.coop || null;
+  if (coopCard) {
+    const im = coop && coop.interference_matrix ? coop.interference_matrix : null;
+    const serials = (im && Array.isArray(im.serials)) ? im.serials : [];
+    const obs = (coop && Array.isArray(coop.delta_log)) ? coop.delta_log : [];
+    if (serials.length >= 2) {
+      coopCard.style.display = 'flex';
+      const badgesEl = document.getElementById('optCoopBadges');
+      if (badgesEl) {
+        const cf = coop.conflict_score != null ? Number(coop.conflict_score).toFixed(1) : '—';
+        const sy = coop.sync_score != null ? Number(coop.sync_score).toFixed(1) : '—';
+        badgesEl.innerHTML =
+          `<span class="pill ${coop.conflict_score != null && coop.conflict_score > 30 ? 'pill-warn' : 'pill-sky'}">冲突评分：${cf}</span>` +
+          `<span class="pill ${coop.sync_score != null && coop.sync_score > 20 ? 'pill-warn' : 'pill-good'}">同步评分：${sy}</span>`;
+      }
+      const mHead = document.getElementById('optMatrixHead');
+      const mBody = document.getElementById('optMatrixBody');
+      if (mHead && mBody) {
+        mHead.innerHTML = '<tr><th>接收器</th>' + serials.map(s => `<th style="text-align:center;">${escHtml(shortSerialLabel(s))}</th>`).join('') + '</tr>';
+        mBody.innerHTML = serials.map(src => {
+          const row = (im.matrix && im.matrix[src]) || {};
+          const cells = serials.map(dst => {
+            if (src === dst || row[dst] == null) return '<td style="text-align:center;color:var(--muted);">—</td>';
+            const v = Number(row[dst]);
+            const col = v >= 65 ? cssVar('--red') : v >= 40 ? cssVar('--amber') : cssVar('--green');
+            return `<td class="num" style="text-align:center;font-weight:600;color:${col};">${v.toFixed(0)}%</td>`;
+          }).join('');
+          return `<tr><td style="font-family:var(--font-mono);font-size:12px;">${escHtml(shortSerialLabel(src))}</td>${cells}</tr>`;
+        }).join('');
+      }
+      const dBody = document.getElementById('optDeltaBody');
+      if (dBody) {
+        if (!obs.length) {
+          dBody.innerHTML = '<tr><td colspan="3" style="text-align:center;color:var(--muted);padding:12px;">等待候选方案实测以记录联动影响</td></tr>';
+        } else {
+          dBody.innerHTML = obs.slice(-12).reverse().map(o => {
+            const changedTxt = (o.changed && o.changed.length) ? o.changed.map(shortSerialLabel).join(', ') : '无变化';
+            const deltasTxt = Object.entries(o.deltas || {}).map(([s, d]) => {
+              const num = Number(d);
+              const col = num <= -0.5 ? cssVar('--green') : num >= 0.5 ? cssVar('--red') : cssVar('--subtle');
+              return `<span style="color:${col};margin-right:8px;font-family:var(--font-mono);">${escHtml(shortSerialLabel(s))} ${num > 0 ? '+' : ''}${num.toFixed(2)}pp</span>`;
+            }).join('');
+            return `<tr><td>${escHtml(o.trial || '')}</td><td style="font-family:var(--font-mono);font-size:11.5px;">${escHtml(changedTxt)}</td><td style="white-space:normal;">${deltasTxt || '—'}</td></tr>`;
+          }).join('');
+        }
+      }
+    } else {
+      coopCard.style.display = 'none';
+    }
+  }
+
+  // Candidates history table
+  const cands = st.candidates_history || [];
+  const candCount = document.getElementById('optCandCount');
+  if (candCount) candCount.textContent = `共 ${cands.length} 组测试`;
+  const candBody = document.getElementById('optCandBody');
+  if (candBody) {
+    if (!cands.length) {
+      candBody.innerHTML = '<tr><td colspan="8" style="text-align:center;color:var(--muted);padding:16px;">暂无候选方案实测记录</td></tr>';
+    } else {
+      candBody.innerHTML = cands.map(c => {
+        const m = c.metrics || {};
+        const maskStr = Object.entries(c.masks || {}).map(([s, mk]) => `${shortSerialLabel(s)}:${maskToChList(mk).join(',')}`).join(' | ');
+        const stBadge = c.early_stop
+          ? `<span class="pill pill-bad">${escHtml(c.early_stop)}</span>`
+          : `<span class="pill pill-good">完成</span>`;
+        return `<tr>
+          <td>${escHtml(c.name || '')}</td>
+          <td class="num" style="color:${m.global_loss != null ? optLossColor(m.global_loss) : ''}">${m.global_loss != null ? m.global_loss.toFixed(2) + '%' : '—'}</td>
+          <td class="num">${m.worst_dev != null ? m.worst_dev.toFixed(2) + '%' : '—'}</td>
+          <td class="num">${m.worst_rx != null ? m.worst_rx.toFixed(2) + '%' : '—'}</td>
+          <td class="num">${m.p95 != null ? m.p95.toFixed(2) + '%' : '—'}</td>
+          <td class="num"><b>${m.score != null ? m.score.toFixed(2) : '—'}</b></td>
+          <td>${stBadge}</td>
+          <td style="font-family:var(--font-mono);font-size:11.5px;max-width:260px;white-space:normal;">${escHtml(maskStr)}</td>
+        </tr>`;
+      }).join('');
+    }
+  }
+
+  // Per-tracker comparison table
+  const trkCard = document.getElementById('optTrackerCard');
+  const trkBody = document.getElementById('optTrackerBody');
+  if (trkCard && trkBody) {
+    const beforeDevs = (res && res.before && res.before.devices) ? res.before.devices : {};
+    const afterDevs = (res && res.after && res.after.devices) ? res.after.devices : {};
+    const devKeys = Array.from(new Set([...Object.keys(beforeDevs), ...Object.keys(afterDevs)]));
+    if (devKeys.length && Object.keys(afterDevs).length) {
+      trkCard.style.display = '';
+      trkBody.innerHTML = devKeys.map(k => {
+        const b = beforeDevs[k] || {};
+        const a = afterDevs[k] || {};
+        const delta = (b.loss != null && a.loss != null) ? (a.loss - b.loss) : null;
+        const deltaCol = delta == null ? '' : (delta <= -0.5 ? optColor('green') : delta >= 0.5 ? optColor('red') : cssVar('--subtle'));
+        return `<tr>
+          <td style="font-family:var(--font-mono);font-size:12px;">${escHtml(k)}</td>
+          <td class="num">${b.loss != null ? b.loss.toFixed(2) + '%' : '—'}</td>
+          <td class="num" style="color:${a.loss != null ? optLossColor(a.loss) : ''}">${a.loss != null ? a.loss.toFixed(2) + '%' : '—'}</td>
+          <td class="num" style="color:${deltaCol}">${delta != null ? (delta > 0 ? '+' : '') + delta.toFixed(2) + ' pp' : '—'}</td>
+          <td class="num">${b.poll_rate != null ? b.poll_rate.toFixed(1) : '—'}</td>
+          <td class="num">${a.poll_rate != null ? a.poll_rate.toFixed(1) : '—'}</td>
+        </tr>`;
+      }).join('');
+    } else {
+      trkCard.style.display = 'none';
+    }
+  }
+
+  if (activeTab === 'optimizer') {
+    requestAnimationFrame(() => { drawOptRfChart(); drawOptHopChart(); });
+  }
+}
+
+function selectOptSpec(serial) {
+  optSelectedSpec = serial;
+  if (optState) applyOptState(optState);
+}
+
+function drawOptRfChart() {
+  const canvas = document.getElementById('optRfCanvas');
+  if (!canvas) return;
+  const rect = canvas.getBoundingClientRect();
+  if (rect.width < 10 || rect.height < 10) return;
+  const dpr = window.devicePixelRatio || 1;
+  canvas.width = Math.round(rect.width * dpr);
+  canvas.height = Math.round(rect.height * dpr);
+  const ctx = canvas.getContext('2d');
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  const w = rect.width, h = rect.height;
+  ctx.clearRect(0, 0, w, h);
+
+  const spec = optState && optState.spectrum && optSelectedSpec ? optState.spectrum[optSelectedSpec] : null;
+  const bins = spec && Array.isArray(spec.bins) ? spec.bins : [];
+  if (!bins.length) {
+    optRfMeta = null;
+    drawEmptyPlot(ctx, w, h, '暂无 2.4 GHz 射频扫描数据（点击「仅环境扫描」或「一键测试优化」）');
+    return;
+  }
+
+  const left = 48, right = w - 14, top = 26, bottom = h - 28;
+  drawPlotFrame(ctx, left, top, right, bottom);
+  const minDb = -100, maxDb = -30;
+  const posX = mhz => left + ((mhz - 2400) / 80) * (right - left);
+  const posY = db => bottom - ((Math.max(minDb, Math.min(maxDb, db)) - minDb) / (maxDb - minDb)) * (bottom - top);
+
+  // Horizontal dBm grid
+  ctx.font = '11px ' + cssVar('--font-mono');
+  ctx.textAlign = 'right';
+  for (let db = -95; db <= -35; db += 15) {
+    const y = posY(db);
+    ctx.strokeStyle = cssVar('--grid-line');
+    ctx.lineWidth = 1;
+    ctx.beginPath(); ctx.moveTo(left, y); ctx.lineTo(right, y); ctx.stroke();
+    ctx.fillStyle = optColor('muted');
+    ctx.fillText(db + '', left - 6, y + 3.5);
+  }
+
+  // -75 dBm busy threshold dashed line
+  const y75 = posY(-75);
+  ctx.save();
+  ctx.strokeStyle = optColor('amber');
+  ctx.setLineDash([4, 4]);
+  ctx.lineWidth = 1.2;
+  ctx.beginPath(); ctx.moveTo(left, y75); ctx.lineTo(right, y75); ctx.stroke();
+  ctx.restore();
+  ctx.fillStyle = optColor('amber');
+  ctx.textAlign = 'left';
+  ctx.fillText('-75 dBm', left + 6, y75 - 4);
+
+  // C0..C15 subtle vertical markers
+  ctx.strokeStyle = 'rgba(148,163,184,0.12)';
+  ctx.lineWidth = 1;
+  for (let k = 0; k < 16; k++) {
+    const x = posX(OPT_FREQS[k]);
+    ctx.beginPath(); ctx.moveTo(x, top); ctx.lineTo(x, bottom); ctx.stroke();
+  }
+
+  // Keep gaps in unmeasured bins instead of interpolating through them.
+  for (const [field, color, width] of [['avg', 'sky', 1.8], ['peak', 'red', 1.6]]) {
+    ctx.beginPath();
+    bins.forEach((b, idx) => {
+      if (b[field] == null) return;
+      const x = posX(b.mhz), y = posY(b[field]);
+      if (bins[idx - 1]?.[field] != null) ctx.lineTo(x, y);
+      else ctx.moveTo(x, y);
+      if (bins[idx - 1]?.[field] == null && bins[idx + 1]?.[field] == null) ctx.lineTo(x + 1, y);
+    });
+    ctx.strokeStyle = optColor(color);
+    ctx.lineWidth = width;
+    ctx.stroke();
+  }
+
+  // X ticks (2400..2480 MHz)
+  ctx.fillStyle = optColor('muted');
+  ctx.textAlign = 'center';
+  for (let m = 2400; m <= 2480; m += 10) {
+    ctx.fillText(m + '', posX(m), bottom + 15);
+  }
+
+  // Title & Legend
+  ctx.font = '12px ' + cssVar('--font-sans');
+  ctx.textAlign = 'left';
+  ctx.fillStyle = cssVar('--ink-soft');
+  ctx.fillText('2.4 GHz 实时扫频 (dBm)', left, 16);
+  ctx.textAlign = 'right';
+  ctx.fillStyle = optColor('red'); ctx.fillText('● 峰值 Peak', right - 88, 16);
+  ctx.fillStyle = optColor('sky'); ctx.fillText('● 平均 Avg', right, 16);
+
+  optRfMeta = { left, right, top, bottom, bins };
+}
+
+function drawOptHopChart() {
+  const canvas = document.getElementById('optHopCanvas');
+  if (!canvas) return;
+  const rect = canvas.getBoundingClientRect();
+  if (rect.width < 10 || rect.height < 10) return;
+  const dpr = window.devicePixelRatio || 1;
+  canvas.width = Math.round(rect.width * dpr);
+  canvas.height = Math.round(rect.height * dpr);
+  const ctx = canvas.getContext('2d');
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  const w = rect.width, h = rect.height;
+  ctx.clearRect(0, 0, w, h);
+
+  const spec = optState && optState.spectrum && optSelectedSpec ? optState.spectrum[optSelectedSpec] : null;
+  const hops = spec && Array.isArray(spec.hops) ? spec.hops : [];
+  if (!hops.length) {
+    optHopMeta = null;
+    drawEmptyPlot(ctx, w, h, '暂无 C0–C15 信道干扰评分');
+    return;
+  }
+
+  const left = 40, right = w - 12, top = 34, bottom = h - 30;
+  drawPlotFrame(ctx, left, top, right, bottom);
+  const posY = sc => bottom - (Math.max(0, Math.min(100, sc)) / 100) * (bottom - top);
+
+  ctx.font = '11px ' + cssVar('--font-mono');
+  ctx.textAlign = 'right';
+  for (let sc = 0; sc <= 100; sc += 20) {
+    const y = posY(sc);
+    ctx.strokeStyle = cssVar('--grid-line');
+    ctx.beginPath(); ctx.moveTo(left, y); ctx.lineTo(right, y); ctx.stroke();
+    ctx.fillStyle = optColor('muted');
+    ctx.fillText(sc + '', left - 6, y + 3.5);
+  }
+
+  const slotW = (right - left) / 16;
+  const barW = Math.max(8, slotW * 0.64);
+  const bars = [];
+  hops.forEach((hp, i) => {
+    const cx = left + (i + 0.5) * slotW;
+    const sc = hp.valid ? Number(hp.score) : 0;
+    const y = posY(sc);
+    const col = hp.valid ? gradeColor(hp.grade) : optColor('subtle');
+    ctx.fillStyle = col;
+    roundRectPath(ctx, cx - barW / 2, y, barW, Math.max(2, bottom - y), 3);
+    ctx.fill();
+
+    ctx.font = '10.5px ' + cssVar('--font-mono');
+    ctx.textAlign = 'center';
+    ctx.fillStyle = cssVar('--ink-soft');
+    ctx.fillText(hp.valid ? String(Math.round(sc)) : '—', cx, y - 4);
+    ctx.fillStyle = optColor('muted');
+    ctx.fillText('C' + i, cx, bottom + 15);
+    bars.push({ x1: cx - slotW / 2, x2: cx + slotW / 2, hop: hp });
+  });
+
+  ctx.font = '12px ' + cssVar('--font-sans');
+  ctx.textAlign = 'left';
+  ctx.fillStyle = cssVar('--ink-soft');
+  ctx.fillText('C0–C15 信道干扰评分（越低越干净）', left, 16);
+
+  optHopMeta = { left, right, top, bottom, bars };
+}
+
+function bindOptChartTooltips() {
+  const rfCanvas = document.getElementById('optRfCanvas');
+  if (rfCanvas) {
+    rfCanvas.addEventListener('mousemove', e => {
+      if (!optRfMeta) return;
+      const r = rfCanvas.getBoundingClientRect();
+      const x = e.clientX - r.left, y = e.clientY - r.top;
+      if (x < optRfMeta.left || x > optRfMeta.right || y < optRfMeta.top || y > optRfMeta.bottom) { hideTooltip(); return; }
+      const idx = Math.max(0, Math.min(optRfMeta.bins.length - 1, Math.round(((x - optRfMeta.left) / (optRfMeta.right - optRfMeta.left)) * 80)));
+      const b = optRfMeta.bins[idx];
+      if (!b) return;
+      const hopIdx = (b.mhz >= 2404 && b.mhz <= 2479 && (b.mhz - 2404) % 5 === 0) ? ` · <b>C${(b.mhz - 2404) / 5}</b>` : '';
+      showTooltip(e.clientX, e.clientY,
+        `<div class="tip-head">${b.mhz} MHz${hopIdx}</div>` +
+        `<div class="tip-row"><span>峰值：<b>${b.peak != null ? b.peak.toFixed(0) + ' dBm' : '—'}</b></span></div>` +
+        `<div class="tip-row"><span>平均：<b>${b.avg != null ? b.avg.toFixed(1) + ' dBm' : '—'}</b></span></div>` +
+        `<div class="tip-row"><span>繁忙(&gt;-75dBm)：<b>${b.busy != null ? b.busy.toFixed(1) + '%' : '—'}</b>（${b.samples} 次）</span></div>`);
+    });
+    rfCanvas.addEventListener('mouseleave', hideTooltip);
+  }
+  const hopCanvas = document.getElementById('optHopCanvas');
+  if (hopCanvas) {
+    hopCanvas.addEventListener('mousemove', e => {
+      if (!optHopMeta) return;
+      const r = hopCanvas.getBoundingClientRect();
+      const x = e.clientX - r.left, y = e.clientY - r.top;
+      if (x < optHopMeta.left || x > optHopMeta.right || y < optHopMeta.top || y > optHopMeta.bottom) { hideTooltip(); return; }
+      const hit = optHopMeta.bars.find(b => x >= b.x1 && x <= b.x2);
+      if (!hit) { hideTooltip(); return; }
+      const hp = hit.hop;
+      if (!hp.valid) {
+        showTooltip(e.clientX, e.clientY, escHtml(hp.channel) + ' · 无有效射频样本');
+        return;
+      }
+      const col = gradeColor(hp.grade);
+      showTooltip(e.clientX, e.clientY,
+        `<div class="tip-head">${escHtml(hp.channel)} (${hp.mhz} MHz) · <span style="color:${col}">${escHtml(hp.grade)}</span></div>` +
+        `<div class="tip-row"><span>干扰评分：<b>${Number(hp.score || 0).toFixed(1)}</b> / 100</span></div>` +
+        `<div class="tip-row"><span>峰值 / 平均：<b>${hp.peak != null ? hp.peak.toFixed(0) : '—'} / ${hp.avg != null ? hp.avg.toFixed(1) : '—'} dBm</b></span></div>` +
+        `<div class="tip-row"><span>繁忙占比：<b>${hp.busy != null ? hp.busy.toFixed(1) + '%' : '—'}</b></span></div>` +
+        `<div class="tip-row"><span>历史丢包：<b>${hp.loss != null ? hp.loss.toFixed(2) + '%' : '无历史(已归一化)'}</b></span></div>`);
+    });
+    hopCanvas.addEventListener('mouseleave', hideTooltip);
+  }
+}
+
+function initSplitters() {
+  document.querySelectorAll('.split-handle[data-split]').forEach(handle => {
+    const key = handle.dataset.split;
+    const chart = handle.previousElementSibling;
+    const table = handle.nextElementSibling;
+    if (!chart || !table) return;
+    const storageKey = 'pbh_split_' + key;
+    const applyRatio = r => {
+      const clamped = Math.max(0.20, Math.min(0.84, r));
+      chart.style.flex = String(clamped);
+      table.style.flex = String(1 - clamped);
+      return clamped;
+    };
+    const saved = parseFloat(localStorage.getItem(storageKey));
+    if (Number.isFinite(saved) && saved >= 0.20 && saved <= 0.84) applyRatio(saved);
+
+    handle.addEventListener('dblclick', () => {
+      applyRatio(0.60);
+      localStorage.removeItem(storageKey);
+      requestAnimationFrame(redrawActive);
+      showToast('已恢复默认上下占比 (60% / 40%)');
+    });
+
+    handle.addEventListener('mousedown', e => {
+      if (e.button !== 0) return;
+      e.preventDefault();
+      const startY = e.clientY;
+      const startChartH = chart.getBoundingClientRect().height;
+      const startTableH = table.getBoundingClientRect().height;
+      const totalH = startChartH + startTableH;
+      if (totalH < 280) return;
+      let latestRatio = startChartH / totalH;
+      let rafId = 0;
+      handle.classList.add('dragging');
+      document.body.classList.add('split-resizing');
+
+      const onMove = ev => {
+        const dy = ev.clientY - startY;
+        const minChart = 155, minTable = 110;
+        const nextChartH = Math.max(minChart, Math.min(totalH - minTable, startChartH + dy));
+        latestRatio = applyRatio(nextChartH / totalH);
+        if (!rafId) {
+          rafId = requestAnimationFrame(() => {
+            rafId = 0;
+            redrawActive();
+          });
+        }
+      };
+      const onUp = () => {
+        window.removeEventListener('mousemove', onMove);
+        window.removeEventListener('mouseup', onUp);
+        handle.classList.remove('dragging');
+        document.body.classList.remove('split-resizing');
+        localStorage.setItem(storageKey, latestRatio.toFixed(4));
+        requestAnimationFrame(redrawActive);
+      };
+      window.addEventListener('mousemove', onMove);
+      window.addEventListener('mouseup', onUp);
+    });
+  });
+}
+
+let renameTarget = null;
+function openRenameTrackerModal(serial, currentCustom, rxSerial, slot, radioId) {
+  renameTarget = { serial, rxSerial, slot, radioId };
+  const sub = document.getElementById('renameTrackerSub');
+  if (sub) sub.textContent = `设备：${serial || radioId || '未知'} · 接收器：${rxSerial || '—'} (槽位 S${slot >= 0 ? slot : '?'})`;
+  const inp = document.getElementById('renameTrackerInput');
+  if (inp) {
+    inp.value = currentCustom || '';
+  }
+  const modal = document.getElementById('renameTrackerModal');
+  if (modal) modal.classList.add('show');
+  setTimeout(() => { if (inp) { inp.focus(); inp.select(); } }, 30);
+}
+function closeRenameTrackerModal() {
+  renameTarget = null;
+  const modal = document.getElementById('renameTrackerModal');
+  if (modal) modal.classList.remove('show');
+}
+async function submitRenameTracker() {
+  if (!api() || !renameTarget) return;
+  const inp = document.getElementById('renameTrackerInput');
+  const newName = inp ? inp.value.trim() : '';
+  const t = renameTarget;
+  closeRenameTrackerModal();
+  try {
+    const res = await api().rename_tracker(t.serial, newName, t.rxSerial, t.slot, t.radioId);
+    if (!res?.ok) {
+      showToast('修改名称失败：' + (res?.error || '未知错误'));
+      return;
+    }
+    if (res.state) applyState(res.state);
+    const syncParts = [];
+    if (res.synced_lh) syncParts.push('OpenHouse 配置');
+    if (res.synced_dongle) syncParts.push('接收器 Flash');
+    const extra = syncParts.length ? `（已同步至 ${syncParts.join(' & ')}）` : '';
+    showToast(newName ? `已将追踪器重命名为「${newName}」${extra}` : `已清除自定义名称${extra}`);
+  } catch (e) {
+    showToast('修改名称失败：' + e);
+  }
+}
+
 /* ---- Init ---- */
 bindChartInteractions('loss', 'lossCanvas', 'lossScrubber', drawLoss);
+bindChartInteractions('repeater', 'repCanvas', 'repScrubber', drawRepeater);
 bindChartInteractions('battery', 'batCanvas', 'batScrubber', drawBattery);
 bindChartInteractions('tracking', 'trkCanvas', 'trkScrubber', drawTracking);
+bindOptChartTooltips();
+initSplitters();
 window.addEventListener('resize', () => requestAnimationFrame(redrawActive));
 
 window.addEventListener('pywebviewready', async () => {
@@ -2060,6 +4188,8 @@ window.addEventListener('pywebviewready', async () => {
     if (st.theme) setTheme(st.theme, false);
     if (st.accent) setAccent(st.accent, false);
     applyState(st);
+    refreshOptState();
+    refreshOptReceivers(false);
     schedulePoll(1500);
   } catch (e) {
     console.error(e);
