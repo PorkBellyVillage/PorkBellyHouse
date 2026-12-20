@@ -13,38 +13,29 @@ from threading import Event, Lock, Thread
 import time
 
 if __package__:
-    from .channel_optimizer import ChannelOptimizer, check_settings_file, estimate_duration, MODES, OptDongle
+    from .channel_optimizer import ChannelOptimizer, estimate_duration, MODES, OptDongle, settings_lock
 else:  # Direct script and PyInstaller entry point
-    from channel_optimizer import ChannelOptimizer, check_settings_file, estimate_duration, MODES, OptDongle
+    from channel_optimizer import ChannelOptimizer, estimate_duration, MODES, OptDongle, settings_lock
 
 
 # ---- HID backend: prefer python `hid`, fallback to bundled libhidapi-0.dll ----
 def _load_hid_backend():
-    try:
-        import hid as _hid  # type: ignore
-        return _hid
-    except ImportError:
-        pass
-
-    base_dir = Path(getattr(sys, "_MEIPASS", Path(__file__).resolve().parent))
-    candidates = [
-        base_dir / "libhidapi-0.dll",
-        Path(__file__).resolve().parent / "libhidapi-0.dll",
-    ]
-    if getattr(sys, "frozen", False):
-        candidates.append(Path(sys.executable).parent / "libhidapi-0.dll")
-    else:
-        candidates.append(base_dir.parent.parent / "build" / "libhidapi-0.dll")
-    lib = None
-    for cand in candidates:
-        if cand.is_file():
-            try:
-                lib = ctypes.CDLL(str(cand))
-                break
-            except OSError:
-                continue
-    if lib is None:
-        lib = ctypes.CDLL("libhidapi-0.dll")
+    frozen = getattr(sys, "frozen", False)
+    if not frozen:
+        try:
+            import hid
+            return hid
+        except ImportError:
+            pass
+    base = Path(sys._MEIPASS if frozen else __file__).resolve()
+    if not frozen:
+        base = base.parent
+    dll = base / "libhidapi-0.dll"
+    if not frozen and not dll.is_file():
+        dll = base.parents[1] / "build" / dll.name
+    if not dll.is_file():
+        raise FileNotFoundError(f"缺少 HID 依赖，请完整解压发布包：{dll}")
+    lib = ctypes.CDLL(str(dll))
 
     class _HidDeviceInfo(ctypes.Structure):
         pass
@@ -249,25 +240,26 @@ def _save_lh_tracker_name(lhr_serial, new_name):
     if not sp.is_file():
         return False
     try:
-        doc = json.loads(sp.read_text(encoding="utf-8-sig"))
-        if not isinstance(doc, dict):
-            return False
-        names = doc.get("trackerNames")
-        if not isinstance(names, dict):
-            names = {}
-        if new_name:
-            names[lhr_serial] = new_name
-            doc["trackerNames"] = names
-        else:
-            names.pop(lhr_serial, None)
-            if names:
+        with settings_lock(sp):
+            doc = json.loads(sp.read_text(encoding="utf-8-sig"))
+            if not isinstance(doc, dict):
+                return False
+            names = doc.get("trackerNames")
+            if not isinstance(names, dict):
+                names = {}
+            if new_name:
+                names[lhr_serial] = new_name
                 doc["trackerNames"] = names
             else:
-                doc.pop("trackerNames", None)
-        tmp = sp.with_name(f"settings.json.pbh-{os.getpid()}.tmp")
-        tmp.write_text(json.dumps(doc, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
-        os.replace(tmp, sp)
-        return True
+                names.pop(lhr_serial, None)
+                if names:
+                    doc["trackerNames"] = names
+                else:
+                    doc.pop("trackerNames", None)
+            tmp = sp.with_name(f"settings.json.pbh-{os.getpid()}.tmp")
+            tmp.write_text(json.dumps(doc, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+            os.replace(tmp, sp)
+            return True
     except Exception:
         return False
 
@@ -998,8 +990,42 @@ class MonitorBridge:
                 self._optimizer.stop()
 
     def optimizer_state(self):
-        return {**self._optimizer.get_state(), "modes": MODES,
-                "settings_path": str(self._optimizer.config)}
+        return {**self._optimizer.get_state(), "modes": MODES}
+
+    def optimizer_config(self, action):
+        """Accept only paths selected in the native picker, never an arbitrary JS path."""
+        opt = self._optimizer
+        try:
+            if opt.get_state()["running"]:
+                raise RuntimeError("请先等待当前任务结束")
+            if action in ("choose", "folder"):
+                import webview
+                folder = action == "folder"
+                picked = self._window.create_file_dialog(
+                    webview.FileDialog.FOLDER if folder else webview.FileDialog.OPEN,
+                    directory=str(opt.config.parent if opt.config.parent.is_dir() else Path.home()),
+                    allow_multiple=False,
+                    file_types=() if folder else ("OpenHouse settings (*.json)",),
+                )
+                if not picked:
+                    return {"ok": False, "cancelled": True}
+                path = Path(picked if isinstance(picked, str) else picked[0])
+                if folder:
+                    if not path.is_dir():
+                        raise ValueError("请选择有效的驱动配置目录")
+                    path = path / "settings.json"
+                elif not path.is_file():
+                    raise FileNotFoundError("请选择已有的 settings.json。新建时请选择目录。")
+                opt.select_config(path)
+            elif action == "default":
+                opt.select_config()
+            elif action == "create":
+                opt.prepare_config(create=True)
+            else:
+                raise ValueError("未知配置操作")
+            return {"ok": True, "state": self.optimizer_state()}
+        except Exception as exc:
+            return {"ok": False, "error": str(exc)}
 
     def optimizer_list_receivers(self):
         try:
@@ -1043,12 +1069,13 @@ class MonitorBridge:
             return {"receivers": [], "error": str(exc)}
 
     def optimizer_estimate(self, mode="standard", target_serial="all"):
-        cfg_path = str(self._optimizer.config)
-        cfg_error = ""
+        state = self._optimizer.get_state()
+        config = dict(config_path=state["settings_path"], config_default=state["settings_default"],
+                      config_missing=False, config_error="")
         try:
-            check_settings_file(self._optimizer.config)
+            config["config_missing"] = not self._optimizer.prepare_config(confirmed_path=config["config_path"])
         except Exception as exc:
-            cfg_error = str(exc)
+            config["config_error"] = str(exc)
         count = 1
         if target_serial == "all":
             listing = self.optimizer_list_receivers()
@@ -1057,15 +1084,13 @@ class MonitorBridge:
                 return {
                     "error": listing["error"] or "未检测到主接收器",
                     "target_count": count,
-                    "config_path": cfg_path,
-                    "config_error": cfg_error,
+                    **config,
                 }
         return {
             **estimate_duration(mode, count),
             "target_serial": target_serial,
             "target_count": count,
-            "config_path": cfg_path,
-            "config_error": cfg_error,
+            **config,
         }
 
     def _launch_optimizer(self, action, **kwargs):
@@ -1082,8 +1107,9 @@ class MonitorBridge:
         except Exception as exc:
             return {"ok": False, "error": str(exc)}
 
-    def optimizer_start(self, mode="standard", target_serial="all"):
-        return self._launch_optimizer(self._optimizer.start, mode=mode, target_serial=target_serial)
+    def optimizer_start(self, mode="standard", target_serial="all", confirmed_path=None):
+        return self._launch_optimizer(self._optimizer.start, mode=mode, target_serial=target_serial,
+                                      confirmed_path=confirmed_path)
 
     def optimizer_stop(self):
         if not self._optimizer.stop():
@@ -2158,6 +2184,7 @@ def main():
         bridge.scan_topology,
         bridge.rename_tracker,
         bridge.optimizer_state,
+        bridge.optimizer_config,
         bridge.optimizer_list_receivers,
         bridge.optimizer_estimate,
         bridge.optimizer_start,

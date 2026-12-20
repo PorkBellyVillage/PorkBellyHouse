@@ -66,7 +66,15 @@ PorkBellyHouse（基于 openhouse）可直接替换 SteamVR 原版 Lighthouse �
 
 ## 日志记录器（DoormanLossMonitor）功能与用法
 
-在 [Releases](https://github.com/PorkBellyVillage/PorkBellyHouse/releases) 下载独立单文件 **`日志记录器.exe`**（已内置 `libhidapi-0.dll`，双击即用、无需 Python 环境），或直接运行源码目录中的 [启动丢包监控.bat](tools/DoormanLossMonitor/启动丢包监控.bat)。
+在 [Releases](https://github.com/PorkBellyVillage/PorkBellyHouse/releases) 下载日志记录器。单文件版只需 **`日志记录器.exe`**，目录版需完整解压并保留同级 `_internal` 文件夹。两种版本都使用 Windows WebView2 运行时，并共享当前用户的历史记录和设置。构建与校验见[发布说明](tools/DoormanLossMonitor/RELEASE.md)，或直接运行源码目录中的 [启动丢包监控.bat](tools/DoormanLossMonitor/启动丢包监控.bat)。
+
+### 首次优化信道
+
+在日志记录器首页点击「一键测试优化」，检查确认框里的配置路径。五花肉、OpenHouse 和 XJBHouse 在同一 Windows 用户下默认读取 `%APPDATA%\lh\settings.json`。确认开始时，记录器会按需创建目录和空 JSON 对象，不需要先启动驱动。预览、取消确认和仅环境扫描都不会创建该文件。
+
+「配置路径」支持选择已有的 `settings.json`、选择目录、立即创建或恢复默认路径。自选路径只影响记录器的信道优化，不能更改驱动的读取位置。正常安装请保持默认。已有配置损坏或只读时，记录器会提示并停止写入。
+
+只有验证达标的方案才会写入目标接收器的白名单。记录器保留其他设置和另外两套驱动的扩展字段。为兼容三套驱动，新白名单每台至少 5 个频点，旧固件按更高要求处理。其他软件重新保存策略时，可能舍弃它不认识的扩展字段，如 `fourWaySplit` 或 `wiredPair`。
 
 ### 核心功能
 1. **实时丢包监控（第一页：丢包监控）**

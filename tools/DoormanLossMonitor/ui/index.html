@@ -655,6 +655,12 @@
     background: var(--amber-soft); border: 1px solid rgba(245, 158, 11, 0.35);
   }
   .modal-actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 2px; }
+  .opt-config-path { font: 12px/1.6 var(--font-mono); color: var(--ink); overflow-wrap: anywhere; user-select: text; }
+  .opt-config-hint { font-size: 12px; color: var(--subtle); overflow-wrap: anywhere; }
+  #optConfigMessage { color: var(--opt-green, var(--green)); overflow-wrap: anywhere; }
+  #optConfigMessage.error { color: var(--opt-red, var(--red)); }
+  #optConfigMessage:empty { display: none; }
+  :is(#optConfigModal, #optConfirmModal, #optErrorModal) .modal-card { max-height: 94vh; overflow-y: auto; }
   .topo-renameable {
     cursor: pointer; border-bottom: 1px dashed transparent; transition: border-color 0.15s, color 0.15s;
   }
@@ -752,6 +758,7 @@
           <option value="deep">深度优化（约 10~20 分钟）</option>
         </select>
         <button class="btn btn-sm" onclick="refreshOptReceivers(true)" title="刷新主接收器列表">刷新接收器</button>
+        <button class="btn btn-sm" id="homeOptConfigBtn" onclick="openOptConfig()">配置路径</button>
         <button class="btn btn-primary btn-sm" id="homeOptStartBtn" onclick="openOptimizeConfirm()">一键测试优化</button>
         <button class="btn btn-sm" onclick="switchTab('optimizer')">查看扫描图</button>
       </div>
@@ -1064,6 +1071,7 @@
             <option value="deep">深度优化</option>
           </select>
           <button class="btn btn-sm" onclick="refreshOptReceivers(true)">刷新接收器</button>
+          <button class="btn btn-sm" id="optConfigBtn" onclick="openOptConfig()">配置路径</button>
           <button class="btn btn-sm" id="optScanOnlyBtn" onclick="startRfScanOnly()">仅环境扫描</button>
           <button class="btn btn-primary btn-sm" id="optStartBtn" onclick="openOptimizeConfirm()">一键测试优化</button>
           <button class="btn btn-danger btn-sm" id="optStopBtn" style="display:none;" onclick="stopOptimize()">停止并恢复</button>
@@ -1221,6 +1229,30 @@
   </section>
 </div>
 
+<div class="modal-backdrop" id="optConfigModal" onclick="if(event.target===this) closeOptConfig()">
+  <div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="optConfigTitle">
+    <div class="modal-title" id="optConfigTitle">驱动配置路径</div>
+    <div class="modal-body">
+      <div class="modal-est-box">
+        <b id="optConfigStatus"></b>
+        <div class="opt-config-path" id="optConfigPath"></div>
+        <div class="opt-config-hint" id="optConfigHelp"></div>
+      </div>
+      <div class="opt-quick-controls">
+        <button class="btn btn-sm" onclick="changeOptConfig('choose')">选择已有文件</button>
+        <button class="btn btn-sm" onclick="changeOptConfig('folder')">选择目录</button>
+        <button class="btn btn-sm" id="optConfigDefault" onclick="changeOptConfig('default')">恢复默认路径</button>
+      </div>
+      <div class="opt-config-hint">五花肉、OpenHouse 和 XJBHouse 默认共用 %APPDATA%\lh\settings.json。自选路径仅用于信道优化，记录器会记住选择。切换路径不会移动文件或更改驱动的读取位置。</div>
+      <div id="optConfigMessage" role="status"></div>
+    </div>
+    <div class="modal-actions">
+      <button class="btn btn-sm" id="optConfigCreate" onclick="changeOptConfig('create')">立即创建配置</button>
+      <button class="btn btn-primary btn-sm" onclick="closeOptConfig()">完成</button>
+    </div>
+  </div>
+</div>
+
 <div class="modal-backdrop" id="optConfirmModal" onclick="if(event.target===this) closeOptimizeConfirm()">
   <div class="modal-card">
     <div class="modal-title">确认开始智能信道优化？</div>
@@ -1231,12 +1263,18 @@
         <div style="font-size:12px; color:var(--subtle);" id="optModalEstRange"></div>
         <div class="modal-phases" id="optModalPhases"></div>
       </div>
+      <div class="modal-est-box" id="optModalConfig" style="display:none;">
+        <b id="optModalConfigLabel"></b>
+        <div class="opt-config-path" id="optModalConfigPath"></div>
+        <div class="opt-config-hint" id="optModalConfigHint"></div>
+      </div>
       <div class="modal-note">
-        <b>测试提示：</b>优化期间请保持追踪器开机并尽量不要大幅移动；如当前正在录制丢包日志，将自动停止录制以释放 USB 通信。全程仅修改内存临时参数，验证改善达标后才会原子写入本机 OpenHouse 的 <code>settings.json</code> 并下发给接收器；如中途取消或未达改善标准，将自动回滚原配置。
+        追踪器请保持开机，尽量不要大幅移动。开始优化会停止当前丢包记录。仅在效果改善达标后保存信道方案，取消或未达标时会尝试恢复原信道。
       </div>
     </div>
     <div class="modal-actions">
       <button class="btn btn-sm" onclick="closeOptimizeConfirm()">取消</button>
+      <button class="btn btn-sm" onclick="closeOptimizeConfirm(); openOptConfig()">更改配置路径</button>
       <button class="btn btn-primary btn-sm" id="optModalConfirmBtn" onclick="confirmStartOptimize()">确认开始优化</button>
     </div>
   </div>
@@ -1250,6 +1288,7 @@
       <div class="modal-note" id="optErrorModalHint" style="display:none;"></div>
     </div>
     <div class="modal-actions">
+      <button class="btn btn-sm" onclick="closeOptErrorModal(); openOptConfig()">检查配置路径</button>
       <button class="btn btn-primary btn-sm" onclick="closeOptErrorModal()">我知道了</button>
     </div>
   </div>
@@ -3385,6 +3424,63 @@ async function refreshOptState() {
 }
 
 let optConfirmation = null;
+let optConfigBusy = false;
+function renderOptConfig(st) {
+  const missing = st.settings_exists === false;
+  const location = st.settings_default ? '默认路径' : '自选路径';
+  const desc = document.getElementById('optSettingsPathHint');
+  desc.textContent = location + ' · ' + st.settings_path + (missing ? '（确认优化时创建）' : '');
+  document.getElementById('homeOptDesc').textContent = missing
+    ? '首次使用可直接优化，确认开始后自动创建驱动配置。'
+    : '自动扫描 2.4GHz 干扰并实测丢包，保存验证通过的信道方案。';
+  document.getElementById('optConfigPath').textContent = st.settings_path;
+  document.getElementById('optConfigStatus').textContent = location + (missing ? ' · 文件尚未创建' : ' · 已找到文件');
+  document.getElementById('optConfigHelp').textContent = missing
+    ? '确认开始优化时会自动创建，也可以在这里提前创建。'
+    : '只在优化达标后保存信道方案，保留其他配置。';
+  document.getElementById('optConfigCreate').style.display = missing ? '' : 'none';
+  document.getElementById('optConfigDefault').style.display = st.settings_default ? 'none' : '';
+}
+function closeOptConfig() {
+  if (!optConfigBusy) document.getElementById('optConfigModal').classList.remove('show');
+}
+async function openOptConfig() {
+  if (!api() || optConfigBusy) return;
+  if (optState?.running) { showToast('任务运行期间不能更改配置路径'); return; }
+  try {
+    const st = await api().optimizer_state();
+    if (st.running || !st.settings_path) throw new Error('当前无法更改配置路径');
+    renderOptConfig(st);
+    document.getElementById('optConfigMessage').textContent = '';
+    document.getElementById('optConfigModal').classList.add('show');
+  } catch (e) {
+    showToast('读取配置路径失败：' + (e?.message || e));
+  }
+}
+async function changeOptConfig(action) {
+  if (!api() || optConfigBusy || optState?.running) return;
+  const msg = document.getElementById('optConfigMessage');
+  const controls = document.querySelectorAll('#optConfigModal button');
+  optConfigBusy = true;
+  controls.forEach(el => el.disabled = true);
+  msg.classList.remove('error');
+  msg.textContent = '';
+  try {
+    const res = await api().optimizer_config(action);
+    if (res?.cancelled) return;
+    if (!res?.ok || !res.state?.settings_path) throw new Error(res?.error || '未收到配置路径');
+    applyOptState(res.state);
+    renderOptConfig(res.state);
+    msg.textContent = action === 'create' ? '配置文件已就绪。' : '配置路径已保存。';
+  } catch (e) {
+    msg.classList.add('error');
+    msg.textContent = String(e?.message || e);
+  } finally {
+    optConfigBusy = false;
+    controls.forEach(el => el.disabled = false);
+  }
+}
+
 function showOptErrorModal(title, message, hint) {
   const modal = document.getElementById('optErrorModal');
   if (!modal) { showToast(message || title); return; }
@@ -3418,24 +3514,34 @@ async function openOptimizeConfirm() {
   const request = { mode: optMode, target: optTarget };
   optConfirmation = request;
   targetInfo.textContent = '';
+  document.getElementById('optModalConfig').style.display = 'none';
   estMain.textContent = '预计耗时：正在估算…';
   estRange.textContent = '';
   phasesEl.innerHTML = '';
   confirmBtn.disabled = true;
   modal.classList.add('show');
   try {
-    const est = await api().optimizer_estimate(optMode, optTarget);
+    const est = await api().optimizer_estimate(request.mode, request.target);
     if (optConfirmation !== request) return;
     if (est?.config_error) {
       closeOptimizeConfirm();
       showOptErrorModal(
-        '未找到或无法读取本地配置文件',
+        '无法使用当前驱动配置',
         est.config_error,
-        '五花肉House / OpenHouse / XJBHouse 共用本地配置文件 %APPDATA%\\lh\\settings.json。请先安装并运行一次驱动生成该文件，并确保其未被占用或设为只读。'
+        '请检查文件内容和读写权限，或选择驱动使用的其他配置路径。'
       );
       return;
     }
     if (!est?.target_count || !Number.isFinite(est.est_sec) || est.error) throw new Error(est?.error || '未检测到主接收器');
+    if (!est.config_path) throw new Error('未能确定驱动配置路径');
+    request.path = est.config_path;
+    document.getElementById('optModalConfigLabel').textContent = est.config_default ? '驱动配置 · 默认路径' : '驱动配置 · 自选路径';
+    document.getElementById('optModalConfigPath').textContent = request.path;
+    document.getElementById('optModalConfigHint').textContent = [
+      est.config_missing ? '确认开始后会自动创建 settings.json。' : '',
+      est.config_default ? '' : '请确认驱动实际读取此路径。'
+    ].join('');
+    document.getElementById('optModalConfig').style.display = '';
     const targetTxt = request.target === 'all'
       ? `全部主接收器（共 ${est.target_count || 1} 台）`
       : `指定接收器：${request.target}`;
@@ -3468,10 +3574,10 @@ function closeOptimizeConfirm() {
 async function confirmStartOptimize() {
   if (!api()) return;
   if (!optConfirmation || document.getElementById('optModalConfirmBtn').disabled) return;
-  const { mode, target } = optConfirmation;
+  const { mode, target, path } = optConfirmation;
   closeOptimizeConfirm();
   try {
-    const res = await api().optimizer_start(mode, target);
+    const res = await api().optimizer_start(mode, target, path);
     if (!res?.ok) {
       showOptErrorModal('启动信道优化失败', res?.error || '未知错误');
       return;
@@ -3566,17 +3672,14 @@ function applyOptState(st) {
   optWasRunning = !!st.running;
   optState = st;
 
-  if (st.settings_path) {
-    const hint = document.getElementById('optSettingsPathHint');
-    if (hint) hint.textContent = '配置路径：' + st.settings_path;
-  }
+  if (st.settings_path && !optConfigBusy) renderOptConfig(st);
 
   const running = !!st.running;
   document.getElementById('btnStart').disabled = running || !!appState?.recording;
   const recBanner = document.getElementById('optRecoveryBanner');
   if (recBanner) recBanner.classList.toggle('show', !!st.has_recovery && !running);
 
-  ['homeOptStartBtn', 'optStartBtn', 'optScanOnlyBtn', 'homeOptTarget', 'optTargetSelect', 'homeOptMode', 'optModeSelect'].forEach(id => {
+  ['homeOptConfigBtn', 'optConfigBtn', 'homeOptStartBtn', 'optStartBtn', 'optScanOnlyBtn', 'homeOptTarget', 'optTargetSelect', 'homeOptMode', 'optModeSelect'].forEach(id => {
     const el = document.getElementById(id);
     if (el) el.disabled = running;
   });
@@ -3645,7 +3748,7 @@ function applyOptState(st) {
       const chSummary = Object.entries(res.channel_changes || {}).map(([s, c]) =>
         `${shortSerialLabel(s)}: [${maskToChList(mhzListToMask(c.before)).join(' ')}] → [${maskToChList(mhzListToMask(c.after)).join(' ')}]`
       ).join('；');
-      stripHtml = `<b>优化成功并已保存：</b>${escHtml(res.reason)} · 全局丢包 ${baseLoss != null ? baseLoss.toFixed(2) : '—'}% → ${currLoss != null ? currLoss.toFixed(2) : '—'}%${imp != null ? `（改善 ${imp.toFixed(1)}%）` : ''} · 已写入本机 OpenHouse 配置并下发接收器。${chSummary ? '<br><span style="font-family:var(--font-mono);font-size:11.5px;">' + escHtml(chSummary) + '</span>' : ''}`;
+      stripHtml = `<b>优化成功并已保存：</b>${escHtml(res.reason)} · 全局丢包 ${baseLoss != null ? baseLoss.toFixed(2) : '—'}% → ${currLoss != null ? currLoss.toFixed(2) : '—'}%${imp != null ? `（改善 ${imp.toFixed(1)}%）` : ''} · 已写入所选配置文件并下发接收器。${chSummary ? '<br><span style="font-family:var(--font-mono);font-size:11.5px;">' + escHtml(chSummary) + '</span>' : ''}`;
     } else {
       stripKind = 'warn';
       stripHtml = `<b>已保留原始配置：</b>${escHtml(res.reason)}${baseLoss != null && currLoss != null ? `（原全局丢包 ${baseLoss.toFixed(2)}%，候选 ${currLoss.toFixed(2)}%）` : ''}`;
@@ -3666,7 +3769,7 @@ function applyOptState(st) {
       showOptErrorModal(
         isCfgErr ? '写入本地配置文件失败' : '信道优化异常中止',
         st.last_error,
-        '硬件接收器已自动尝试回滚至原始信道配置。请检查 %APPDATA%\\lh\\settings.json 是否存在、有效且可写入。'
+        isCfgErr ? '请检查当前配置文件和所在目录的读写权限，或重新选择有效的驱动配置。' : ''
       );
     }
     else if (res && res.saved) showToast('信道优化完成！已保存并下发新方案');

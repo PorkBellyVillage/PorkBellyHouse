@@ -14,7 +14,7 @@ import tempfile
 import threading
 import time
 from collections import defaultdict
-from contextlib import ExitStack
+from contextlib import ExitStack, contextmanager
 from itertools import islice
 from pathlib import Path
 
@@ -77,13 +77,15 @@ def settings_path():
 
 
 def _load(path):
-    data = json.loads(path.read_text(encoding="utf-8-sig"))
+    def invalid_number(token):
+        raise ValueError(f"Invalid JSON number: {token}")
+    data = json.loads(path.read_text(encoding="utf-8-sig"), parse_constant=invalid_number)
     if not isinstance(data, dict):
         raise ValueError(f"Invalid JSON object in {path}")
     return data
 
 
-def _atomic(path, obj):
+def _atomic(path, obj, *, create_only=False, before_replace=None):
     path.parent.mkdir(parents=True, exist_ok=True)
     # The driver also uses settings.json.tmp. Never share its staging file.
     out = tempfile.NamedTemporaryFile(mode="w", encoding="utf-8", dir=path.parent,
@@ -95,27 +97,91 @@ def _atomic(path, obj):
             out.write("\n")
             out.flush()
             os.fsync(out.fileno())
-        os.replace(tmp, path)
+        if not create_only:
+            if before_replace:
+                before_replace()
+            os.replace(tmp, path)
+        elif os.name == "nt":
+            os.rename(tmp, path)  # Windows rename fails if the driver got there first.
+        else:
+            os.link(tmp, path)
+            tmp.unlink()
     except BaseException:
         tmp.unlink(missing_ok=True)
         raise
 
 
 def _settings(path, require_exists=False):
-    if require_exists and not path.is_file():
-        raise FileNotFoundError(
-            f"未找到本地配置文件：{path}（请先安装并运行一次 OpenHouse / PorkBellyHouse / XJBHouse 驱动生成配置）"
-        )
-    doc = _load(path) if path.exists() else {}
+    try:
+        doc = _load(path)
+    except FileNotFoundError:
+        if require_exists:
+            raise FileNotFoundError(f"配置文件已消失，已停止写入：{path}") from None
+        doc = {}
+    except ValueError as exc:
+        raise ValueError(f"配置文件不是有效的 JSON 对象，原文件未修改：{path}（{exc}）") from exc
     policy = doc.get("doormanChannels", {})
     if not isinstance(policy, dict) or not isinstance(policy.get("dongles", {}), dict):
         raise ValueError(f"本地配置文件格式异常（{path}）：doormanChannels 结构无效")
     return doc, policy
 
 
-def check_settings_file(path):
-    """Verify the OpenHouse/PorkBellyHouse/XJBHouse settings.json exists and is valid."""
-    _settings(Path(path), require_exists=True)
+@contextmanager
+def settings_lock(path):
+    """Use the same short-lived exclusive settings.json.lock as XJBHouse."""
+    lock = str(path) + ".lock"
+    if os.name == "nt":
+        import ctypes
+        from ctypes import wintypes
+        kernel = ctypes.WinDLL("kernel32", use_last_error=True)
+        open_file = kernel.CreateFileW
+        open_file.argtypes = (wintypes.LPCWSTR, wintypes.DWORD, wintypes.DWORD, wintypes.LPVOID,
+                              wintypes.DWORD, wintypes.DWORD, wintypes.HANDLE)
+        open_file.restype = wintypes.HANDLE
+        kernel.CloseHandle.argtypes = (wintypes.HANDLE,)
+        for attempt in range(41):
+            handle = open_file(lock, 0xC0000000, 0, None, 4, 0x80, None)  # OPEN_ALWAYS, no sharing
+            if handle != wintypes.HANDLE(-1).value:
+                break
+            error = ctypes.get_last_error()
+            if error != 32 or attempt == 40:
+                raise OSError(f"无法锁定配置文件 {path}：{ctypes.WinError(error)}")
+            time.sleep(.05)
+        try:
+            yield
+        finally:
+            kernel.CloseHandle(handle)
+    else:
+        import fcntl
+        with open(lock, "a+b") as stream:
+            fcntl.flock(stream, fcntl.LOCK_EX | fcntl.LOCK_NB)
+            yield
+
+
+def check_settings_file(path, *, create=False):
+    """A preview never writes. First use publishes a complete empty JSON object."""
+    path = Path(path)
+    if path.is_symlink() or path.is_dir():
+        raise ValueError(f"请选择实际的 settings.json 文件：{path}")
+    if not path.exists():
+        if not create:
+            return False
+        try:
+            _atomic(path, {}, create_only=True)
+        except FileExistsError:
+            pass  # Another writer created it. Validate their file, never replace it.
+        except OSError as exc:
+            raise OSError(f"无法创建配置文件：{path}（{exc}）") from exc
+    _settings(path, require_exists=True)
+    if not os.access(path, os.W_OK) or not os.access(path.parent, os.W_OK):
+        raise PermissionError(f"配置文件或目录只读：{path}")
+    if create:
+        # The final save needs a writable directory as well as file access.
+        try:
+            with path.open("r+b"), tempfile.NamedTemporaryFile(dir=path.parent):
+                pass
+        except OSError as exc:
+            raise PermissionError(f"配置文件或目录无法写入：{path}（{exc}）") from exc
     return True
 
 
@@ -135,9 +201,17 @@ def _allowed(policy):
 
 
 def _save(path, targets, entries, expected=None, require_exists=False):
+    if not require_exists:
+        path.parent.mkdir(parents=True, exist_ok=True)
+    with settings_lock(path):
+        _merge_settings(path, targets, entries, expected, require_exists)
+
+
+def _merge_settings(path, targets, entries, expected, require_exists):
     # Merge into the latest document, including on restore of a previous blacklist.
     try:
         doc, policy = _settings(path, require_exists=require_exists)
+        original = copy.deepcopy(doc)
         if expected is not None and policy != expected:
             raise RuntimeError("优化期间本地配置文件被其他程序修改，已中止写入以防覆盖")
         rules = policy.get("dongles", {})
@@ -154,9 +228,14 @@ def _save(path, targets, entries, expected=None, require_exists=False):
             doc["doormanChannels"] = policy
         else:
             doc.pop("doormanChannels", None)
-        if not doc and not path.exists():
+        if not doc and not path.exists() and not require_exists:
             return
-        _atomic(path, doc)
+        # Older drivers do not take the lock. Recheck just before replacing the file.
+        def unchanged():
+            if _settings(path, require_exists=require_exists)[0] != original:
+                raise RuntimeError("保存期间配置文件已变化，已取消写入")
+
+        _atomic(path, doc, before_replace=unchanged)
     except (OSError, ValueError, RuntimeError) as exc:
         if str(path) in str(exc):
             raise
@@ -566,11 +645,53 @@ class ChannelOptimizer:
         base = Path(os.environ.get("LOCALAPPDATA") or Path.home())
         self.directory = Path(data_dir) if data_dir else base / "PorkBellyHouse/LogRecorder"
         self.recovery = self.directory / "optimizer_recovery.json"
+        self._default_config = self.config
+        self._choice = self.directory / "optimizer_path.json"
+        self._choice_error = ""
+        if config_path is None and self._choice.exists():
+            try:
+                self.config = self._validate_path(Path(_load(self._choice)["path"]))
+            except (KeyError, TypeError, ValueError, OSError) as exc:
+                self._choice_error = f"保存的配置路径无效，请重新选择或恢复默认路径（{exc}）"
         self._previous = None
         self._state = _initial()
         self._lock = threading.RLock()
         self._stop = threading.Event()
         self._thread = None
+
+    def _validate_path(self, path):
+        if not path.is_absolute() or path.name.lower() != "settings.json" or path.is_symlink():
+            raise ValueError("请选择驱动使用的 settings.json 或它所在的文件夹")
+        path = path.resolve()
+        if path == (self.directory / "settings.json").resolve():
+            raise ValueError("这是日志记录器自身的设置，请选择驱动的 settings.json")
+        return path
+
+    def select_config(self, path=None):
+        with self._lock:
+            if self._state["running"]:
+                raise RuntimeError("任务正在运行，暂时无法更改配置路径")
+            new = self._default_config if path is None else self._validate_path(Path(path))
+            if path is not None:
+                check_settings_file(new)
+            if new == self._default_config:
+                self._choice.unlink(missing_ok=True)
+            else:
+                _atomic(self._choice, {"path": str(new)})
+            if new != self.config:
+                self._previous = None
+            self.config = new
+            self._choice_error = ""
+
+    def prepare_config(self, *, create=False, confirmed_path=None):
+        with self._lock:
+            if self._choice_error:
+                raise ValueError(self._choice_error)
+            if confirmed_path is not None and Path(confirmed_path) != self.config:
+                raise RuntimeError("配置路径已更改，请重新确认优化")
+            if create and self._state["running"]:
+                raise RuntimeError("请先等待当前任务结束")
+            return check_settings_file(self.config, create=create)
 
     def get_state(self):
         with self._lock:
@@ -578,6 +699,13 @@ class ChannelOptimizer:
             if state["running"]:
                 state["elapsed_sec"] = round(time.monotonic() - self._started, 2)
             state["has_recovery"] = self.recovery.exists()
+            state["settings_path"] = str(self.config)
+            state["settings_default"] = self.config == self._default_config and not self._choice_error
+            try:
+                state["settings_exists"] = self.config.is_file()
+            except OSError:
+                # Keep the chooser reachable even if the remembered path is offline.
+                state["settings_exists"] = False
             state["can_restore_previous"] = not state["running"] and (
                 state["has_recovery"] or self._previous is not None)
             return state
@@ -593,9 +721,14 @@ class ChannelOptimizer:
         if self._stop.wait(max(0, delay)):
             raise _Stopped("用户停止")
 
-    def start(self, mode="standard", target_serial="all"):
-        check_settings_file(self.config)
-        return self._launch(mode, target_serial, MODES[mode]["rounds"], True)
+    def start(self, mode="standard", target_serial="all", confirmed_path=None):
+        with self._lock:
+            if mode not in MODES:
+                raise ValueError("未知的优化模式")
+            if self.recovery.exists():
+                raise RuntimeError("请先恢复或丢弃上次中断的优化备份")
+            self.prepare_config(create=True, confirmed_path=confirmed_path)
+            return self._launch(mode, target_serial, MODES[mode]["rounds"], True)
 
     def run_rf_scan(self, target_serial="all", rounds=12):
         return self._launch("scan", target_serial, rounds, True)
@@ -735,6 +868,11 @@ class ChannelOptimizer:
         backup = _load(self.recovery) if self.recovery.exists() else self._previous
         if not backup or not backup.get("masks"):
             raise ValueError("没有可恢复的配置")
+        previous_path = Path(backup.get("config_path", self._default_config))
+        if self._choice_error or self.config != previous_path:
+            raise ValueError(f"备份对应其他配置文件，请先切换到：{previous_path}")
+        if not check_settings_file(self.config):
+            raise FileNotFoundError(f"原配置文件已消失，请检查配置路径：{self.config}")
         masks = backup["masks"]
         if (not isinstance(masks, dict) or not isinstance(backup["entries"], dict)
                 or not backup["entries"].keys() <= masks.keys()):
@@ -743,10 +881,10 @@ class ChannelOptimizer:
         for s, mask in masks.items():
             if type(mask) is not int or not 0 < mask <= AUTO or mask.bit_count() < self.radios[s].minimum:
                 raise ValueError(f"{s}: invalid recovery mask")
-        _, policy = _settings(self.config)
+        _, policy = _settings(self.config, require_exists=True)
         self._phase("restore", "恢复原配置", 50)
         self._apply(masks, restoring=True)
-        _save(self.config, masks, backup["entries"], expected=policy)
+        _save(self.config, masks, backup["entries"], expected=policy, require_exists=True)
         self.recovery.unlink(missing_ok=True)
         self._previous = None
         self.summary.update(rolled_back=True, reason="已恢复原配置", masks=masks)
@@ -863,17 +1001,17 @@ class ChannelOptimizer:
         self.last_sync = {s: rx["sync_lost"] for s, rx in self.initial.items()}
         self.fixed = {s: rx["home_mask"] for s, rx in self.initial.items() if s not in self.targets}
         original = {s: self.initial[s]["home_mask"] for s in self.targets}
-        _, policy = _settings(self.config)
+        _, policy = _settings(self.config, require_exists=True)
         allowed = _allowed(policy)
-        # DoormanHomes::MinHome rejects four-channel rules unless fourWaySplit is on.
-        floor = 4 if policy.get("fourWaySplit") is True else 5
-        minimum = {s: max(floor, self.radios[s].minimum) for s in original}
+        # XJBHouse ignores fourWaySplit and rejects whitelists shorter than five.
+        # Keep the user's split setting, but save only portable whitelists.
+        minimum = {s: max(5, self.radios[s].minimum) for s in original}
         for s, mask in original.items():
             if mask.bit_count() < self.radios[s].minimum or allowed.bit_count() < minimum[s]:
                 raise ValueError(f"{s}: unsafe original mask or insufficient allowed channels")
         self._phase("backup", "备份原配置", 2)
         entries = {s: entry for s, entry in policy.get("dongles", {}).items() if s in original}
-        backup = dict(masks=original, entries=entries)
+        backup = dict(masks=original, entries=entries, config_path=str(self.config))
         _atomic(self.recovery, backup)
         self.backup = backup
         self._phase("baseline", "测量基线", 4)
