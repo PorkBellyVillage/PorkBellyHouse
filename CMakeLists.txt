@@ -561,6 +561,12 @@ if(LH_BUILD_TESTS)
     target_link_libraries(lh_openvr_component_tests PRIVATE lh_test_ble)
     target_compile_definitions(lh_openvr_component_tests PRIVATE LH_TEST_BLE="$<TARGET_FILE:lh_test_ble>")
     add_test(NAME openvr_components COMMAND lh_openvr_component_tests)
+    if(TARGET openhouse-basestations AND Python3_Interpreter_FOUND)
+      add_test(NAME basestations_no_adapter COMMAND ${Python3_EXECUTABLE}
+        ${CMAKE_CURRENT_SOURCE_DIR}/tests/openvr/test_basestations.py
+        $<TARGET_FILE:openhouse-basestations> $<TARGET_FILE:lh_test_ble>)
+      set_tests_properties(basestations_no_adapter PROPERTIES TIMEOUT 15)
+    endif()
     find_library(OPENVR_API_LIBRARY openvr_api)
     if(OPENVR_API_LIBRARY)
       add_executable(lh_openvr_client_probe tests/openvr/client_probe.cpp)

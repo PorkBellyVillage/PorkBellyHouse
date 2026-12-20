@@ -11,6 +11,13 @@
 #endif
 
 using openhouse::overlay::ble_abi::Result;
+#ifdef LH_CHECK_LIGHTHOUSE_ABI
+using openhouse::overlay::ble_abi::BaseStationVersion;
+using openhouse::overlay::ble_abi::LighthouseState;
+#else
+using BaseStationVersion = int32_t;
+using LighthouseState = int32_t;
+#endif
 
 namespace {
 int scenario = 0, writes = 0;
@@ -29,9 +36,19 @@ EXPORT int lh_fake_ble_writes() { return writes; }
 EXPORT uint32_t lighthouse_abi_version() { return 1; }
 EXPORT Result lighthouse_init() { return Result{}; }
 EXPORT Result lighthouse_discover_adapters(uint64_t* handles, uint32_t* count) {
+  if (std::getenv("LH_TEST_BLE_NO_ADAPTER")) {
+    *count = 0;
+    return Result{};
+  }
   handles[0] = 1; handles[1] = 2;
   *count = 2;
   return Result{};
+}
+EXPORT Result lighthouse_adapter_info(uint64_t, const char** out) { return Text(out, "Test adapter"); }
+EXPORT BaseStationVersion lighthouse_detect_version(const char*) { return static_cast<BaseStationVersion>(2); }
+EXPORT Result lighthouse_set_state(uint64_t, uint64_t, LighthouseState, const char*, uint32_t, uint32_t) {
+  ++writes;
+  return static_cast<Result>(-5);
 }
 EXPORT Result lighthouse_scan(uint64_t adapter, uint32_t, const char* const*, uint32_t, uint64_t* handles, uint32_t* count) {
   if (adapter == 2 && scenario == 2) { error = "simulated scan failure"; return static_cast<Result>(-4); }

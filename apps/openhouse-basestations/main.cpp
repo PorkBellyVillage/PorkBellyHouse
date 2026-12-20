@@ -174,7 +174,7 @@ void Log(const char* level, const std::string& text) { Emit({{"type", "log"}, {"
 std::mutex g_inMutex;
 std::condition_variable g_inCv;
 std::deque<json> g_in;
-std::atomic<bool> g_eof{false};
+bool g_eof = false;  // protected by g_inMutex, like the command queue
 
 void ReadInput() {
   std::string line;
@@ -185,7 +185,10 @@ void ReadInput() {
     g_in.push_back(std::move(j));
     g_inCv.notify_all();
   }
-  g_eof = true;
+  {
+    std::lock_guard l(g_inMutex);
+    g_eof = true;
+  }
   g_inCv.notify_all();
 }
 
@@ -441,7 +444,9 @@ class Manager {
   // One pass: the adapter, a scan when due, the waiting commands. Never throws out of here.
   bool Step() {
     const auto now = Clock::now();
-    if (!adapter_ || now >= adapterCheck_) CheckAdapter(now);
+    // Respect the retry deadline even when discovery found no adapter. Otherwise
+    // every pass dirties the status and we spin instead of waiting for input.
+    if (now >= adapterCheck_) CheckAdapter(now);
     if (manage_ && adapter_ && now >= scanDue_) Scan(now);
     if (manage_ && adapter_ && scanned_ && autoOn_) {
       const bool none = std::none_of(stations_.begin(), stations_.end(), [](const Station& s) { return !s.serial.empty(); });
@@ -476,8 +481,11 @@ class Manager {
     {
       std::unique_lock l(g_inMutex);
       if (g_in.empty()) {
+        // Drain queued commands (especially "exit") before treating EOF as a
+        // disconnect. main emits the final status even on an immediate EOF.
+        if (g_eof) return false;
         if (dirty_ || now >= nextStatus_) { l.unlock(); Status(); return true; }
-        g_inCv.wait_for(l, std::chrono::milliseconds(500));
+        g_inCv.wait_for(l, std::chrono::milliseconds(500), [] { return !g_in.empty() || g_eof; });
         if (g_in.empty()) return !g_eof;
       }
       cmd = std::move(g_in.front());
@@ -825,7 +833,8 @@ class Manager {
     return nullptr;
   }
 #endif
-  Clock::time_point adapterCheck_{}, scanDue_{}, nextStatus_{};
+  Clock::time_point adapterCheck_ = Clock::time_point::min();
+  Clock::time_point scanDue_{}, nextStatus_{};
 };
 
 }  // namespace
